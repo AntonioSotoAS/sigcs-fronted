@@ -9,7 +9,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { Separator } from "@/components/ui/separator"
-import { CreateUserForm } from "@/components/create-user-form"
+import { CreateUsuarioForm } from "@/components/create-usuario-form"
 import { useNavigate } from "react-router-dom"
 
 export function UsuariosNuevoPage() {
@@ -47,7 +47,7 @@ export function UsuariosNuevoPage() {
           </div>
         </header>
         <div className="flex flex-1 flex-col gap-4 p-4 pt-8">
-          <CreateUserForm />
+          <CreateUsuarioForm />
         </div>
       </SidebarInset>
     </SidebarProvider>

@@ -55,7 +55,7 @@ const data = {
       ),
     },
     {
-      title: "Unidades de Gestión",
+      title: "Uni. Gestión de Calidad",
       url: "/dashboard/unidades-gestion",
       icon: (
         <ListIcon

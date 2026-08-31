@@ -1,16 +1,50 @@
+import { useState } from "react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react"
+import { MoreHorizontalIcon, PencilIcon, Trash2Icon, Loader2 } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-
-const fakeUsers = [
-  { id: 1, dni: "12345678", nombres: "Juan Carlos", apellidos: "Pérez García", correo: "juan.perez@institucion.gob.pe", rol: "Superadmin", activo: true },
-  { id: 2, dni: "87654321", nombres: "María Rosa", apellidos: "López Torres", correo: "maria.lopez@institucion.gob.pe", rol: "Admin", activo: true },
-  { id: 3, dni: "11223344", nombres: "Carlos Luis", apellidos: "Gómez Ruiz", correo: "carlos.gomez@institucion.gob.pe", rol: "Usuario", activo: false },
-]
+import { useGetUsuariosQuery, useDeleteUsuarioMutation } from "@/modules/usuario/api/usuarioApi"
+import { useNavigate } from "react-router-dom"
+import toast from "react-hot-toast"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 
 export function UsuariosTable() {
+  const navigate = useNavigate();
+  const { data: usuarios = [], isLoading, isError } = useGetUsuariosQuery();
+  const [deleteUsuario, { isLoading: isDeleting }] = useDeleteUsuarioMutation();
+  const [usuarioToDelete, setUsuarioToDelete] = useState<number | null>(null);
+
+  const confirmDelete = async () => {
+    if (usuarioToDelete === null) return;
+    try {
+      await deleteUsuario(usuarioToDelete).unwrap();
+      toast.success("Usuario eliminado exitosamente");
+    } catch (error: any) {
+      console.error("Error al eliminar usuario:", error);
+      const errorMessage = error?.data?.message || "Hubo un error al eliminar el usuario";
+      toast.error(errorMessage);
+    } finally {
+      setUsuarioToDelete(null);
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center h-64 border rounded-md bg-card">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="flex justify-center items-center h-64 border rounded-md bg-card">
+        <p className="text-destructive">Error al cargar usuarios. Intenta nuevamente.</p>
+      </div>
+    );
+  }
+
   return (
     <div className="rounded-md border bg-card">
       <Table>
@@ -25,41 +59,62 @@ export function UsuariosTable() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {fakeUsers.map((user) => (
-            <TableRow key={user.id}>
-              <TableCell className="font-medium">{user.dni}</TableCell>
-              <TableCell>{user.nombres} {user.apellidos}</TableCell>
-              <TableCell>{user.correo}</TableCell>
-              <TableCell>{user.rol}</TableCell>
-              <TableCell>
-                <Badge variant={user.activo ? "default" : "secondary"}>
-                  {user.activo ? "Activo" : "Inactivo"}
-                </Badge>
-              </TableCell>
-              <TableCell className="text-right">
-                <DropdownMenu>
-                  <DropdownMenuTrigger>
-                    <Button variant="ghost" className="h-8 w-8 p-0">
-                      <span className="sr-only">Abrir menú</span>
-                      <MoreHorizontalIcon className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem>
-                      <PencilIcon className="mr-2 h-4 w-4" />
-                      Editar
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive">
-                      <Trash2Icon className="mr-2 h-4 w-4" />
-                      Eliminar
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+          {usuarios.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={6} className="h-24 text-center">
+                No hay usuarios disponibles.
               </TableCell>
             </TableRow>
-          ))}
+          ) : (
+            usuarios.map((user) => (
+              <TableRow key={user.id}>
+                <TableCell className="font-medium">{user.dni}</TableCell>
+                <TableCell>{user.nombres} {user.apellidoPaterno} {user.apellidoMaterno}</TableCell>
+                <TableCell>{user.correoInstitucional}</TableCell>
+                <TableCell>{user.rol?.nombre}</TableCell>
+                <TableCell>
+                  <Badge variant={user.activo ? "default" : "secondary"}>
+                    {user.activo ? "Activo" : "Inactivo"}
+                  </Badge>
+                </TableCell>
+                <TableCell className="text-right">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger render={
+                      <Button variant="ghost" className="h-8 w-8 p-0" disabled={isDeleting}>
+                        <span className="sr-only">Abrir menú</span>
+                        <MoreHorizontalIcon className="h-4 w-4" />
+                      </Button>
+                    } />
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => navigate(`/dashboard/usuarios/editar/${user.id}`)}>
+                        <PencilIcon className="mr-2 h-4 w-4" />
+                        Editar
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                        onClick={() => setUsuarioToDelete(user.id)}
+                      >
+                        <Trash2Icon className="mr-2 h-4 w-4" />
+                        Eliminar
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </TableCell>
+              </TableRow>
+            ))
+          )}
         </TableBody>
       </Table>
+
+      <ConfirmDialog
+        open={usuarioToDelete !== null}
+        onOpenChange={(open) => !open && setUsuarioToDelete(null)}
+        title="¿Estás seguro?"
+        description="Esta acción no se puede deshacer. ¿Deseas eliminar este usuario?"
+        onConfirm={confirmDelete}
+        isDangerous={true}
+        isLoading={isDeleting}
+      />
     </div>
   )
 }

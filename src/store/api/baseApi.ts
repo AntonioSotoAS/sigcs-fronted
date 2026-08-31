@@ -15,18 +15,18 @@ const baseQuery = fetchBaseQuery({
 
 const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> = async (args, api, extraOptions) => {
   let result = await baseQuery(args, api, extraOptions);
-  
+
   if (result.error && result.error.status === 401) {
     // Dispatch logout action to clear token and trigger redirect
     api.dispatch(logout());
   }
-  
+
   return result;
 };
 
 export const baseApi = createApi({
   reducerPath: 'api',
   baseQuery: baseQueryWithReauth,
-  tagTypes: ['Rol'],
+  tagTypes: ['Rol', 'Usuario', 'Area'],
   endpoints: () => ({}),
 });
