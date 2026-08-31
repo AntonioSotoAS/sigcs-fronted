@@ -10,6 +10,7 @@ import { Loader2 } from "lucide-react"
 import { useUpdateUsuarioMutation, useGetUsuarioQuery } from "@/modules/usuario/api/usuarioApi"
 import { useGetRolesQuery } from "@/modules/rol/api/rolApi"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { AreaCombobox } from "@/components/area-combobox"
 import toast from "react-hot-toast"
 
 interface EditUsuarioFormProps extends React.ComponentProps<"div"> {
@@ -28,11 +29,13 @@ export function EditUsuarioForm({
 
   const [activo, setActivo] = useState(true);
   const [rolId, setRolId] = useState<string>("");
+  const [areaId, setAreaId] = useState<number | undefined>();
 
   useEffect(() => {
     if (usuario) {
       setActivo(usuario.activo);
       setRolId(usuario.rol?.id?.toString() || "");
+      if (usuario.area?.id) setAreaId(usuario.area.id);
     }
   }, [usuario]);
 
@@ -55,7 +58,7 @@ export function EditUsuarioForm({
       const updateData: any = {
         dni, nombres, apellidoPaterno, apellidoMaterno,
         correoInstitucional, telefono,
-        rolId: parseInt(rolId, 10), activo
+        rolId: parseInt(rolId, 10), areaId: areaId ?? null, activo
       };
       await updateUsuario({ id: usuarioId, data: updateData }).unwrap();
       toast.success("Usuario actualizado exitosamente");
@@ -143,6 +146,10 @@ export function EditUsuarioForm({
                 </Select>
               </Field>
 
+              <Field>
+                <FieldLabel htmlFor="area">Área Asignada (Opcional)</FieldLabel>
+                <AreaCombobox value={areaId} onChange={setAreaId} disabled={isUpdating} />
+              </Field>
               <div className="flex items-center space-x-2 pt-2 md:col-span-2">
                 <Checkbox
                   id="activo"

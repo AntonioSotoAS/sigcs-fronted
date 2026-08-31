@@ -54,6 +54,7 @@ export function UsuariosTable() {
             <TableHead>Nombres y Apellidos</TableHead>
             <TableHead>Correo</TableHead>
             <TableHead>Rol</TableHead>
+            <TableHead>Área</TableHead>
             <TableHead>Estado</TableHead>
             <TableHead className="text-right">Acciones</TableHead>
           </TableRow>
@@ -61,7 +62,7 @@ export function UsuariosTable() {
         <TableBody>
           {usuarios.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={6} className="h-24 text-center">
+              <TableCell colSpan={7} className="h-24 text-center">
                 No hay usuarios disponibles.
               </TableCell>
             </TableRow>
@@ -72,6 +73,7 @@ export function UsuariosTable() {
                 <TableCell>{user.nombres} {user.apellidoPaterno} {user.apellidoMaterno}</TableCell>
                 <TableCell>{user.correoInstitucional}</TableCell>
                 <TableCell>{user.rol?.nombre}</TableCell>
+                <TableCell>{user.area?.nombre || "-"}</TableCell>
                 <TableCell>
                   <Badge variant={user.activo ? "default" : "secondary"}>
                     {user.activo ? "Activo" : "Inactivo"}

@@ -1,6 +1,15 @@
-import type { Usuario } from '../../auth/types';
+import type { Usuario as BaseUsuario } from '../../auth/types';
 
-export type { Usuario };
+export interface Usuario extends Omit<BaseUsuario, 'rol'> {
+  rol: {
+    id: number;
+    nombre: string;
+  };
+  area?: {
+    id: number;
+    nombre: string;
+  };
+}
 
 export interface CreateUsuarioDto {
   dni: string;
@@ -11,6 +20,7 @@ export interface CreateUsuarioDto {
   apellidoMaterno: string;
   password?: string;
   rolId: number;
+  areaId?: number | null;
   activo?: boolean;
 }
 
@@ -23,5 +33,6 @@ export interface UpdateUsuarioDto {
   apellidoMaterno?: string;
   password?: string;
   rolId?: number;
+  areaId?: number | null;
   activo?: boolean;
 }

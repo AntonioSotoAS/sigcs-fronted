@@ -10,6 +10,7 @@ import { Loader2 } from "lucide-react"
 import { useCreateUsuarioMutation } from "@/modules/usuario/api/usuarioApi"
 import { useGetRolesQuery } from "@/modules/rol/api/rolApi"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { AreaCombobox } from "@/components/area-combobox"
 import toast from "react-hot-toast"
 
 export function CreateUsuarioForm({
@@ -22,6 +23,7 @@ export function CreateUsuarioForm({
 
   const [activo, setActivo] = useState(true);
   const [rolId, setRolId] = useState<string>("");
+  const [areaId, setAreaId] = useState<number | undefined>();
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -44,7 +46,7 @@ export function CreateUsuarioForm({
       await createUsuario({
         dni, nombres, apellidoPaterno, apellidoMaterno,
         correoInstitucional, telefono, password,
-        rolId: parseInt(rolId, 10), activo
+        rolId: parseInt(rolId, 10), areaId: areaId ?? null, activo
       }).unwrap();
       toast.success("Usuario creado exitosamente");
       navigate("/dashboard/usuarios");
@@ -115,6 +117,10 @@ export function CreateUsuarioForm({
                     ))}
                   </SelectContent>
                 </Select>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="area">Área Asignada (Opcional)</FieldLabel>
+                <AreaCombobox value={areaId} onChange={setAreaId} disabled={isLoading} />
               </Field>
 
               <div className="flex items-center space-x-2 pt-2 md:col-span-2">
