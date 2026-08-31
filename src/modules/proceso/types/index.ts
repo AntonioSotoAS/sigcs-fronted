@@ -14,6 +14,8 @@ export interface Proceso {
   id: number;
   codigo: string;
   nombre: string;
+  version: string;
+  esPrincipal: boolean;
   objetivo?: string;
   descripcion?: string;
   alcance?: string;
@@ -28,6 +30,8 @@ export interface Proceso {
 export interface CreateProcesoDto {
   codigo: string;
   nombre: string;
+  version?: string;
+  esPrincipal?: boolean;
   objetivo?: string;
   descripcion?: string;
   alcance?: string;

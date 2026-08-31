@@ -2,7 +2,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { Building2, User, Target, FileText, ListChecks, Hash } from "lucide-react"
+import { Building2, User, Target, FileText, ListChecks, Hash, Star } from "lucide-react"
 import type { Proceso } from "@/modules/proceso/types"
 
 interface ProcesoDetalleModalProps {
@@ -33,11 +33,20 @@ export function ProcesoDetalleModal({ proceso, open, onOpenChange }: ProcesoDeta
       <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto p-6">
         <DialogHeader className="space-y-2 pb-2 border-b">
           <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="inline-flex items-center gap-1 font-mono text-xs font-bold px-2.5 py-1 bg-primary/10 text-primary rounded-md border border-primary/20">
                 <Hash className="h-3 w-3" />
                 {proceso.codigo}
               </span>
+              <span className="font-mono text-xs px-2.5 py-1 rounded bg-muted font-semibold">
+                v{proceso.version || "1.0"}
+              </span>
+              {proceso.esPrincipal && (
+                <Badge variant="outline" className="text-xs border-primary text-primary font-semibold gap-1">
+                  <Star className="h-3 w-3 fill-primary" />
+                  Versión Principal
+                </Badge>
+              )}
               <Badge variant={proceso.activo ? "default" : "secondary"} className="text-xs">
                 {proceso.activo ? "Activo" : "Inactivo"}
               </Badge>

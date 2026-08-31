@@ -16,6 +16,9 @@ import { UnidadesGestionEditarPage } from "@/pages/inicio/unidades-gestion/edita
 import { ProcesosPage } from "@/pages/inicio/procesos/index"
 import { ProcesosNuevoPage } from "@/pages/inicio/procesos/nuevo"
 import { ProcesosEditarPage } from "@/pages/inicio/procesos/editar"
+import { DocumentosPage } from "@/pages/inicio/documentos/index"
+import { DocumentosNuevoPage } from "@/pages/inicio/documentos/nuevo"
+import { TiposDocumentoPage } from "@/pages/inicio/tipos-documento/index"
 
 import { ProtectedRoute, PublicRoute } from "@/components/protected-route"
 
@@ -44,6 +47,9 @@ function App() {
           <Route path="/inicio/procesos" element={<ProcesosPage />} />
           <Route path="/inicio/procesos/nuevo" element={<ProcesosNuevoPage />} />
           <Route path="/inicio/procesos/editar/:id" element={<ProcesosEditarPage />} />
+          <Route path="/inicio/tipos-documento" element={<TiposDocumentoPage />} />
+          <Route path="/inicio/documentos" element={<DocumentosPage />} />
+          <Route path="/inicio/documentos/nuevo" element={<DocumentosNuevoPage />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { MoreHorizontalIcon, PencilIcon, Trash2Icon, Loader2, EyeIcon } from "lucide-react"
+import { MoreHorizontalIcon, PencilIcon, Trash2Icon, Loader2, EyeIcon, Star } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useNavigate } from "react-router-dom"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
@@ -63,6 +63,7 @@ export function ProcesosTable() {
           <TableRow>
             <TableHead>Código</TableHead>
             <TableHead>Nombre del Proceso</TableHead>
+            <TableHead>Versión</TableHead>
             <TableHead>Área</TableHead>
             <TableHead>Responsable</TableHead>
             <TableHead>Estado</TableHead>
@@ -72,7 +73,7 @@ export function ProcesosTable() {
         <TableBody>
           {procesos.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+              <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
                 No hay procesos registrados.
               </TableCell>
             </TableRow>
@@ -81,6 +82,19 @@ export function ProcesosTable() {
               <TableRow key={proceso.id} className="group">
                 <TableCell className="font-mono text-sm font-medium">{proceso.codigo}</TableCell>
                 <TableCell className="font-medium">{proceso.nombre}</TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-mono text-xs px-2 py-0.5 rounded bg-muted font-semibold">
+                      v{proceso.version || "1.0"}
+                    </span>
+                    {proceso.esPrincipal && (
+                      <Badge variant="outline" className="text-[10px] border-primary text-primary font-semibold gap-1">
+                        <Star className="h-2.5 w-2.5 fill-primary" />
+                        Principal
+                      </Badge>
+                    )}
+                  </div>
+                </TableCell>
                 <TableCell className="text-sm text-muted-foreground">
                   {proceso.area?.nombre ?? "—"}
                 </TableCell>

@@ -9,7 +9,7 @@ import {
   SidebarHeader,
 } from "@/components/ui/sidebar"
 import { UnidadGestionSwitcher } from "./unidad-gestion-switcher"
-import { LayoutDashboardIcon, ListIcon, UsersIcon, GitBranchIcon } from "lucide-react"
+import { LayoutDashboardIcon, ListIcon, UsersIcon, GitBranchIcon, FileTextIcon, FileTypeIcon } from "lucide-react"
 
 const data = {
   user: {
@@ -47,6 +47,16 @@ const data = {
       title: "Procesos",
       url: "/inicio/procesos",
       icon: (<GitBranchIcon />),
+    },
+    {
+      title: "Tipos de Documento",
+      url: "/inicio/tipos-documento",
+      icon: (<FileTypeIcon />),
+    },
+    {
+      title: "Documentos",
+      url: "/inicio/documentos",
+      icon: (<FileTextIcon />),
     },
   ],
 }

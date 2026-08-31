@@ -30,6 +30,8 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
 
   const [nombre, setNombre] = useState("")
   const [codigo, setCodigo] = useState("")
+  const [version, setVersion] = useState("1.0")
+  const [esPrincipal, setEsPrincipal] = useState(true)
   const [areaId, setAreaId] = useState<number | undefined>()
   const [responsableId, setResponsableId] = useState<number | undefined>()
   const [objetivo, setObjetivo] = useState("")
@@ -46,6 +48,8 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
     if (proceso) {
       setNombre(proceso.nombre || "")
       setCodigo(proceso.codigo || "")
+      setVersion(proceso.version || "1.0")
+      setEsPrincipal(proceso.esPrincipal ?? true)
       setAreaId(proceso.area?.id)
       setResponsableId(proceso.responsable?.id)
       setObjetivo(proceso.objetivo || "")
@@ -143,6 +147,8 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
         data: {
           codigo,
           nombre,
+          version: version || "1.0",
+          esPrincipal,
           areaId,
           responsableId,
           objetivo: objetivo || undefined,
@@ -219,19 +225,46 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
               </Field>
             </div>
 
-            {/* Fila 2: Área con Combobox */}
+            {/* Fila 2: Versión + Versión Principal */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Field>
+                <FieldLabel htmlFor="version">Versión del proceso</FieldLabel>
+                <Input
+                  id="version"
+                  name="version"
+                  placeholder="1.0"
+                  value={version}
+                  onChange={(e) => setVersion(e.target.value)}
+                />
+              </Field>
+              <div className="flex items-center space-x-2 pt-6">
+                <Checkbox
+                  id="esPrincipal"
+                  checked={esPrincipal}
+                  onCheckedChange={(checked) => setEsPrincipal(checked as boolean)}
+                />
+                <label
+                  htmlFor="esPrincipal"
+                  className="text-sm font-medium leading-none cursor-pointer"
+                >
+                  Versión principal (para selección en el sistema)
+                </label>
+              </div>
+            </div>
+
+            {/* Fila 3: Área con Combobox */}
             <Field>
               <FieldLabel htmlFor="areaId">Área <span className="text-destructive">*</span></FieldLabel>
               <AreaCombobox value={areaId} onChange={setAreaId} disabled={isUpdating} />
             </Field>
 
-            {/* Fila 3: Responsable con UserCombobox */}
+            {/* Fila 4: Responsable con UserCombobox */}
             <Field>
               <FieldLabel htmlFor="responsable">Responsable del Proceso (Opcional)</FieldLabel>
               <UserCombobox value={responsableId} onChange={setResponsableId} disabled={isUpdating} />
             </Field>
 
-            {/* Fila 4: Objetivo */}
+            {/* Fila 5: Objetivo */}
             <Field>
               <FieldLabel htmlFor="objetivo">Objetivo del proceso</FieldLabel>
               <Input
@@ -243,7 +276,7 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
               />
             </Field>
 
-            {/* Fila 5: Descripción */}
+            {/* Fila 6: Descripción */}
             <Field>
               <FieldLabel htmlFor="descripcion">Descripción</FieldLabel>
               <Textarea
@@ -265,7 +298,7 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
               />
               <label
                 htmlFor="activo"
-                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                className="text-sm font-medium leading-none cursor-pointer"
               >
                 Proceso Activo
               </label>
