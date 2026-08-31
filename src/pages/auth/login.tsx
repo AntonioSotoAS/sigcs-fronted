@@ -6,6 +6,7 @@ import { GalleryVerticalEnd } from "lucide-react"
 import { useLoginMutation } from '@/modules/auth/api/authApi';
 import { setCredentials } from '@/modules/auth/store/authSlice';
 import { useAppDispatch } from '@/store/hooks';
+import toast from 'react-hot-toast';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -20,11 +21,13 @@ export function LoginPage() {
 
     try {
       const result = await login({ correoInstitucional, password }).unwrap();
-      dispatch(setCredentials({ user: result.usuario, token: result.token }));
+      dispatch(setCredentials({ user: result.usuario, token: result.access_token }));
+      toast.success('¡Bienvenido!');
       navigate('/dashboard');
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to login:', error);
-      // Aqui podrías mostrar un toast de error
+      const errorMessage = error?.data?.message || 'Error al iniciar sesión';
+      toast.error(errorMessage);
     }
   };
 
@@ -41,7 +44,7 @@ export function LoginPage() {
         </div>
         <div className="flex flex-1 items-center justify-center">
           <div className="w-full max-w-xs">
-            <LoginForm onSubmit={handleLogin} />
+            <LoginForm onSubmit={handleLogin} isLoading={isLoading} />
           </div>
         </div>
       </div>

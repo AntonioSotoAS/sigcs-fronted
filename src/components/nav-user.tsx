@@ -19,7 +19,8 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import { EllipsisVerticalIcon, CircleUserRoundIcon, CreditCardIcon, BellIcon, LogOutIcon } from "lucide-react"
-import { Link } from "react-router-dom"
+import { useAppDispatch } from "@/store/hooks"
+import { logout } from "@/modules/auth/store/authSlice"
 
 export function NavUser({
   user,
@@ -31,6 +32,8 @@ export function NavUser({
   }
 }) {
   const { isMobile } = useSidebar()
+  const dispatch = useAppDispatch()
+
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -93,12 +96,9 @@ export function NavUser({
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
-              <Link to="/">
-                <LogOutIcon
-                />
-                Cerrar Sesión
-              </Link>
+            <DropdownMenuItem onClick={() => dispatch(logout())} className="cursor-pointer">
+              <LogOutIcon className="mr-2 h-4 w-4" />
+              Cerrar Sesión
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

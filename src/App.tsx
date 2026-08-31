@@ -5,25 +5,35 @@ import { UsuariosPage } from "@/pages/dashboard/usuarios/index"
 import { UsuariosNuevoPage } from "@/pages/dashboard/usuarios/nuevo"
 import { RolesPage } from "@/pages/dashboard/roles/index"
 import { RolesNuevoPage } from "@/pages/dashboard/roles/nuevo"
+import { RolesEditarPage } from "@/pages/dashboard/roles/editar"
 import { AreasPage } from "@/pages/dashboard/areas/index"
 import { AreasNuevoPage } from "@/pages/dashboard/areas/nuevo"
 import { UnidadesGestionPage } from "@/pages/dashboard/unidades-gestion/index"
 import { UnidadesGestionNuevoPage } from "@/pages/dashboard/unidades-gestion/nuevo"
 
+import { ProtectedRoute, PublicRoute } from "@/components/protected-route"
+
 function App() {
   return (
     <Router>
       <Routes>
-        <Route path="/" element={<LoginPage />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/dashboard/usuarios" element={<UsuariosPage />} />
-        <Route path="/dashboard/usuarios/nuevo" element={<UsuariosNuevoPage />} />
-        <Route path="/dashboard/roles" element={<RolesPage />} />
-        <Route path="/dashboard/roles/nuevo" element={<RolesNuevoPage />} />
-        <Route path="/dashboard/areas" element={<AreasPage />} />
-        <Route path="/dashboard/areas/nuevo" element={<AreasNuevoPage />} />
-        <Route path="/dashboard/unidades-gestion" element={<UnidadesGestionPage />} />
-        <Route path="/dashboard/unidades-gestion/nuevo" element={<UnidadesGestionNuevoPage />} />
+        <Route element={<PublicRoute />}>
+          <Route path="/" element={<LoginPage />} />
+        </Route>
+
+        <Route element={<ProtectedRoute />}>
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/dashboard/usuarios" element={<UsuariosPage />} />
+          <Route path="/dashboard/usuarios/nuevo" element={<UsuariosNuevoPage />} />
+          <Route path="/dashboard/roles" element={<RolesPage />} />
+          <Route path="/dashboard/roles/nuevo" element={<RolesNuevoPage />} />
+          <Route path="/dashboard/roles/editar/:id" element={<RolesEditarPage />} />
+          <Route path="/dashboard/areas" element={<AreasPage />} />
+          <Route path="/dashboard/areas/nuevo" element={<AreasNuevoPage />} />
+          <Route path="/dashboard/unidades-gestion" element={<UnidadesGestionPage />} />
+          <Route path="/dashboard/unidades-gestion/nuevo" element={<UnidadesGestionNuevoPage />} />
+        </Route>
+
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Router>
