@@ -35,7 +35,7 @@ export function UnidadesGestionNuevoPage() {
                 <BreadcrumbSeparator className="hidden md:block" />
                 <BreadcrumbItem className="hidden md:block">
                   <BreadcrumbLink href="/dashboard/unidades-gestion">
-                    Unidades de Gestión
+                    Unidades de Gestión de Calidad
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />

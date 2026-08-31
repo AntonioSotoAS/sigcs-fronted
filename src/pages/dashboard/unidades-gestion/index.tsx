@@ -35,7 +35,7 @@ export function UnidadesGestionPage() {
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>Unidades de Gestión</BreadcrumbPage>
+                  <BreadcrumbPage>Unidades de Gestión de Calidad</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
@@ -43,7 +43,7 @@ export function UnidadesGestionPage() {
         </header>
         <div className="flex flex-1 flex-col gap-4 p-4 pt-8">
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-2xl font-bold tracking-tight">Lista de Unidades de Gestión</h2>
+            <h2 className="text-2xl font-bold tracking-tight">Lista de Unidades de Gestión de Calidad</h2>
             <Button onClick={() => navigate('/dashboard/unidades-gestion/nuevo')}>Crear Unidad de Gestión</Button>
           </div>
           <UnidadesGestionTable />
