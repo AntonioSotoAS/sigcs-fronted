@@ -103,7 +103,7 @@ export function CreateUsuarioForm({
 
               <Field>
                 <FieldLabel htmlFor="rol">Rol Asignado</FieldLabel>
-                <Select value={rolId} onValueChange={setRolId} disabled={isLoadingRoles}>
+                <Select value={rolId} onValueChange={(v) => v != null && setRolId(v)} disabled={isLoadingRoles}>
                   <SelectTrigger id="rol">
                     <SelectValue placeholder="Selecciona un rol">
                       {roles.find(r => r.id.toString() === rolId)?.nombre || "Selecciona un rol"}
@@ -153,4 +153,5 @@ export function CreateUsuarioForm({
     </Card>
   )
 }
+
 

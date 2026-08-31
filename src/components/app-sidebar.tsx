@@ -9,7 +9,7 @@ import {
   SidebarHeader,
 } from "@/components/ui/sidebar"
 import { UnidadGestionSwitcher } from "./unidad-gestion-switcher"
-import { LayoutDashboardIcon, ListIcon, UsersIcon } from "lucide-react"
+import { LayoutDashboardIcon, ListIcon, UsersIcon, GitBranchIcon } from "lucide-react"
 
 const data = {
   user: {
@@ -42,6 +42,11 @@ const data = {
       title: "Uni. Gestión de Calidad",
       url: "/inicio/unidades-gestion",
       icon: (<ListIcon />),
+    },
+    {
+      title: "Procesos",
+      url: "/inicio/procesos",
+      icon: (<GitBranchIcon />),
     },
   ],
 }

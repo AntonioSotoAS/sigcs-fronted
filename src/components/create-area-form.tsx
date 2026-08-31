@@ -62,7 +62,7 @@ export function CreateAreaForm({
               </Field>
               <Field>
                 <FieldLabel htmlFor="tipo">Tipo de Área</FieldLabel>
-                <Select value={tipo} onValueChange={setTipo}>
+                <Select value={tipo} onValueChange={(v) => v != null && setTipo(v)}>
                   <SelectTrigger id="tipo">
                     <SelectValue placeholder="Selecciona un tipo" />
                   </SelectTrigger>
@@ -110,4 +110,5 @@ export function CreateAreaForm({
     </Card>
   )
 }
+
 
