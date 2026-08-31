@@ -12,6 +12,7 @@ import { AreasNuevoPage } from "@/pages/dashboard/areas/nuevo"
 import { AreasEditarPage } from "@/pages/dashboard/areas/editar"
 import { UnidadesGestionPage } from "@/pages/dashboard/unidades-gestion/index"
 import { UnidadesGestionNuevoPage } from "@/pages/dashboard/unidades-gestion/nuevo"
+import { UnidadesGestionEditarPage } from "@/pages/dashboard/unidades-gestion/editar"
 
 import { ProtectedRoute, PublicRoute } from "@/components/protected-route"
 
@@ -36,6 +37,7 @@ function App() {
           <Route path="/dashboard/areas/editar/:id" element={<AreasEditarPage />} />
           <Route path="/dashboard/unidades-gestion" element={<UnidadesGestionPage />} />
           <Route path="/dashboard/unidades-gestion/nuevo" element={<UnidadesGestionNuevoPage />} />
+          <Route path="/dashboard/unidades-gestion/:id/editar" element={<UnidadesGestionEditarPage />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

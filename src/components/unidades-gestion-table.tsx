@@ -1,63 +1,212 @@
+import { useState } from "react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react"
+import { MoreHorizontalIcon, PencilIcon, Trash2Icon, EyeIcon, Target, Settings, Users } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-
-const fakeUnidades = [
-  { id: 1, nombre: "UG Noroeste", descripcion: "Unidad de Gestión Noroeste", activo: true },
-  { id: 2, nombre: "UG Sureste", descripcion: "Unidad de Gestión Sureste", activo: true },
-  { id: 3, null: "", activo: false },
-]
+import { useNavigate } from "react-router-dom"
+import { useGetUnidadesGestionQuery } from "@/modules/unidad-gestion/api/unidadGestionApi"
+import { TipoGestion, type UnidadGestion } from "@/modules/unidad-gestion/types"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
+import { Skeleton } from "@/components/ui/skeleton"
 
 export function UnidadesGestionTable() {
+  const navigate = useNavigate();
+  const { data: unidades = [], isLoading } = useGetUnidadesGestionQuery();
+
+  const [selectedUnidad, setSelectedUnidad] = useState<UnidadGestion | null>(null);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-2">
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-16 w-full" />
+        <Skeleton className="h-16 w-full" />
+      </div>
+    );
+  }
+
   return (
-    <div className="rounded-md border bg-card">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>ID</TableHead>
-            <TableHead>Nombre</TableHead>
-            <TableHead>Descripción</TableHead>
-            <TableHead>Estado</TableHead>
-            <TableHead className="text-right">Acciones</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {fakeUnidades.map((ug) => (
-            <TableRow key={ug.id}>
-              <TableCell className="font-medium">{ug.id}</TableCell>
-              <TableCell>{ug.nombre}</TableCell>
-              <TableCell>{ug.descripcion}</TableCell>
-              <TableCell>
-                <Badge variant={ug.activo ? "default" : "secondary"}>
-                  {ug.activo ? "Activo" : "Inactivo"}
-                </Badge>
-              </TableCell>
-              <TableCell className="text-right">
-                <DropdownMenu>
-                  <DropdownMenuTrigger>
-                    <Button variant="ghost" className="h-8 w-8 p-0">
-                      <span className="sr-only">Abrir menú</span>
-                      <MoreHorizontalIcon className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem>
-                      <PencilIcon className="mr-2 h-4 w-4" />
-                      Editar
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive">
-                      <Trash2Icon className="mr-2 h-4 w-4" />
-                      Eliminar
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </TableCell>
+    <>
+      <div className="rounded-md border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Código</TableHead>
+              <TableHead>Nombre</TableHead>
+              <TableHead>Áreas Asignadas</TableHead>
+              <TableHead>Estado</TableHead>
+              <TableHead className="text-right">Acciones</TableHead>
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+          </TableHeader>
+          <TableBody>
+            {unidades.map((ug) => {
+              const areas = ug.areasAsignadas || [];
+              const estrategicas = areas.filter(a => a.tipo === TipoGestion.ESTRATEGICO).length;
+              const operativas = areas.filter(a => a.tipo === TipoGestion.OPERATIVO).length;
+              const apoyo = areas.filter(a => a.tipo === TipoGestion.APOYO).length;
+
+              return (
+                <TableRow key={ug.id}>
+                  <TableCell className="font-medium whitespace-nowrap">{ug.codigo}</TableCell>
+                  <TableCell>{ug.nombre}</TableCell>
+                  <TableCell>
+                    {areas.length === 0 ? (
+                      <span className="text-muted-foreground text-xs italic">Sin áreas</span>
+                    ) : (
+                      <div className="flex flex-wrap gap-1">
+                        {estrategicas > 0 && (
+                          <Badge variant="secondary" className="text-[10px]">
+                            {estrategicas} Estratégica(s)
+                          </Badge>
+                        )}
+                        {operativas > 0 && (
+                          <Badge className="text-[10px] bg-blue-600 hover:bg-blue-700">
+                            {operativas} Operativa(s)
+                          </Badge>
+                        )}
+                        {apoyo > 0 && (
+                          <Badge variant="outline" className="text-[10px] border-orange-500 text-orange-600">
+                            {apoyo} Apoyo
+                          </Badge>
+                        )}
+                      </div>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={ug.activo ? "default" : "secondary"}>
+                      {ug.activo ? "Activo" : "Inactivo"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger>
+                        <Button variant="ghost" className="h-8 w-8 p-0">
+                          <span className="sr-only">Abrir menú</span>
+                          <MoreHorizontalIcon className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => setSelectedUnidad(ug)}>
+                          <EyeIcon className="mr-2 h-4 w-4" />
+                          Ver Detalle
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => navigate(`/dashboard/unidades-gestion/${ug.id}/editar`)}>
+                          <PencilIcon className="mr-2 h-4 w-4" />
+                          Editar
+                        </DropdownMenuItem>
+                        <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive">
+                          <Trash2Icon className="mr-2 h-4 w-4" />
+                          Eliminar
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              )
+            })}
+
+            {unidades.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                  No hay unidades de gestión registradas.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      {/* Modal de Detalle */}
+      <Dialog open={!!selectedUnidad} onOpenChange={(open) => !open && setSelectedUnidad(null)}>
+        <DialogContent className="sm:max-w-[700px]">
+          <DialogHeader>
+            <DialogTitle className="text-2xl flex items-center gap-2">
+              {selectedUnidad?.nombre}
+              <Badge variant={selectedUnidad?.activo ? "default" : "secondary"}>
+                {selectedUnidad?.activo ? "Activo" : "Inactivo"}
+              </Badge>
+            </DialogTitle>
+            <DialogDescription>
+              Código: {selectedUnidad?.codigo}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="mt-4 space-y-6">
+            <div>
+              <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wider mb-2">Descripción</h4>
+              <p className="text-sm">{selectedUnidad?.descripcion || <span className="italic text-muted-foreground">Sin descripción</span>}</p>
+            </div>
+
+            <div>
+              <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wider mb-2">Alcance del SGC</h4>
+              <div className="bg-muted p-4 rounded-md text-sm whitespace-pre-wrap">
+                {selectedUnidad?.alcance || <span className="italic text-muted-foreground">Sin alcance definido</span>}
+              </div>
+            </div>
+
+            <div>
+              <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wider mb-4">Áreas Involucradas</h4>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {/* Estratégicas */}
+                <div className="border border-rose-200 bg-rose-50/50 dark:border-rose-900/50 dark:bg-rose-950/10 rounded-lg p-3">
+                  <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400 mb-3 font-medium">
+                    <Target className="h-4 w-4" />
+                    Estratégicas
+                  </div>
+                  <ul className="space-y-2">
+                    {selectedUnidad?.areasAsignadas?.filter(a => a.tipo === TipoGestion.ESTRATEGICO).map(a => (
+                      <li key={a.id} className="text-sm bg-white dark:bg-zinc-900 px-2 py-1.5 rounded border shadow-sm">
+                        {a.area.nombre}
+                      </li>
+                    ))}
+                    {(!selectedUnidad?.areasAsignadas || selectedUnidad.areasAsignadas.filter(a => a.tipo === TipoGestion.ESTRATEGICO).length === 0) && (
+                      <li className="text-xs italic text-muted-foreground text-center py-2">Ninguna</li>
+                    )}
+                  </ul>
+                </div>
+
+                {/* Operativas */}
+                <div className="border border-amber-200 bg-amber-50/50 dark:border-amber-900/50 dark:bg-amber-950/10 rounded-lg p-3">
+                  <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 mb-3 font-medium">
+                    <Settings className="h-4 w-4" />
+                    Operativas
+                  </div>
+                  <ul className="space-y-2">
+                    {selectedUnidad?.areasAsignadas?.filter(a => a.tipo === TipoGestion.OPERATIVO).map(a => (
+                      <li key={a.id} className="text-sm bg-white dark:bg-zinc-900 px-2 py-1.5 rounded border shadow-sm">
+                        {a.area.nombre}
+                      </li>
+                    ))}
+                    {(!selectedUnidad?.areasAsignadas || selectedUnidad.areasAsignadas.filter(a => a.tipo === TipoGestion.OPERATIVO).length === 0) && (
+                      <li className="text-xs italic text-muted-foreground text-center py-2">Ninguna</li>
+                    )}
+                  </ul>
+                </div>
+
+                {/* Apoyo */}
+                <div className="border border-blue-200 bg-blue-50/50 dark:border-blue-900/50 dark:bg-blue-950/10 rounded-lg p-3">
+                  <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400 mb-3 font-medium">
+                    <Users className="h-4 w-4" />
+                    De Apoyo
+                  </div>
+                  <ul className="space-y-2">
+                    {selectedUnidad?.areasAsignadas?.filter(a => a.tipo === TipoGestion.APOYO).map(a => (
+                      <li key={a.id} className="text-sm bg-white dark:bg-zinc-900 px-2 py-1.5 rounded border shadow-sm">
+                        {a.area.nombre}
+                      </li>
+                    ))}
+                    {(!selectedUnidad?.areasAsignadas || selectedUnidad.areasAsignadas.filter(a => a.tipo === TipoGestion.APOYO).length === 0) && (
+                      <li className="text-xs italic text-muted-foreground text-center py-2">Ninguna</li>
+                    )}
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }

@@ -21,18 +21,21 @@ interface AreaComboboxProps {
   value: number | undefined;
   onChange: (value: number | undefined) => void;
   disabled?: boolean;
+  excludeIds?: number[];
 }
 
-export function AreaCombobox({ value, onChange, disabled }: AreaComboboxProps) {
+export function AreaCombobox({ value, onChange, disabled, excludeIds = [] }: AreaComboboxProps) {
   const [open, setOpen] = React.useState(false)
   const { data: areas = [], isLoading } = useGetAreasQuery()
 
   const options = React.useMemo(() => {
-    return areas.map((area) => ({
-      value: area.id,
-      label: area.nombre
-    }))
-  }, [areas])
+    return areas
+      .filter(area => !excludeIds.includes(area.id))
+      .map((area) => ({
+        value: area.id,
+        label: area.nombre
+      }))
+  }, [areas, excludeIds])
 
   const selectedOption = options.find((opt) => opt.value === value)
 
