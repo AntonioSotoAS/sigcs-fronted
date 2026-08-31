@@ -2,7 +2,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { Building2, User, Target, FileText, ListChecks, Calendar, Hash } from "lucide-react"
+import { Building2, User, Target, FileText, ListChecks, Hash } from "lucide-react"
 import type { Proceso } from "@/modules/proceso/types"
 
 interface ProcesoDetalleModalProps {
@@ -17,6 +17,16 @@ export function ProcesoDetalleModal({ proceso, open, onOpenChange }: ProcesoDeta
   const responsableName = proceso.responsable
     ? `${proceso.responsable.nombres || ''} ${proceso.responsable.apellidoPaterno || ''}`.trim()
     : "Sin asignación"
+
+  const getPasoResponsableName = (paso: any) => {
+    if (typeof paso.responsable === "object" && paso.responsable !== null) {
+      return `${paso.responsable.nombres || ''} ${paso.responsable.apellidoPaterno || ''}`.trim()
+    }
+    if (typeof paso.responsable === "string" && paso.responsable.trim()) {
+      return paso.responsable
+    }
+    return null
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -64,7 +74,7 @@ export function ProcesoDetalleModal({ proceso, open, onOpenChange }: ProcesoDeta
                   <User className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Responsable</p>
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Responsable del Proceso</p>
                   <p className="text-sm font-medium text-foreground mt-0.5">{responsableName}</p>
                 </div>
               </CardContent>
@@ -115,29 +125,32 @@ export function ProcesoDetalleModal({ proceso, open, onOpenChange }: ProcesoDeta
               </div>
             ) : (
               <div className="relative pl-3 space-y-3 before:absolute before:left-6 before:top-3 before:bottom-3 before:w-0.5 before:bg-muted-foreground/20">
-                {proceso.pasos.map((paso, index) => (
-                  <div key={paso.id ?? index} className="relative flex items-start gap-3 group">
-                    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold text-xs shadow-sm z-10">
-                      {paso.orden}
-                    </div>
-                    <div className="flex-1 rounded-lg border bg-card p-3 shadow-xs transition-colors hover:border-primary/40">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="font-medium text-sm text-foreground">{paso.nombre}</p>
-                        {paso.responsable && (
-                          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-md">
-                            <User className="h-3 w-3" />
-                            {paso.responsable}
-                          </span>
+                {proceso.pasos.map((paso, index) => {
+                  const respPaso = getPasoResponsableName(paso)
+                  return (
+                    <div key={paso.id ?? index} className="relative flex items-start gap-3 group">
+                      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold text-xs shadow-sm z-10">
+                        {paso.orden}
+                      </div>
+                      <div className="flex-1 rounded-lg border bg-card p-3 shadow-xs transition-colors hover:border-primary/40">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-medium text-sm text-foreground">{paso.nombre}</p>
+                          {respPaso && (
+                            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-md">
+                              <User className="h-3 w-3" />
+                              {respPaso}
+                            </span>
+                          )}
+                        </div>
+                        {paso.descripcion && (
+                          <p className="text-xs text-muted-foreground mt-1.5 leading-normal">
+                            {paso.descripcion}
+                          </p>
                         )}
                       </div>
-                      {paso.descripcion && (
-                        <p className="text-xs text-muted-foreground mt-1.5 leading-normal">
-                          {paso.descripcion}
-                        </p>
-                      )}
                     </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             )}
           </div>

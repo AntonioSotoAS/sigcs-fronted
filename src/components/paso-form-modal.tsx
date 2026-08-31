@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { UserCombobox } from "@/components/user-combobox"
 import type { PasoProceso } from "@/modules/proceso/types"
 import toast from "react-hot-toast"
 
@@ -11,23 +12,27 @@ interface PasoFormModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   initialData?: PasoProceso | null
-  onSave: (data: { nombre: string; responsable?: string; descripcion?: string }) => void
+  onSave: (data: { nombre: string; responsableId?: number; descripcion?: string }) => void
 }
 
 export function PasoFormModal({ open, onOpenChange, initialData, onSave }: PasoFormModalProps) {
   const [nombre, setNombre] = useState("")
-  const [responsable, setResponsable] = useState("")
+  const [responsableId, setResponsableId] = useState<number | undefined>()
   const [descripcion, setDescripcion] = useState("")
 
   useEffect(() => {
     if (open) {
       if (initialData) {
         setNombre(initialData.nombre || "")
-        setResponsable(initialData.responsable || "")
+        // Si responsable viene como objeto Usuario o como ID o string
+        const rId = typeof initialData.responsable === "object"
+          ? initialData.responsable?.id
+          : initialData.responsableId
+        setResponsableId(rId)
         setDescripcion(initialData.descripcion || "")
       } else {
         setNombre("")
-        setResponsable("")
+        setResponsableId(undefined)
         setDescripcion("")
       }
     }
@@ -43,7 +48,7 @@ export function PasoFormModal({ open, onOpenChange, initialData, onSave }: PasoF
 
     onSave({
       nombre: nombre.trim(),
-      responsable: responsable.trim() || undefined,
+      responsableId,
       descripcion: descripcion.trim() || undefined,
     })
 
@@ -79,11 +84,9 @@ export function PasoFormModal({ open, onOpenChange, initialData, onSave }: PasoF
               <FieldLabel htmlFor="pasoResponsable">
                 Responsable de la actividad (Opcional)
               </FieldLabel>
-              <Input
-                id="pasoResponsable"
-                placeholder="Ej. Mesa de Partes / Usuario"
-                value={responsable}
-                onChange={(e) => setResponsable(e.target.value)}
+              <UserCombobox
+                value={responsableId}
+                onChange={setResponsableId}
               />
             </Field>
 

@@ -5,7 +5,8 @@ export interface PasoProceso {
   id?: number;
   orden: number;
   nombre: string;
-  responsable?: string;
+  responsableId?: number;
+  responsable?: Usuario | string;
   descripcion?: string;
 }
 
@@ -36,4 +37,4 @@ export interface CreateProcesoDto {
   pasos?: PasoProceso[];
 }
 
-export interface UpdateProcesoDto extends Partial<CreateProcesoDto> {}
+export interface UpdateProcesoDto extends Partial<CreateProcesoDto> { }

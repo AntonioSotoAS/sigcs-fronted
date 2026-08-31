@@ -13,6 +13,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { AreaCombobox } from "@/components/area-combobox"
 import { UserCombobox } from "@/components/user-combobox"
 import { useGetProcesoQuery, useUpdateProcesoMutation } from "@/modules/proceso/api/procesoApi"
+import { useGetUsuariosQuery } from "@/modules/usuario/api/usuarioApi"
 import { PasoFormModal } from "@/components/paso-form-modal"
 import type { PasoProceso } from "@/modules/proceso/types"
 import toast from "react-hot-toast"
@@ -24,6 +25,7 @@ interface EditProcesoFormProps extends React.ComponentProps<"form"> {
 export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoFormProps) {
   const navigate = useNavigate()
   const { data: proceso, isLoading: isFetching, isError } = useGetProcesoQuery(procesoId)
+  const { data: usuarios = [] } = useGetUsuariosQuery()
   const [updateProceso, { isLoading: isUpdating }] = useUpdateProcesoMutation()
 
   const [nombre, setNombre] = useState("")
@@ -65,7 +67,7 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
     setIsPasoModalOpen(true)
   }
 
-  const handleSavePaso = (data: { nombre: string; responsable?: string; descripcion?: string }) => {
+  const handleSavePaso = (data: { nombre: string; responsableId?: number; descripcion?: string }) => {
     if (editingPasoIndex !== null) {
       const updated = [...pasos]
       updated[editingPasoIndex] = {
@@ -111,6 +113,20 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
     updated[index] = updated[index + 1]
     updated[index + 1] = temp
     setPasos(updated.map((p, i) => ({ ...p, orden: i + 1 })))
+  }
+
+  const getPasoResponsableName = (paso: PasoProceso) => {
+    if (typeof paso.responsable === "object" && paso.responsable !== null) {
+      return `${paso.responsable.nombres || ''} ${paso.responsable.apellidoPaterno || ''}`.trim()
+    }
+    if (typeof paso.responsable === "string" && paso.responsable.trim()) {
+      return paso.responsable
+    }
+    if (paso.responsableId) {
+      const u = usuarios.find((user) => user.id === paso.responsableId)
+      if (u) return `${u.nombres} ${u.apellidoPaterno || ''}`.trim()
+    }
+    return null
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -299,64 +315,67 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
                     </TableCell>
                   </TableRow>
                 ) : (
-                  pasos.map((paso, index) => (
-                    <TableRow key={index} className="group">
-                      <TableCell className="text-center">
-                        <div className="flex items-center justify-center gap-1">
-                          <div className="flex flex-col">
+                  pasos.map((paso, index) => {
+                    const respName = getPasoResponsableName(paso)
+                    return (
+                      <TableRow key={index} className="group">
+                        <TableCell className="text-center">
+                          <div className="flex items-center justify-center gap-1">
+                            <div className="flex flex-col">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                className="h-4 w-4 p-0 text-muted-foreground hover:text-foreground disabled:opacity-30"
+                                disabled={index === 0}
+                                onClick={() => movePasoUp(index)}
+                                title="Mover arriba"
+                              >
+                                <ChevronUp className="h-3 w-3" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                className="h-4 w-4 p-0 text-muted-foreground hover:text-foreground disabled:opacity-30"
+                                disabled={index === pasos.length - 1}
+                                onClick={() => movePasoDown(index)}
+                                title="Mover abajo"
+                              >
+                                <ChevronDown className="h-3 w-3" />
+                              </Button>
+                            </div>
+                            <span className="font-semibold text-sm w-4 text-center">{paso.orden}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="font-medium text-sm">{paso.nombre}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{respName || <span className="italic">—</span>}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground max-w-[260px] truncate">{paso.descripcion || <span className="italic">—</span>}</TableCell>
+                        <TableCell>
+                          <div className="flex items-center justify-center gap-1">
                             <Button
                               type="button"
                               variant="ghost"
-                              className="h-4 w-4 p-0 text-muted-foreground hover:text-foreground disabled:opacity-30"
-                              disabled={index === 0}
-                              onClick={() => movePasoUp(index)}
-                              title="Mover arriba"
+                              size="icon-xs"
+                              className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                              onClick={() => handleOpenEditPaso(index)}
+                              title="Editar actividad"
                             >
-                              <ChevronUp className="h-3 w-3" />
+                              <Pencil className="h-3.5 w-3.5" />
                             </Button>
                             <Button
                               type="button"
                               variant="ghost"
-                              className="h-4 w-4 p-0 text-muted-foreground hover:text-foreground disabled:opacity-30"
-                              disabled={index === pasos.length - 1}
-                              onClick={() => movePasoDown(index)}
-                              title="Mover abajo"
+                              size="icon-xs"
+                              className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                              onClick={() => handleRemovePaso(index)}
+                              title="Eliminar actividad"
                             >
-                              <ChevronDown className="h-3 w-3" />
+                              <Trash2 className="h-3.5 w-3.5" />
                             </Button>
                           </div>
-                          <span className="font-semibold text-sm w-4 text-center">{paso.orden}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="font-medium text-sm">{paso.nombre}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{paso.responsable || <span className="italic">—</span>}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground max-w-[260px] truncate">{paso.descripcion || <span className="italic">—</span>}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center justify-center gap-1">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-xs"
-                            className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                            onClick={() => handleOpenEditPaso(index)}
-                            title="Editar actividad"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-xs"
-                            className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                            onClick={() => handleRemovePaso(index)}
-                            title="Eliminar actividad"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })
                 )}
               </TableBody>
             </Table>
