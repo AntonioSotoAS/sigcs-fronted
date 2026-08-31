@@ -1,0 +1,27 @@
+export interface Rol {
+  id: number;
+  nombre: string;
+  descripcion: string;
+}
+
+export interface Usuario {
+  id: number;
+  dni: string;
+  correoInstitucional: string;
+  telefono: string;
+  nombres: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string;
+  rol: Rol;
+  activo: boolean;
+}
+
+export interface LoginRequest {
+  correoInstitucional: string;
+  password?: string;
+}
+
+export interface LoginResponse {
+  token: string;
+  usuario: Usuario;
+}

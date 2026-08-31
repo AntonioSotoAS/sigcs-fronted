@@ -3,13 +3,29 @@ import { useNavigate } from "react-router-dom"
 import { LoginForm } from "@/components/login-form"
 import { GalleryVerticalEnd } from "lucide-react"
 
+import { useLoginMutation } from '@/modules/auth/api/authApi';
+import { setCredentials } from '@/modules/auth/store/authSlice';
+import { useAppDispatch } from '@/store/hooks';
+
 export function LoginPage() {
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
+  const [login, { isLoading }] = useLoginMutation();
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    // Por ahora solo redirigimos al dashboard visualmente
-    navigate('/dashboard');
+    const formData = new FormData(e.currentTarget);
+    const correoInstitucional = formData.get('email') as string;
+    const password = formData.get('password') as string;
+
+    try {
+      const result = await login({ correoInstitucional, password }).unwrap();
+      dispatch(setCredentials({ user: result.usuario, token: result.token }));
+      navigate('/dashboard');
+    } catch (error) {
+      console.error('Failed to login:', error);
+      // Aqui podrías mostrar un toast de error
+    }
   };
 
   return (
