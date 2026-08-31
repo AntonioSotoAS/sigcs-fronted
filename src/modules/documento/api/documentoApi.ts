@@ -1,0 +1,69 @@
+import { baseApi } from "@/store/api/baseApi"
+import type { Documento, CreateDocumentoDto, UpdateDocumentoDto } from "../types"
+
+export const documentoApi = baseApi.injectEndpoints({
+  endpoints: (builder) => ({
+    getDocumentos: builder.query<Documento[], void>({
+      query: () => "/documentos",
+      providesTags: (result) =>
+        result
+          ? [
+            ...result.map(({ id }) => ({ type: "Documento" as const, id })),
+            { type: "Documento", id: "LIST" },
+          ]
+          : [{ type: "Documento", id: "LIST" }],
+    }),
+
+    getDocumento: builder.query<Documento, number>({
+      query: (id) => `/documentos/${id}`,
+      providesTags: (_result, _error, id) => [{ type: "Documento", id }],
+    }),
+
+    createDocumento: builder.mutation<Documento, CreateDocumentoDto>({
+      query: (data) => ({
+        url: "/documentos",
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: [{ type: "Documento", id: "LIST" }],
+    }),
+
+    updateDocumento: builder.mutation<Documento, { id: number; data: UpdateDocumentoDto }>({
+      query: ({ id, data }) => ({
+        url: `/documentos/${id}`,
+        method: "PATCH",
+        body: data,
+      }),
+      invalidatesTags: (_result, _error, { id }) => [
+        { type: "Documento", id },
+        { type: "Documento", id: "LIST" },
+      ],
+    }),
+
+    deleteDocumento: builder.mutation<void, number>({
+      query: (id) => ({
+        url: `/documentos/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: [{ type: "Documento", id: "LIST" }],
+    }),
+
+    // Subida de archivos al módulo media (/media/upload)
+    uploadMediaFile: builder.mutation<{ url: string; filepath: string }, FormData>({
+      query: (formData) => ({
+        url: "/media/upload",
+        method: "POST",
+        body: formData,
+      }),
+    }),
+  }),
+})
+
+export const {
+  useGetDocumentosQuery,
+  useGetDocumentoQuery,
+  useCreateDocumentoMutation,
+  useUpdateDocumentoMutation,
+  useDeleteDocumentoMutation,
+  useUploadMediaFileMutation,
+} = documentoApi
