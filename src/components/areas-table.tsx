@@ -86,7 +86,7 @@ export function AreasTable() {
                       </Button>
                     } />
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => navigate(`/dashboard/areas/editar/${area.id}`)}>
+                      <DropdownMenuItem onClick={() => navigate(`/inicio/areas/editar/${area.id}`)}>
                         <PencilIcon className="mr-2 h-4 w-4" />
                         Editar
                       </DropdownMenuItem>
@@ -118,3 +118,4 @@ export function AreasTable() {
     </div>
   )
 }
+

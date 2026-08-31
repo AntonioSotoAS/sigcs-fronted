@@ -23,7 +23,7 @@ export function LoginPage() {
       const result = await login({ correoInstitucional, password }).unwrap();
       dispatch(setCredentials({ user: result.usuario, token: result.access_token }));
       toast.success('¡Bienvenido!');
-      navigate('/dashboard');
+      navigate('/inicio');
     } catch (error: any) {
       console.error('Failed to login:', error);
       const errorMessage = error?.data?.message || 'Error al iniciar sesión';
@@ -58,3 +58,4 @@ export function LoginPage() {
     </div>
   )
 }
+

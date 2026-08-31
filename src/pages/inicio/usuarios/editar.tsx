@@ -1,4 +1,3 @@
-import { Button } from "@/components/ui/button"
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
 import {
@@ -10,11 +9,13 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { Separator } from "@/components/ui/separator"
-import { UnidadesGestionTable } from "@/components/unidades-gestion-table"
-import { useNavigate } from "react-router-dom"
+import { EditUsuarioForm } from "@/components/edit-usuario-form"
+import { useParams } from "react-router-dom"
 
-export function UnidadesGestionPage() {
-  const navigate = useNavigate();
+export function UsuariosEditarPage() {
+  const { id } = useParams<{ id: string }>();
+  const usuarioId = id ? parseInt(id, 10) : undefined;
+
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -29,26 +30,33 @@ export function UnidadesGestionPage() {
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink href="/dashboard">
-                    Dashboard
+                  <BreadcrumbLink href="/inicio">
+                    Inicio
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator className="hidden md:block" />
+                <BreadcrumbItem className="hidden md:block">
+                  <BreadcrumbLink href="/inicio/usuarios">
+                    Usuarios
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>Unidades de Gestión de Calidad</BreadcrumbPage>
+                  <BreadcrumbPage>Editar</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
           </div>
         </header>
         <div className="flex flex-1 flex-col gap-4 p-4 pt-8">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-2xl font-bold tracking-tight">Lista de Unidades de Gestión de Calidad</h2>
-            <Button onClick={() => navigate('/dashboard/unidades-gestion/nuevo')}>Crear Unidad de Gestión</Button>
-          </div>
-          <UnidadesGestionTable />
+          {usuarioId ? (
+            <EditUsuarioForm usuarioId={usuarioId} />
+          ) : (
+            <div className="text-center p-8 text-destructive">ID de usuario no válido</div>
+          )}
         </div>
       </SidebarInset>
     </SidebarProvider>
   )
 }
+

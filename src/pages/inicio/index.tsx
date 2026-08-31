@@ -9,10 +9,13 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { Separator } from "@/components/ui/separator"
-import { CreateUnidadGestionForm } from "@/components/create-unidad-gestion-form"
+import { SectionCards } from "@/components/section-cards"
+import { ChartAreaInteractive } from "@/components/chart-area-interactive"
+import { DataTable } from "@/components/data-table"
+import tableData from "@/app/dashboard/data.json"
 import { useNavigate } from "react-router-dom"
 
-export function UnidadesGestionNuevoPage() {
+export function Dashboard() {
   const navigate = useNavigate();
   return (
     <SidebarProvider>
@@ -28,28 +31,25 @@ export function UnidadesGestionNuevoPage() {
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink href="/dashboard">
-                    Dashboard
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator className="hidden md:block" />
-                <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink href="/dashboard/unidades-gestion">
-                    Unidades de Gestión de Calidad
+                  <BreadcrumbLink href="#">
+                    Build Your Application
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>Nuevo</BreadcrumbPage>
+                  <BreadcrumbPage>Data Fetching</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
           </div>
         </header>
-        <div className="flex flex-1 flex-col gap-4 p-4 pt-8">
-          <CreateUnidadGestionForm />
+        <div className="flex flex-1 flex-col gap-4 p-4 pt-4">
+          <SectionCards />
+          <ChartAreaInteractive />
+          <DataTable data={tableData} />
         </div>
       </SidebarInset>
     </SidebarProvider>
   )
 }
+

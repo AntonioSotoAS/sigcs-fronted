@@ -49,7 +49,7 @@ export function CreateUsuarioForm({
         rolId: parseInt(rolId, 10), areaId: areaId ?? null, activo
       }).unwrap();
       toast.success("Usuario creado exitosamente");
-      navigate("/dashboard/usuarios");
+      navigate("/inicio/usuarios");
     } catch (error: any) {
       console.error("Error al crear usuario:", error);
       const errorMessage = error?.data?.message || "Hubo un error al crear el usuario";
@@ -153,3 +153,4 @@ export function CreateUsuarioForm({
     </Card>
   )
 }
+

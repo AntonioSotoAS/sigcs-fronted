@@ -30,3 +30,4 @@ export const baseApi = createApi({
   tagTypes: ['Rol', 'Usuario', 'Area', 'UnidadGestion', 'UnidadGestionArea'],
   endpoints: () => ({}),
 });
+

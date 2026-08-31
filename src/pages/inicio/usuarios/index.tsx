@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button"
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
 import {
@@ -9,10 +10,10 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { Separator } from "@/components/ui/separator"
-import { CreateRoleForm } from "@/components/create-role-form"
+import { UsuariosTable } from "@/components/usuarios-table"
 import { useNavigate } from "react-router-dom"
 
-export function RolesNuevoPage() {
+export function UsuariosPage() {
   const navigate = useNavigate();
   return (
     <SidebarProvider>
@@ -28,28 +29,27 @@ export function RolesNuevoPage() {
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink href="/dashboard">
-                    Dashboard
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator className="hidden md:block" />
-                <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink href="/dashboard/roles">
-                    Roles
+                  <BreadcrumbLink href="/inicio">
+                    Inicio
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>Nuevo</BreadcrumbPage>
+                  <BreadcrumbPage>Usuarios</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
           </div>
         </header>
         <div className="flex flex-1 flex-col gap-4 p-4 pt-8">
-          <CreateRoleForm />
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-2xl font-bold tracking-tight">Lista de Usuarios</h2>
+            <Button onClick={() => navigate('/inicio/usuarios/nuevo')}>Crear Usuario</Button>
+          </div>
+          <UsuariosTable />
         </div>
       </SidebarInset>
     </SidebarProvider>
   )
 }
+

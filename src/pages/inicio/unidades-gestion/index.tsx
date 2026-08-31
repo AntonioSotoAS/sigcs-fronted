@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button"
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
 import {
@@ -9,12 +10,11 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { Separator } from "@/components/ui/separator"
-import { EditUnidadGestionForm } from "@/components/edit-unidad-gestion-form"
-import { useParams } from "react-router-dom"
+import { UnidadesGestionTable } from "@/components/unidades-gestion-table"
+import { useNavigate } from "react-router-dom"
 
-export function UnidadesGestionEditarPage() {
-  const { id } = useParams<{ id: string }>();
-
+export function UnidadesGestionPage() {
+  const navigate = useNavigate();
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -29,32 +29,27 @@ export function UnidadesGestionEditarPage() {
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink href="/dashboard">
-                    Dashboard
-                  </BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator className="hidden md:block" />
-                <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink href="/dashboard/unidades-gestion">
-                    Unidades de Gestión de Calidad
+                  <BreadcrumbLink href="/inicio">
+                    Inicio
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>Editar</BreadcrumbPage>
+                  <BreadcrumbPage>Unidades de Gestión de Calidad</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
           </div>
         </header>
         <div className="flex flex-1 flex-col gap-4 p-4 pt-8">
-          {id ? (
-            <EditUnidadGestionForm unidadGestionId={parseInt(id, 10)} />
-          ) : (
-            <div className="p-4 text-destructive">ID de unidad no válido</div>
-          )}
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-2xl font-bold tracking-tight">Lista de Unidades de Gestión de Calidad</h2>
+            <Button onClick={() => navigate('/inicio/unidades-gestion/nuevo')}>Crear Unidad de Gestión</Button>
+          </div>
+          <UnidadesGestionTable />
         </div>
       </SidebarInset>
     </SidebarProvider>
   )
 }
+

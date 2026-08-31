@@ -9,13 +9,11 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { Separator } from "@/components/ui/separator"
-import { EditAreaForm } from "@/components/edit-area-form"
-import { useParams } from "react-router-dom"
+import { CreateAreaForm } from "@/components/create-area-form"
+import { useNavigate } from "react-router-dom"
 
-export function AreasEditarPage() {
-  const { id } = useParams<{ id: string }>();
-  const areaId = id ? parseInt(id, 10) : undefined;
-
+export function AreasNuevoPage() {
+  const navigate = useNavigate();
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -30,32 +28,29 @@ export function AreasEditarPage() {
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink href="/dashboard">
-                    Dashboard
+                  <BreadcrumbLink href="/inicio">
+                    Inicio
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
                 <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink href="/dashboard/areas">
+                  <BreadcrumbLink href="/inicio/areas">
                     Áreas
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>Editar</BreadcrumbPage>
+                  <BreadcrumbPage>Nuevo</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
           </div>
         </header>
         <div className="flex flex-1 flex-col gap-4 p-4 pt-8">
-          {areaId ? (
-            <EditAreaForm areaId={areaId} />
-          ) : (
-            <div className="text-center p-8 text-destructive">ID de área no válido</div>
-          )}
+          <CreateAreaForm />
         </div>
       </SidebarInset>
     </SidebarProvider>
   )
 }
+

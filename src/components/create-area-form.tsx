@@ -36,7 +36,7 @@ export function CreateAreaForm({
     try {
       await createArea({ nombre, tipo, descripcion, responsableId, activo }).unwrap();
       toast.success("Área creada exitosamente");
-      navigate("/dashboard/areas");
+      navigate("/inicio/areas");
     } catch (error: any) {
       console.error("Error al crear área:", error);
       const errorMessage = error?.data?.message || "Hubo un error al crear el área";
@@ -110,3 +110,4 @@ export function CreateAreaForm({
     </Card>
   )
 }
+

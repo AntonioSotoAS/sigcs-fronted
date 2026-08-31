@@ -28,3 +28,4 @@ export interface UpdateAreaDto {
   responsableId?: number;
   activo?: boolean;
 }
+

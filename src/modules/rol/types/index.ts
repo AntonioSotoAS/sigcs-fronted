@@ -14,3 +14,4 @@ export interface CreateRolDto {
 }
 
 export interface UpdateRolDto extends Partial<CreateRolDto> {}
+

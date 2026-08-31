@@ -93,3 +93,4 @@ export function AsignarAreaModal({ open, onOpenChange, unidadGestionId, tipo }: 
     </Dialog>
   )
 }
+

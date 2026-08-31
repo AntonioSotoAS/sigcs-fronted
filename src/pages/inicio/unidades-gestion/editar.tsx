@@ -9,12 +9,11 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { Separator } from "@/components/ui/separator"
-import { EditRoleForm } from "@/components/edit-role-form"
+import { EditUnidadGestionForm } from "@/components/edit-unidad-gestion-form"
 import { useParams } from "react-router-dom"
 
-export function RolesEditarPage() {
+export function UnidadesGestionEditarPage() {
   const { id } = useParams<{ id: string }>();
-  const roleId = id ? parseInt(id, 10) : undefined;
 
   return (
     <SidebarProvider>
@@ -30,14 +29,14 @@ export function RolesEditarPage() {
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink href="/dashboard">
-                    Dashboard
+                  <BreadcrumbLink href="/inicio">
+                    Inicio
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
                 <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink href="/dashboard/roles">
-                    Roles
+                  <BreadcrumbLink href="/inicio/unidades-gestion">
+                    Unidades de Gestión de Calidad
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
@@ -49,13 +48,14 @@ export function RolesEditarPage() {
           </div>
         </header>
         <div className="flex flex-1 flex-col gap-4 p-4 pt-8">
-          {roleId ? (
-            <EditRoleForm roleId={roleId} />
+          {id ? (
+            <EditUnidadGestionForm unidadGestionId={parseInt(id, 10)} />
           ) : (
-            <div className="text-center p-8 text-destructive">ID de rol no válido</div>
+            <div className="p-4 text-destructive">ID de unidad no válido</div>
           )}
         </div>
       </SidebarInset>
     </SidebarProvider>
   )
 }
+

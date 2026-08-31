@@ -1,5 +1,7 @@
 import * as React from "react"
-import { ChevronsUpDown, Plus } from "lucide-react"
+import { ChevronsUpDown, Building2Icon } from "lucide-react"
+import { useGetMisUnidadesGestionQuery } from "@/modules/unidad-gestion/api/unidadGestionApi"
+import type { UnidadGestion } from "@/modules/unidad-gestion/types"
 
 import {
   DropdownMenu,
@@ -18,17 +20,51 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 
-export function UnidadGestionSwitcher({
-  unidades,
-}: {
-  unidades: {
-    name: string
-    rol: string
-    logo: React.ElementType
-  }[]
-}) {
+export function UnidadGestionSwitcher() {
   const { isMobile } = useSidebar()
-  const [activeUnidad, setActiveUnidad] = React.useState(unidades[0])
+  const { data: unidades = [], isLoading } = useGetMisUnidadesGestionQuery()
+  const [activeUnidad, setActiveUnidad] = React.useState<UnidadGestion | null>(null)
+
+  // Set default active unidad when data loads
+  React.useEffect(() => {
+    if (unidades.length > 0 && !activeUnidad) {
+      setActiveUnidad(unidades[0])
+    }
+  }, [unidades, activeUnidad])
+
+  if (isLoading) {
+    return (
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <SidebarMenuButton size="lg" disabled>
+            <div className="flex aspect-square size-8 animate-pulse rounded-lg bg-sidebar-accent" />
+            <div className="grid flex-1 gap-1">
+              <div className="h-3 w-24 animate-pulse rounded bg-sidebar-accent" />
+              <div className="h-2.5 w-16 animate-pulse rounded bg-sidebar-accent" />
+            </div>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      </SidebarMenu>
+    )
+  }
+
+  if (unidades.length === 0) {
+    return (
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <SidebarMenuButton size="lg" disabled>
+            <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-accent text-sidebar-accent-foreground">
+              <Building2Icon className="size-4" />
+            </div>
+            <div className="grid flex-1 text-left text-sm leading-tight">
+              <span className="truncate font-semibold text-muted-foreground">Sin unidades</span>
+              <span className="truncate text-xs text-muted-foreground">No tienes acceso</span>
+            </div>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      </SidebarMenu>
+    )
+  }
 
   return (
     <SidebarMenu>
@@ -43,13 +79,15 @@ export function UnidadGestionSwitcher({
             }
           >
             <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-              <activeUnidad.logo className="size-4" />
+              <Building2Icon className="size-4" />
             </div>
             <div className="grid flex-1 text-left text-sm leading-tight">
               <span className="truncate font-semibold">
-                {activeUnidad.name}
+                {activeUnidad?.nombre ?? "Seleccionar..."}
               </span>
-              <span className="truncate text-xs">{activeUnidad.rol}</span>
+              <span className="truncate text-xs">
+                {activeUnidad?.codigo ?? "Unidad de Gestión"}
+              </span>
             </div>
             <ChevronsUpDown className="ml-auto" />
           </DropdownMenuTrigger>
@@ -61,32 +99,30 @@ export function UnidadGestionSwitcher({
           >
             <DropdownMenuGroup>
               <DropdownMenuLabel className="text-xs text-muted-foreground">
-                Tus Unidades de Gestión
+                Mis Unidades de Gestión
               </DropdownMenuLabel>
               {unidades.map((unidad, index) => (
                 <DropdownMenuItem
-                  key={unidad.name}
+                  key={unidad.id}
                   onClick={() => setActiveUnidad(unidad)}
                   className="gap-2 p-2"
                 >
                   <div className="flex size-6 items-center justify-center rounded-sm border">
-                    <unidad.logo className="size-4 shrink-0" />
+                    <Building2Icon className="size-4 shrink-0" />
                   </div>
-                  {unidad.name}
+                  <div className="flex flex-col">
+                    <span className="text-sm font-medium">{unidad.nombre}</span>
+                    <span className="text-xs text-muted-foreground">{unidad.codigo}</span>
+                  </div>
                   <DropdownMenuShortcut>⌘{index + 1}</DropdownMenuShortcut>
                 </DropdownMenuItem>
               ))}
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="gap-2 p-2">
-              <div className="flex size-6 items-center justify-center rounded-md border bg-background">
-                <Plus className="size-4" />
-              </div>
-              <div className="font-medium text-muted-foreground">Administrar Unidades</div>
-            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>
     </SidebarMenu>
   )
 }
+

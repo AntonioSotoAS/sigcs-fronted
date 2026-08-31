@@ -1,4 +1,3 @@
-import { Button } from "@/components/ui/button"
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
 import {
@@ -10,11 +9,13 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { Separator } from "@/components/ui/separator"
-import { UsuariosTable } from "@/components/usuarios-table"
-import { useNavigate } from "react-router-dom"
+import { EditRoleForm } from "@/components/edit-role-form"
+import { useParams } from "react-router-dom"
 
-export function UsuariosPage() {
-  const navigate = useNavigate();
+export function RolesEditarPage() {
+  const { id } = useParams<{ id: string }>();
+  const roleId = id ? parseInt(id, 10) : undefined;
+
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -29,26 +30,33 @@ export function UsuariosPage() {
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink href="/dashboard">
-                    Dashboard
+                  <BreadcrumbLink href="/inicio">
+                    Inicio
+                  </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator className="hidden md:block" />
+                <BreadcrumbItem className="hidden md:block">
+                  <BreadcrumbLink href="/inicio/roles">
+                    Roles
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>Usuarios</BreadcrumbPage>
+                  <BreadcrumbPage>Editar</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
           </div>
         </header>
         <div className="flex flex-1 flex-col gap-4 p-4 pt-8">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-2xl font-bold tracking-tight">Lista de Usuarios</h2>
-            <Button onClick={() => navigate('/dashboard/usuarios/nuevo')}>Crear Usuario</Button>
-          </div>
-          <UsuariosTable />
+          {roleId ? (
+            <EditRoleForm roleId={roleId} />
+          ) : (
+            <div className="text-center p-8 text-destructive">ID de rol no válido</div>
+          )}
         </div>
       </SidebarInset>
     </SidebarProvider>
   )
 }
+

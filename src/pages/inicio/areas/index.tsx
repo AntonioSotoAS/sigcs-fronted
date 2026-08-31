@@ -29,8 +29,8 @@ export function AreasPage() {
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink href="/dashboard">
-                    Dashboard
+                  <BreadcrumbLink href="/inicio">
+                    Inicio
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
@@ -44,7 +44,7 @@ export function AreasPage() {
         <div className="flex flex-1 flex-col gap-4 p-4 pt-8">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-2xl font-bold tracking-tight">Lista de Áreas</h2>
-            <Button onClick={() => navigate('/dashboard/areas/nuevo')}>Crear Área</Button>
+            <Button onClick={() => navigate('/inicio/areas/nuevo')}>Crear Área</Button>
           </div>
           <AreasTable />
         </div>
@@ -52,3 +52,4 @@ export function AreasPage() {
     </SidebarProvider>
   )
 }
+

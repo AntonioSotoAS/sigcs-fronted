@@ -75,7 +75,7 @@ export function CreateUnidadGestionForm({
 
       toast.success("Unidad de Gestión creada exitosamente");
       // Redirect to edit view to continue with area assignments
-      navigate(`/dashboard/unidades-gestion/${result.id}/editar`);
+      navigate(`/inicio/unidades-gestion/${result.id}/editar`);
     } catch (error: any) {
       console.error("Error al crear unidad:", error);
       const errorMessage = error?.data?.message || "Hubo un error al crear la unidad";
@@ -260,7 +260,7 @@ export function CreateUnidadGestionForm({
 
       {/* SECCIÓN DE BOTONES */}
       <div className="flex justify-end gap-4 mt-2">
-        <Button type="button" variant="outline" onClick={() => navigate('/dashboard/unidades-gestion')} disabled={isLoading}>
+        <Button type="button" variant="outline" onClick={() => navigate('/inicio/unidades-gestion')} disabled={isLoading}>
           Cancelar
         </Button>
         <Button type="submit" disabled={isLoading} size="lg">
@@ -271,4 +271,5 @@ export function CreateUnidadGestionForm({
     </form >
   )
 }
+
 

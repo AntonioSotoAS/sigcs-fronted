@@ -62,7 +62,7 @@ export function EditUsuarioForm({
       };
       await updateUsuario({ id: usuarioId, data: updateData }).unwrap();
       toast.success("Usuario actualizado exitosamente");
-      navigate("/dashboard/usuarios");
+      navigate("/inicio/usuarios");
     } catch (error: any) {
       console.error("Error al actualizar usuario:", error);
       const errorMessage = error?.data?.message || "Hubo un error al actualizar el usuario";
@@ -82,7 +82,7 @@ export function EditUsuarioForm({
     return (
       <Card className={cn("w-full max-w-4xl mx-auto flex flex-col justify-center items-center h-64 gap-4", className)} {...props}>
         <p className="text-destructive">Error al cargar la información del usuario.</p>
-        <Button variant="outline" onClick={() => navigate("/dashboard/usuarios")}>Volver</Button>
+        <Button variant="outline" onClick={() => navigate("/inicio/usuarios")}>Volver</Button>
       </Card>
     );
   }
@@ -180,3 +180,4 @@ export function EditUsuarioForm({
     </Card>
   )
 }
+

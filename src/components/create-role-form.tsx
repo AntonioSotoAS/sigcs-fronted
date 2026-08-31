@@ -27,7 +27,7 @@ export function CreateRoleForm({
     try {
       await createRol({ nombre, descripcion, activo }).unwrap();
       toast.success("Rol creado exitosamente");
-      navigate("/dashboard/roles"); // O la ruta correcta a la tabla
+      navigate("/inicio/roles"); // O la ruta correcta a la tabla
     } catch (error: any) {
       console.error("Error al crear rol:", error);
       const errorMessage = error?.data?.message || "Hubo un error al crear el rol";
@@ -84,3 +84,4 @@ export function CreateRoleForm({
     </Card>
   )
 }
+

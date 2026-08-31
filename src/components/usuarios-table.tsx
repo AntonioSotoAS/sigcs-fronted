@@ -88,7 +88,7 @@ export function UsuariosTable() {
                       </Button>
                     } />
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => navigate(`/dashboard/usuarios/editar/${user.id}`)}>
+                      <DropdownMenuItem onClick={() => navigate(`/inicio/usuarios/editar/${user.id}`)}>
                         <PencilIcon className="mr-2 h-4 w-4" />
                         Editar
                       </DropdownMenuItem>
@@ -120,3 +120,4 @@ export function UsuariosTable() {
     </div>
   )
 }
+

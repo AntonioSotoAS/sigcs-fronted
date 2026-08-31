@@ -18,9 +18,10 @@ export function PublicRoute() {
 
   if (token) {
     // If authenticated, redirect to the dashboard
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/inicio" replace />;
   }
 
   // If not authenticated, render the login page
   return <Outlet />;
 }
+

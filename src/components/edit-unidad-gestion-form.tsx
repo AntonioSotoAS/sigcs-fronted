@@ -68,7 +68,7 @@ export function EditUnidadGestionForm({
       }).unwrap();
 
       toast.success("Unidad de Gestión actualizada");
-      navigate('/dashboard/unidades-gestion');
+      navigate('/inicio/unidades-gestion');
     } catch (error: any) {
       console.error("Error al actualizar unidad:", error);
       const errorMessage = error?.data?.message || "Hubo un error al actualizar";
@@ -102,7 +102,7 @@ export function EditUnidadGestionForm({
     return (
       <div className="flex flex-col justify-center items-center h-64 gap-4">
         <p className="text-destructive">Error al cargar la Unidad de Gestión.</p>
-        <Button variant="outline" onClick={() => navigate("/dashboard/unidades-gestion")}>Volver</Button>
+        <Button variant="outline" onClick={() => navigate("/inicio/unidades-gestion")}>Volver</Button>
       </div>
     );
   }
@@ -163,7 +163,7 @@ export function EditUnidadGestionForm({
                 </div>
               </div>
               <div className="flex justify-end gap-4 mt-4">
-                <Button type="button" variant="outline" onClick={() => navigate('/dashboard/unidades-gestion')} disabled={isUpdating}>
+                <Button type="button" variant="outline" onClick={() => navigate('/inicio/unidades-gestion')} disabled={isUpdating}>
                   Cancelar
                 </Button>
                 <Button type="submit" disabled={isUpdating}>
@@ -293,3 +293,4 @@ export function EditUnidadGestionForm({
     </div>
   )
 }
+

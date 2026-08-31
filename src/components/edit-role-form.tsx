@@ -39,7 +39,7 @@ export function EditRoleForm({
     try {
       await updateRol({ id: roleId, data: { nombre, descripcion, activo } }).unwrap();
       toast.success("Rol actualizado exitosamente");
-      navigate("/dashboard/roles"); // Volver a la tabla
+      navigate("/inicio/roles"); // Volver a la tabla
     } catch (error: any) {
       console.error("Error al actualizar rol:", error);
       const errorMessage = error?.data?.message || "Hubo un error al actualizar el rol";
@@ -59,7 +59,7 @@ export function EditRoleForm({
     return (
       <Card className={cn("w-full max-w-2xl mx-auto flex flex-col justify-center items-center h-64 gap-4", className)} {...props}>
         <p className="text-destructive">Error al cargar la información del rol.</p>
-        <Button variant="outline" onClick={() => navigate("/dashboard/roles")}>Volver</Button>
+        <Button variant="outline" onClick={() => navigate("/inicio/roles")}>Volver</Button>
       </Card>
     );
   }
@@ -113,3 +113,4 @@ export function EditRoleForm({
     </Card>
   )
 }
+

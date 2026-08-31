@@ -9,10 +9,10 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { Separator } from "@/components/ui/separator"
-import { CreateAreaForm } from "@/components/create-area-form"
+import { CreateRoleForm } from "@/components/create-role-form"
 import { useNavigate } from "react-router-dom"
 
-export function AreasNuevoPage() {
+export function RolesNuevoPage() {
   const navigate = useNavigate();
   return (
     <SidebarProvider>
@@ -28,14 +28,14 @@ export function AreasNuevoPage() {
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink href="/dashboard">
-                    Dashboard
+                  <BreadcrumbLink href="/inicio">
+                    Inicio
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
                 <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink href="/dashboard/areas">
-                    Áreas
+                  <BreadcrumbLink href="/inicio/roles">
+                    Roles
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
@@ -47,9 +47,10 @@ export function AreasNuevoPage() {
           </div>
         </header>
         <div className="flex flex-1 flex-col gap-4 p-4 pt-8">
-          <CreateAreaForm />
+          <CreateRoleForm />
         </div>
       </SidebarInset>
     </SidebarProvider>
   )
 }
+

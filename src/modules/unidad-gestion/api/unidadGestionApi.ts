@@ -13,6 +13,10 @@ export const unidadGestionApi = baseApi.injectEndpoints({
       query: () => '/unidades-gestion',
       providesTags: ['UnidadGestion'],
     }),
+    getMisUnidadesGestion: builder.query<UnidadGestion[], void>({
+      query: () => '/unidades-gestion/mis-unidades',
+      providesTags: ['UnidadGestion'],
+    }),
     getUnidadGestion: builder.query<UnidadGestion, number>({
       query: (id) => `/unidades-gestion/${id}`,
       providesTags: (result, error, id) => [{ type: 'UnidadGestion', id }],
@@ -65,6 +69,7 @@ export const unidadGestionApi = baseApi.injectEndpoints({
 
 export const {
   useGetUnidadesGestionQuery,
+  useGetMisUnidadesGestionQuery,
   useGetUnidadGestionQuery,
   useCreateUnidadGestionMutation,
   useUpdateUnidadGestionMutation,
@@ -73,3 +78,4 @@ export const {
   useListarAreasAsignadasQuery,
   useRemoverAreaMutation,
 } = unidadGestionApi;
+

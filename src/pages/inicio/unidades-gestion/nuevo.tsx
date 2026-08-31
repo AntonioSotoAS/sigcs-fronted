@@ -9,10 +9,10 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { Separator } from "@/components/ui/separator"
-import { CreateUsuarioForm } from "@/components/create-usuario-form"
+import { CreateUnidadGestionForm } from "@/components/create-unidad-gestion-form"
 import { useNavigate } from "react-router-dom"
 
-export function UsuariosNuevoPage() {
+export function UnidadesGestionNuevoPage() {
   const navigate = useNavigate();
   return (
     <SidebarProvider>
@@ -28,14 +28,14 @@ export function UsuariosNuevoPage() {
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink href="/dashboard">
-                    Dashboard
+                  <BreadcrumbLink href="/inicio">
+                    Inicio
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
                 <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink href="/dashboard/usuarios">
-                    Usuarios
+                  <BreadcrumbLink href="/inicio/unidades-gestion">
+                    Unidades de Gestión de Calidad
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
@@ -47,9 +47,10 @@ export function UsuariosNuevoPage() {
           </div>
         </header>
         <div className="flex flex-1 flex-col gap-4 p-4 pt-8">
-          <CreateUsuarioForm />
+          <CreateUnidadGestionForm />
         </div>
       </SidebarInset>
     </SidebarProvider>
   )
 }
+

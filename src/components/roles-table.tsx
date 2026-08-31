@@ -84,7 +84,7 @@ export function RolesTable() {
                       </Button>
                     } />
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => navigate(`/dashboard/roles/editar/${rol.id}`)}>
+                      <DropdownMenuItem onClick={() => navigate(`/inicio/roles/editar/${rol.id}`)}>
                         <PencilIcon className="mr-2 h-4 w-4" />
                         Editar
                       </DropdownMenuItem>
@@ -116,3 +116,4 @@ export function RolesTable() {
     </div>
   )
 }
+

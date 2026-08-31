@@ -36,3 +36,4 @@ export interface UpdateUsuarioDto {
   areaId?: number | null;
   activo?: boolean;
 }
+

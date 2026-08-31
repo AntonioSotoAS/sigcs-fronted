@@ -49,3 +49,4 @@ export interface AsignarAreaDto {
   tipo: TipoGestion;
   orden?: number;
 }
+

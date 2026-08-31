@@ -91,7 +91,7 @@ export function UnidadesGestionTable() {
                           <EyeIcon className="mr-2 h-4 w-4" />
                           Ver Detalle
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => navigate(`/dashboard/unidades-gestion/${ug.id}/editar`)}>
+                        <DropdownMenuItem onClick={() => navigate(`/inicio/unidades-gestion/${ug.id}/editar`)}>
                           <PencilIcon className="mr-2 h-4 w-4" />
                           Editar
                         </DropdownMenuItem>
@@ -210,3 +210,4 @@ export function UnidadesGestionTable() {
     </>
   )
 }
+
