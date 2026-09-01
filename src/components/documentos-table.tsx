@@ -1,8 +1,7 @@
 import { useState } from "react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { MoreHorizontalIcon, PencilIcon, Trash2Icon, EyeIcon, FileText, DownloadIcon, Loader2 } from "lucide-react"
+import { MoreHorizontalIcon, PencilIcon, Trash2Icon, EyeIcon, FileText, DownloadIcon, Loader2, ExternalLinkIcon } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useNavigate } from "react-router-dom"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
@@ -33,31 +32,14 @@ export function DocumentosTable() {
     }
   }
 
-  const getEstadoBadge = (estado: string) => {
-    switch (estado) {
-      case "VIGENTE":
-        return <Badge className="bg-emerald-600 hover:bg-emerald-700">Vigente</Badge>
-      case "BORRADOR":
-        return <Badge variant="secondary">Borrador</Badge>
-      case "EN REVISIÓN":
-      case "EN REVISION":
-        return <Badge variant="outline" className="border-amber-500 text-amber-600">En revisión</Badge>
-      case "OBSOLETO":
-        return <Badge variant="destructive">Obsoleto</Badge>
-      default:
-        return <Badge variant="outline">{estado}</Badge>
-    }
+  const getFullUrl = (url: string) => {
+    return url.startsWith("http")
+      ? url
+      : `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${url}`
   }
 
-  const handleDownloadFile = (doc: Documento) => {
-    if (doc.archivoUrl) {
-      const fullUrl = doc.archivoUrl.startsWith("http")
-        ? doc.archivoUrl
-        : `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${doc.archivoUrl}`
-      window.open(fullUrl, "_blank")
-    } else {
-      toast.error("El documento no tiene un archivo adjunto disponible")
-    }
+  const handleDownloadFileUrl = (url: string) => {
+    window.open(getFullUrl(url), "_blank")
   }
 
   if (isLoading) {
@@ -88,15 +70,13 @@ export function DocumentosTable() {
               <TableHead>Área</TableHead>
               <TableHead>Proceso</TableHead>
               <TableHead>Responsable</TableHead>
-              <TableHead>Versión</TableHead>
-              <TableHead>Estado</TableHead>
               <TableHead className="text-right">Acciones</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {documentos.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">
+                <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
                   No hay documentos registrados.
                 </TableCell>
               </TableRow>
@@ -106,13 +86,22 @@ export function DocumentosTable() {
                   ? `${doc.responsable.nombres} ${doc.responsable.apellidoPaterno || ''}`.trim()
                   : "—"
 
+                const fileCount = doc.pathArchivos?.length || (doc.archivoUrl ? 1 : 0)
+
                 return (
                   <TableRow key={doc.id} className="group">
                     <TableCell className="font-mono text-sm font-medium">{doc.codigo}</TableCell>
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-2">
                         <FileText className="h-4 w-4 text-primary shrink-0" />
-                        <span>{doc.nombre}</span>
+                        <div>
+                          <span>{doc.nombre}</span>
+                          {fileCount > 0 && (
+                            <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-muted text-muted-foreground">
+                              {fileCount} {fileCount === 1 ? 'adjunto' : 'adjuntos'}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
@@ -125,8 +114,6 @@ export function DocumentosTable() {
                       {doc.proceso?.nombre ?? "—"}
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">{respName}</TableCell>
-                    <TableCell className="font-mono text-xs">v{doc.versionInicial || "01"}</TableCell>
-                    <TableCell>{getEstadoBadge(doc.estado)}</TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger>
@@ -141,7 +128,7 @@ export function DocumentosTable() {
                             Ver Detalle
                           </DropdownMenuItem>
                           {doc.archivoUrl && (
-                            <DropdownMenuItem onClick={() => handleDownloadFile(doc)}>
+                            <DropdownMenuItem onClick={() => handleDownloadFileUrl(doc.archivoUrl!)}>
                               <DownloadIcon className="mr-2 h-4 w-4" />
                               Descargar archivo
                             </DropdownMenuItem>
@@ -176,11 +163,10 @@ export function DocumentosTable() {
               <span className="font-mono text-xs px-2 py-0.5 rounded bg-primary/10 text-primary font-bold">
                 {selectedDoc?.codigo}
               </span>
-              {selectedDoc && getEstadoBadge(selectedDoc.estado)}
             </div>
             <DialogTitle className="text-xl font-bold">{selectedDoc?.nombre}</DialogTitle>
             <DialogDescription>
-              {selectedDoc?.tipoDocumento?.nombre ?? "Documento"} • Versión {selectedDoc?.versionInicial} ({selectedDoc?.fechaDocumento ? String(selectedDoc.fechaDocumento).split("T")[0] : ""})
+              {selectedDoc?.tipoDocumento?.nombre ?? "Documento"} {selectedDoc?.fechaDocumento ? `• (${String(selectedDoc.fechaDocumento).split("T")[0]})` : ""}
             </DialogDescription>
           </DialogHeader>
 
@@ -208,23 +194,43 @@ export function DocumentosTable() {
               </div>
             </div>
 
-            {selectedDoc?.archivoNombre && (
-              <div className="p-3 border rounded-lg bg-card flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-red-600 text-white rounded font-bold text-xs uppercase">
-                    FILE
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold">{selectedDoc.archivoNombre}</p>
-                    <p className="text-xs text-muted-foreground">{selectedDoc.archivoTamaño || "Adjunto"}</p>
-                  </div>
+            {/* LISTA DE ARCHIVOS ADJUNTOS EN PATHARCHIVOS */}
+            {((selectedDoc?.pathArchivos && selectedDoc.pathArchivos.length > 0) || selectedDoc?.archivoUrl) && (
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  Archivos adjuntos ({(selectedDoc?.pathArchivos?.length || 1)})
+                </p>
+                <div className="space-y-2">
+                  {(selectedDoc?.pathArchivos && selectedDoc.pathArchivos.length > 0
+                    ? selectedDoc.pathArchivos
+                    : [selectedDoc!.archivoUrl!]
+                  ).map((url, idx) => {
+                    const fileName = url.split("/").pop() || `Archivo ${idx + 1}`
+                    return (
+                      <div key={idx} className="p-3 border rounded-lg bg-card flex items-center justify-between">
+                        <div className="flex items-center gap-3 overflow-hidden">
+                          <div className="p-2 bg-red-600 text-white rounded font-bold text-xs uppercase shrink-0">
+                            FILE
+                          </div>
+                          <div className="truncate">
+                            <p className="text-sm font-semibold truncate">{fileName}</p>
+                            <p className="text-xs text-muted-foreground font-mono truncate">{url}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleDownloadFileUrl(url)}
+                          >
+                            <ExternalLinkIcon className="h-4 w-4 mr-1" />
+                            Ver / Descargar
+                          </Button>
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
-                {selectedDoc.archivoUrl && (
-                  <Button size="sm" variant="outline" onClick={() => handleDownloadFile(selectedDoc)}>
-                    <DownloadIcon className="h-4 w-4 mr-1" />
-                    Descargar
-                  </Button>
-                )}
               </div>
             )}
           </div>

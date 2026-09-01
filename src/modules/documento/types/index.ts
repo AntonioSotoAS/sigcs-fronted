@@ -13,13 +13,11 @@ export interface Documento {
   proceso: Proceso
   responsable?: Usuario
   descripcion?: string
-  versionInicial: string
   fechaDocumento?: string
-  estado: string
   archivoUrl?: string
   archivoNombre?: string
   archivoTamaño?: string
-  observaciones?: string
+  pathArchivos?: string[]
   activo: boolean
   createdAt: string
   updatedAt: string
@@ -34,13 +32,11 @@ export interface CreateDocumentoDto {
   procesoId: number
   responsableId?: number
   descripcion?: string
-  versionInicial?: string
   fechaDocumento?: string
-  estado?: string
   archivoUrl?: string
   archivoNombre?: string
   archivoTamaño?: string
-  observaciones?: string
+  pathArchivos?: string[]
   activo?: boolean
 }
 

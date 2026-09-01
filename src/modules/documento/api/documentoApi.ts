@@ -48,10 +48,22 @@ export const documentoApi = baseApi.injectEndpoints({
       invalidatesTags: [{ type: "Documento", id: "LIST" }],
     }),
 
-    // Subida de archivos al módulo media (/media/upload)
+    // Subida de archivo único al módulo media (/media/upload)
     uploadMediaFile: builder.mutation<{ url: string; filepath: string }, FormData>({
       query: (formData) => ({
         url: "/media/upload",
+        method: "POST",
+        body: formData,
+      }),
+    }),
+
+    // Subida múltiple de archivos al módulo media (/media/upload-multiple)
+    uploadMultipleMediaFiles: builder.mutation<
+      { urls: string[]; files: Array<{ url: string; filepath: string }> },
+      FormData
+    >({
+      query: (formData) => ({
+        url: "/media/upload-multiple",
         method: "POST",
         body: formData,
       }),
@@ -66,4 +78,5 @@ export const {
   useUpdateDocumentoMutation,
   useDeleteDocumentoMutation,
   useUploadMediaFileMutation,
+  useUploadMultipleMediaFilesMutation,
 } = documentoApi

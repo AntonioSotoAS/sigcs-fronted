@@ -19,6 +19,7 @@ import {
   Loader2,
   ArrowRight,
   ArrowLeft,
+  Paperclip,
 } from "lucide-react"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { AreaCombobox } from "@/components/area-combobox"
@@ -26,18 +27,33 @@ import { UserCombobox } from "@/components/user-combobox"
 import { TipoDocumentoCombobox } from "@/components/tipo-documento-combobox"
 import { ProcesoCombobox } from "@/components/proceso-combobox"
 import { DatePicker } from "@/components/ui/date-picker"
-import { useCreateDocumentoMutation, useUploadMediaFileMutation } from "@/modules/documento/api/documentoApi"
+import {
+  useCreateDocumentoMutation,
+  useUpdateDocumentoMutation,
+  useUploadMultipleMediaFilesMutation,
+} from "@/modules/documento/api/documentoApi"
 import toast from "react-hot-toast"
+
+// Función para obtener la fecha local actual en formato YYYY-MM-DD
+const getTodayLocalString = () => {
+  const d = new Date()
+  const year = d.getFullYear()
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
 
 export function CreateDocumentoForm({ className, ...props }: React.ComponentProps<"form">) {
   const navigate = useNavigate()
   const [createDocumento, { isLoading: isCreating }] = useCreateDocumentoMutation()
-  const [uploadMediaFile, { isLoading: isUploading }] = useUploadMediaFileMutation()
+  const [updateDocumento, { isLoading: isUpdating }] = useUpdateDocumentoMutation()
+  const [uploadMultipleMediaFiles, { isLoading: isUploading }] = useUploadMultipleMediaFilesMutation()
 
-  const isSubmitting = isCreating || isUploading
+  const [loadingStatusText, setLoadingStatusText] = useState<string>("")
+  const isSubmitting = isCreating || isUpdating || isUploading || !!loadingStatusText
 
-  // Wizard Step state (1, 2, 3)
-  const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1)
+  // Wizard Step state (1 o 2)
+  const [currentStep, setCurrentStep] = useState<1 | 2>(1)
 
   // Form State - Sección 1: Información del documento
   const [codigo, setCodigo] = useState("DOC-001")
@@ -50,33 +66,35 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
   const [descripcion, setDescripcion] = useState("")
   const [activo, setActivo] = useState(true)
 
-  // Form State - Sección 2: Archivo y control documental
-  const [versionInicial, setVersionInicial] = useState("01")
-  const [fechaDocumento, setFechaDocumento] = useState(() => new Date().toISOString().split("T")[0])
-  const [estado, setEstado] = useState("BORRADOR")
-  const [observaciones, setObservaciones] = useState("")
-
-  // Form State - Sección 3: Archivo
-  const [realFile, setRealFile] = useState<File | null>(null)
-  const [selectedFileInfo, setSelectedFileInfo] = useState<{
-    nombre: string
-    tamaño: string
-  } | null>({
-    nombre: "L-GPJSC-04-v01.pdf",
-    tamaño: "1.24 MB",
-  })
+  // Form State - Sección 2: Fecha y Archivos
+  const [fechaDocumento, setFechaDocumento] = useState(getTodayLocalString)
+  const [realFiles, setRealFiles] = useState<File[]>([])
+  const [selectedFilesInfo, setSelectedFilesInfo] = useState<
+    Array<{ nombre: string; tamaño: string }>
+  >([
+    {
+      nombre: "L-GPJSC-04-v01.pdf",
+      tamaño: "1.24 MB",
+    },
+  ])
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0]
-      const sizeMb = (file.size / (1024 * 1024)).toFixed(2)
-      setRealFile(file)
-      setSelectedFileInfo({
+    if (e.target.files && e.target.files.length > 0) {
+      const filesArray = Array.from(e.target.files)
+      setRealFiles((prev) => [...prev, ...filesArray])
+
+      const newInfos = filesArray.map((file) => ({
         nombre: file.name,
-        tamaño: `${sizeMb} MB`,
-      })
-      toast.success(`Archivo "${file.name}" seleccionado`)
+        tamaño: `${(file.size / (1024 * 1024)).toFixed(2)} MB`,
+      }))
+      setSelectedFilesInfo((prev) => [...prev, ...newInfos])
+      toast.success(`${filesArray.length} archivo(s) seleccionado(s)`)
     }
+  }
+
+  const handleRemoveFile = (index: number) => {
+    setRealFiles((prev) => prev.filter((_, i) => i !== index))
+    setSelectedFilesInfo((prev) => prev.filter((_, i) => i !== index))
   }
 
   // Navegación paso a paso
@@ -96,54 +114,41 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
     setCurrentStep(2)
   }
 
-  const handleNextStep2 = () => {
-    if (!versionInicial.trim()) {
-      toast.error("Por favor ingresa la versión inicial (*)")
-      return
-    }
-    if (!fechaDocumento) {
-      toast.error("Por favor selecciona la fecha del documento (*)")
-      return
-    }
-    setCurrentStep(3)
-  }
-
   const handlePrevStep = () => {
     if (currentStep > 1) {
-      setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3)
+      setCurrentStep(1)
     }
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    if (currentStep !== 3) return
+    if (currentStep !== 2) return
 
-    if (!selectedFileInfo) {
-      toast.error("Por favor adjunta un archivo para completar el registro (*)")
+    if (!fechaDocumento) {
+      toast.error("Por favor selecciona la fecha del documento (*)")
       return
     }
 
-    let archivoUrl = ""
-    let archivoNombre = selectedFileInfo.nombre
-    let archivoTamaño = selectedFileInfo.tamaño
+    if (selectedFilesInfo.length === 0) {
+      toast.error("Por favor adjunta al menos un archivo para completar el registro (*)")
+      return
+    }
 
     try {
-      // 1. Subir archivo real a media si existe
-      if (realFile) {
-        const formData = new FormData()
-        formData.append("file", realFile)
-        formData.append("path", "documentos")
+      // 1. Guardar primero el registro del documento para generar su ID
+      setLoadingStatusText("Guardando información del documento...")
 
-        const uploadRes = await uploadMediaFile(formData).unwrap()
-        archivoUrl = uploadRes.url
-        archivoNombre = realFile.name
-        const sizeMb = (realFile.size / (1024 * 1024)).toFixed(2)
-        archivoTamaño = `${sizeMb} MB`
+      let fechaIsoConHora = fechaDocumento
+      if (fechaDocumento) {
+        const now = new Date()
+        const hours = String(now.getHours()).padStart(2, "0")
+        const minutes = String(now.getMinutes()).padStart(2, "0")
+        const seconds = String(now.getSeconds()).padStart(2, "0")
+        fechaIsoConHora = `${fechaDocumento}T${hours}:${minutes}:${seconds}`
       }
 
-      // 2. Guardar el documento
-      await createDocumento({
+      const newDoc = await createDocumento({
         codigo: codigo.trim(),
         nombre: nombre.trim(),
         unidadGestion,
@@ -152,40 +157,73 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
         procesoId: procesoId!,
         responsableId,
         descripcion: descripcion.trim() || undefined,
-        versionInicial,
-        fechaDocumento,
-        estado,
-        archivoUrl: archivoUrl || undefined,
-        archivoNombre,
-        archivoTamaño,
-        observaciones: observaciones.trim() || undefined,
+        fechaDocumento: fechaIsoConHora,
         activo,
       }).unwrap()
 
-      toast.success("Documento registrado exitosamente")
+      // 2. Subir todos los archivos al endpoint /media/upload-multiple con path = 'documentos/{id}'
+      let allUploadedUrls: string[] = []
+      let primaryArchivoUrl = ""
+      let primaryArchivoNombre = selectedFilesInfo[0]?.nombre || ""
+      let primaryArchivoTamaño = selectedFilesInfo[0]?.tamaño || ""
+
+      if (realFiles.length > 0) {
+        setLoadingStatusText(`Subiendo ${realFiles.length} archivo(s) a /media/documentos/${newDoc.id}...`)
+
+        const formData = new FormData()
+        realFiles.forEach((file) => {
+          formData.append("files", file)
+        })
+        formData.append("path", `documentos/${newDoc.id}`)
+
+        const uploadRes = await uploadMultipleMediaFiles(formData).unwrap()
+        allUploadedUrls = uploadRes.urls || uploadRes.files?.map((f) => f.url) || []
+
+        if (allUploadedUrls.length > 0) {
+          primaryArchivoUrl = allUploadedUrls[0]
+          primaryArchivoNombre = realFiles[0].name
+          primaryArchivoTamaño = `${(realFiles[0].size / (1024 * 1024)).toFixed(2)} MB`
+        }
+
+        // 3. Actualizar el documento guardando el array pathArchivos en la BD
+        setLoadingStatusText("Guardando lista de archivos en el documento...")
+        await updateDocumento({
+          id: newDoc.id,
+          data: {
+            archivoUrl: primaryArchivoUrl,
+            archivoNombre: primaryArchivoNombre,
+            archivoTamaño: primaryArchivoTamaño,
+            pathArchivos: allUploadedUrls,
+          },
+        }).unwrap()
+      }
+
+      toast.success("Documento y archivo(s) registrados exitosamente")
       navigate("/inicio/documentos")
     } catch (error: any) {
       console.error("Error al registrar documento:", error)
       const message = error?.data?.message || "Ocurrió un error al registrar el documento"
       toast.error(Array.isArray(message) ? message.join(", ") : message)
+    } finally {
+      setLoadingStatusText("")
     }
   }
 
   return (
     <form onSubmit={handleSubmit} className={cn("w-full mx-auto flex flex-col gap-6", className)} {...props}>
-
-      {/* BARRA DE PASOS SUPERIOR */}
+      
+      {/* BARRA DE PASOS SUPERIOR (2 PASOS) */}
       <div className="w-full bg-card border rounded-lg p-5 shadow-xs">
-        <div className="flex items-center justify-between max-w-3xl mx-auto relative">
-
+        <div className="flex items-center justify-between max-w-xl mx-auto relative">
+          
           {/* Línea conectora de fondo */}
           <div className="absolute top-1/2 left-8 right-8 h-1 bg-muted -translate-y-1/2 -z-0" />
-
+          
           {/* Línea conectora roja que se llena según el paso */}
           <div
             className="absolute top-1/2 left-8 h-1 bg-red-600 transition-all duration-500 -translate-y-1/2 -z-0"
             style={{
-              width: currentStep === 1 ? "0%" : currentStep === 2 ? "50%" : "100%",
+              width: currentStep === 1 ? "0%" : "100%",
             }}
           />
 
@@ -201,8 +239,8 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
                 currentStep > 1
                   ? "bg-red-600 text-white border-red-600"
                   : currentStep === 1
-                    ? "bg-red-600 text-white border-red-600 ring-4 ring-red-100 dark:ring-red-950/40"
-                    : "bg-muted text-muted-foreground border-muted"
+                  ? "bg-red-600 text-white border-red-600 ring-4 ring-red-100 dark:ring-red-950/40"
+                  : "bg-muted text-muted-foreground border-muted"
               )}
             >
               {currentStep > 1 ? <Check className="h-4 w-4" /> : "1"}
@@ -228,50 +266,20 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
             <div
               className={cn(
                 "h-9 w-9 rounded-full font-bold text-xs flex items-center justify-center transition-all duration-300 shadow-sm border-2",
-                currentStep > 2
-                  ? "bg-red-600 text-white border-red-600"
-                  : currentStep === 2
-                    ? "bg-red-600 text-white border-red-600 ring-4 ring-red-100 dark:ring-red-950/40"
-                    : "bg-background text-muted-foreground border-muted"
-              )}
-            >
-              {currentStep > 2 ? <Check className="h-4 w-4" /> : "2"}
-            </div>
-            <span
-              className={cn(
-                "text-xs font-semibold tracking-tight transition-colors",
-                currentStep >= 2 ? "text-red-600 dark:text-red-400 font-bold" : "text-muted-foreground"
-              )}
-            >
-              2. Control documental
-            </span>
-          </button>
-
-          {/* PASO 3 */}
-          <button
-            type="button"
-            onClick={() => {
-              if (codigo && nombre && areaId && procesoId && versionInicial) setCurrentStep(3)
-            }}
-            className="flex flex-col items-center gap-1.5 z-10 focus:outline-none group cursor-pointer"
-          >
-            <div
-              className={cn(
-                "h-9 w-9 rounded-full font-bold text-xs flex items-center justify-center transition-all duration-300 shadow-sm border-2",
-                currentStep === 3
+                currentStep === 2
                   ? "bg-red-600 text-white border-red-600 ring-4 ring-red-100 dark:ring-red-950/40"
                   : "bg-background text-muted-foreground border-muted"
               )}
             >
-              3
+              2
             </div>
             <span
               className={cn(
                 "text-xs font-semibold tracking-tight transition-colors",
-                currentStep === 3 ? "text-red-600 dark:text-red-400 font-bold" : "text-muted-foreground"
+                currentStep === 2 ? "text-red-600 dark:text-red-400 font-bold" : "text-muted-foreground"
               )}
             >
-              3. Subir archivo
+              2. Fecha y archivo
             </span>
           </button>
 
@@ -291,7 +299,7 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
                     Información del documento
                   </h3>
                 </div>
-                <span className="text-xs text-muted-foreground">Paso 1 de 3</span>
+                <span className="text-xs text-muted-foreground">Paso 1 de 2</span>
               </div>
 
               <FieldGroup className="space-y-5">
@@ -446,7 +454,7 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
           </Card>
         )}
 
-        {/* PASO 2: CONTROL DOCUMENTAL */}
+        {/* PASO 2: FECHA Y ARCHIVOS */}
         {currentStep === 2 && (
           <Card className="shadow-xs border bg-card w-full transition-all animate-in fade-in-50 duration-300">
             <CardContent className="p-6 space-y-6">
@@ -454,102 +462,38 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
                 <div className="flex items-center gap-2">
                   <div className="h-6 w-6 rounded-full bg-red-600 text-white flex items-center justify-center text-xs font-bold">2</div>
                   <h3 className="text-base font-bold text-foreground tracking-tight">
-                    Archivo y control documental
+                    Fecha y archivo adjunto
                   </h3>
                 </div>
-                <span className="text-xs text-muted-foreground">Paso 2 de 3</span>
+                <span className="text-xs text-muted-foreground">Paso 2 de 2</span>
               </div>
 
               <FieldGroup className="space-y-5">
-                {/* Fila 1: Versión Inicial + Fecha + Estado */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <Field>
-                    <FieldLabel htmlFor="versionInicial" className="text-xs font-semibold uppercase">
-                      Versión inicial <span className="text-destructive">*</span>
-                    </FieldLabel>
-                    <Input
-                      id="versionInicial"
-                      value={versionInicial}
-                      onChange={(e) => setVersionInicial(e.target.value)}
-                      placeholder="01"
-                      required
-                      disabled={isSubmitting}
-                    />
-                  </Field>
-
-                  <Field>
-                    <FieldLabel htmlFor="fechaDocumento" className="text-xs font-semibold uppercase">
-                      Fecha del documento <span className="text-destructive">*</span>
-                    </FieldLabel>
-                    <DatePicker
-                      value={fechaDocumento}
-                      onChange={(dateStr) => setFechaDocumento(dateStr)}
-                      placeholder="Seleccionar fecha..."
-                      disabled={isSubmitting}
-                    />
-                  </Field>
-
-                  <Field>
-                    <FieldLabel htmlFor="estado" className="text-xs font-semibold uppercase">
-                      Estado <span className="text-destructive">*</span>
-                    </FieldLabel>
-                    <select
-                      id="estado"
-                      value={estado}
-                      onChange={(e) => setEstado(e.target.value)}
-                      className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                      disabled={isSubmitting}
-                    >
-                      <option value="BORRADOR">BORRADOR</option>
-                      <option value="VIGENTE">VIGENTE</option>
-                      <option value="EN REVISIÓN">EN REVISIÓN</option>
-                      <option value="OBSOLETO">OBSOLETO</option>
-                    </select>
-                  </Field>
-                </div>
-
-                {/* Observaciones */}
+                {/* Fila 1: Fecha del documento */}
                 <Field>
-                  <FieldLabel htmlFor="observaciones" className="text-xs font-semibold uppercase">
-                    Observaciones / Detalle del cambio inicial <span className="text-muted-foreground font-normal">(opcional)</span>
+                  <FieldLabel htmlFor="fechaDocumento" className="text-xs font-semibold uppercase">
+                    Fecha del documento <span className="text-destructive">*</span>
                   </FieldLabel>
-                  <Textarea
-                    id="observaciones"
-                    value={observaciones}
-                    onChange={(e) => setObservaciones(e.target.value)}
-                    placeholder="Describa cambios relevantes, contexto o notas adicionales sobre esta versión inicial."
-                    className="min-h-[100px]"
+                  <DatePicker
+                    value={fechaDocumento}
+                    onChange={(dateStr) => setFechaDocumento(dateStr)}
+                    placeholder="Seleccionar fecha..."
                     disabled={isSubmitting}
                   />
                 </Field>
-              </FieldGroup>
-            </CardContent>
-          </Card>
-        )}
 
-        {/* PASO 3: SUBIR ARCHIVO */}
-        {currentStep === 3 && (
-          <Card className="shadow-xs border bg-card w-full transition-all animate-in fade-in-50 duration-300">
-            <CardContent className="p-6 space-y-6">
-              <div className="flex items-center justify-between border-b pb-3">
-                <div className="flex items-center gap-2">
-                  <div className="h-6 w-6 rounded-full bg-red-600 text-white flex items-center justify-center text-xs font-bold">3</div>
-                  <h3 className="text-base font-bold text-foreground tracking-tight">
-                    Subir archivo y confirmación
-                  </h3>
-                </div>
-                <span className="text-xs text-muted-foreground">Paso 3 de 3</span>
-              </div>
-
-              <FieldGroup className="space-y-5">
-                {/* Subir Archivo Dropzone */}
+                {/* Subir Archivo(s) Dropzone */}
                 <Field>
-                  <FieldLabel className="text-xs font-semibold uppercase">
-                    Subir archivo <span className="text-destructive">*</span>
+                  <FieldLabel className="text-xs font-semibold uppercase flex items-center justify-between">
+                    <span>Subir archivo(s) <span className="text-destructive">*</span></span>
+                    <span className="text-[11px] text-muted-foreground font-normal">
+                      Puedes seleccionar uno o varios archivos
+                    </span>
                   </FieldLabel>
                   <div className="relative border-2 border-dashed rounded-lg p-8 flex flex-col items-center justify-center text-center bg-muted/10 hover:bg-muted/20 transition-colors">
                     <input
                       type="file"
+                      multiple
                       accept=".pdf,.docx,.xlsx"
                       onChange={handleFileChange}
                       disabled={isSubmitting}
@@ -559,10 +503,10 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
                       <UploadCloud className="h-8 w-8" />
                     </div>
                     <p className="text-base font-semibold text-foreground">
-                      Arrastre un archivo aquí o haga clic para seleccionar
+                      Arrastre sus archivos aquí o haga clic para seleccionar
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">
-                      Formatos soportados: PDF, DOCX, XLSX
+                      Se guardarán automáticamente en <code className="font-mono text-red-600">/media/documentos/[ID_DOCUMENTO]</code>
                     </p>
                     <div className="flex items-center gap-3 mt-4 text-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-1 font-semibold text-red-600 bg-red-50 px-2 py-1 rounded">
@@ -578,50 +522,56 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
                   </div>
                 </Field>
 
-                {/* Archivo seleccionado box */}
-                {selectedFileInfo && (
-                  <div className="p-4 border rounded-lg bg-card space-y-2">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase">
-                      Archivo preparado para subir
-                    </p>
-                    <div className="flex items-center justify-between p-3 rounded-md bg-muted/30">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2.5 bg-red-600 text-white rounded font-bold text-xs uppercase">
-                          FILE
-                        </div>
-                        <div>
-                          <p className="text-sm font-semibold text-foreground">{selectedFileInfo.nombre}</p>
-                          <p className="text-xs text-muted-foreground">{selectedFileInfo.tamaño}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-xs"
-                          onClick={() => {
-                            setRealFile(null)
-                            setSelectedFileInfo(null)
-                          }}
-                          disabled={isSubmitting}
-                          className="text-destructive hover:bg-destructive/10"
+                {/* Lista de archivos seleccionados */}
+                {selectedFilesInfo.length > 0 && (
+                  <div className="p-4 border rounded-lg bg-card space-y-3">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase flex items-center gap-1.5">
+                        <Paperclip className="h-3.5 w-3.5" />
+                        Archivos preparados ({selectedFilesInfo.length})
+                      </p>
+                    </div>
+
+                    <div className="space-y-2">
+                      {selectedFilesInfo.map((info, idx) => (
+                        <div
+                          key={idx}
+                          className="flex items-center justify-between p-3 rounded-md bg-muted/30 border"
                         >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
+                          <div className="flex items-center gap-3">
+                            <div className="p-2 bg-red-600 text-white rounded font-bold text-xs uppercase">
+                              FILE
+                            </div>
+                            <div>
+                              <p className="text-sm font-semibold text-foreground">{info.nombre}</p>
+                              <p className="text-xs text-muted-foreground">{info.tamaño}</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-xs"
+                              onClick={() => handleRemoveFile(idx)}
+                              disabled={isSubmitting}
+                              className="text-destructive hover:bg-destructive/10"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 )}
 
                 {/* Resumen final */}
                 <div className="p-4 rounded-lg bg-muted/20 border space-y-2 text-xs">
-                  <p className="font-bold text-muted-foreground uppercase tracking-wider">Resumen de registro</p>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-foreground">
+                  <p className="font-bold text-muted-foreground uppercase tracking-wider">Resumen del documento</p>
+                  <div className="grid grid-cols-2 gap-3 text-foreground">
                     <div><span className="text-muted-foreground block text-[10px]">CÓDIGO</span> <strong>{codigo}</strong></div>
                     <div><span className="text-muted-foreground block text-[10px]">NOMBRE</span> <strong>{nombre}</strong></div>
-                    <div><span className="text-muted-foreground block text-[10px]">VERSIÓN</span> <strong>v{versionInicial}</strong></div>
-                    <div><span className="text-muted-foreground block text-[10px]">ESTADO</span> <strong>{estado}</strong></div>
                   </div>
                 </div>
               </FieldGroup>
@@ -636,10 +586,9 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
           {currentStep > 1 && (
             <Button
               type="button"
-              variant="outline"
               onClick={handlePrevStep}
               disabled={isSubmitting}
-              className="gap-2"
+              className="gap-2 border text-foreground hover:bg-muted font-semibold px-4"
             >
               <ArrowLeft className="h-4 w-4" />
               Anterior
@@ -661,7 +610,7 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
             <Button
               type="button"
               onClick={handleNextStep1}
-              className="gap-2 bg-red-700 hover:bg-red-800 text-white"
+              className="gap-2 bg-red-700 hover:bg-red-800 text-white font-semibold px-5"
             >
               Siguiente
               <ArrowRight className="h-4 w-4" />
@@ -670,23 +619,21 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
 
           {currentStep === 2 && (
             <Button
-              type="button"
-              onClick={handleNextStep2}
-              className="gap-2 bg-red-700 hover:bg-red-800 text-white"
-            >
-              Siguiente
-              <ArrowRight className="h-4 w-4" />
-            </Button>
-          )}
-
-          {currentStep === 3 && (
-            <Button
               type="submit"
               disabled={isSubmitting}
-              className="gap-2 bg-red-700 hover:bg-red-800 text-white"
+              className="gap-2 bg-red-700 hover:bg-red-800 text-white font-semibold px-5"
             >
-              {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              Guardar documento
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>{loadingStatusText || "Procesando..."}</span>
+                </>
+              ) : (
+                <>
+                  <Save className="h-4 w-4" />
+                  <span>Guardar documento</span>
+                </>
+              )}
             </Button>
           )}
         </div>
