@@ -1,7 +1,12 @@
 export interface Rol {
   id: number;
   nombre: string;
-  descripcion: string;
+  descripcion?: string;
+}
+
+export interface Area {
+  id: number;
+  nombre: string;
 }
 
 export interface Usuario {
@@ -13,6 +18,7 @@ export interface Usuario {
   apellidoPaterno: string;
   apellidoMaterno: string;
   rol: Rol;
+  area?: Area;
   activo: boolean;
 }
 
@@ -25,4 +31,3 @@ export interface LoginResponse {
   access_token: string;
   usuario: Usuario;
 }
-

@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { MoreHorizontalIcon, PencilIcon, Trash2Icon, Loader2, EyeIcon, Star } from "lucide-react"
+import { MoreHorizontalIcon, PencilIcon, Trash2Icon, Loader2, EyeIcon, Star, DownloadIcon, Paperclip } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useNavigate } from "react-router-dom"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
@@ -24,6 +24,48 @@ export function ProcesosTable() {
   const handleOpenDetail = (proceso: Proceso) => {
     setSelectedProceso(proceso)
     setIsDetailModalOpen(true)
+  }
+
+  const getFullFileUrl = (rawUrl: string) => {
+    if (!rawUrl) return ""
+    if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) return rawUrl
+    const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:3007/api').replace(/\/+$/, '')
+    const cleanPath = rawUrl.startsWith("/") ? rawUrl : `/${rawUrl}`
+    return `${baseUrl}${cleanPath}`
+  }
+
+  const handleViewFileUrl = (url: string) => {
+    if (!url) return
+    const fullUrl = getFullFileUrl(url)
+    window.open(fullUrl, "_blank", "noopener,noreferrer")
+  }
+
+  const handleDownloadFileUrl = async (url: string) => {
+    if (!url) return
+    const fullUrl = getFullFileUrl(url)
+    const fileName = url.split("/").pop() || "formato-descargado"
+
+    try {
+      toast.loading("Iniciando descarga...", { id: "downloading-toast" })
+      const response = await fetch(fullUrl)
+      if (!response.ok) throw new Error("No se pudo obtener el archivo del servidor")
+
+      const blob = await response.blob()
+      const blobUrl = window.URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = blobUrl
+      a.download = fileName
+      document.body.appendChild(a)
+      a.click()
+
+      window.URL.revokeObjectURL(blobUrl)
+      document.body.removeChild(a)
+      toast.success("Descarga completada con éxito", { id: "downloading-toast" })
+    } catch (error) {
+      console.error("Error descargando archivo:", error)
+      toast.error("Error al descargar el archivo", { id: "downloading-toast" })
+      window.open(fullUrl, "_blank")
+    }
   }
 
   const confirmDelete = async () => {
@@ -64,6 +106,7 @@ export function ProcesosTable() {
             <TableHead>Código</TableHead>
             <TableHead>Nombre del Proceso</TableHead>
             <TableHead>Versión</TableHead>
+            <TableHead>Formatos</TableHead>
             <TableHead>Área</TableHead>
             <TableHead>Responsable</TableHead>
             <TableHead>Estado</TableHead>
@@ -73,7 +116,7 @@ export function ProcesosTable() {
         <TableBody>
           {procesos.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+              <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
                 No hay procesos registrados.
               </TableCell>
             </TableRow>
@@ -94,6 +137,16 @@ export function ProcesosTable() {
                       </Badge>
                     )}
                   </div>
+                </TableCell>
+                <TableCell>
+                  {proceso.pathFormatos && proceso.pathFormatos.length > 0 ? (
+                    <Badge variant="secondary" className="gap-1 font-mono text-xs font-normal">
+                      <Paperclip className="h-3 w-3 text-primary" />
+                      {proceso.pathFormatos.length} formato(s)
+                    </Badge>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">—</span>
+                  )}
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">
                   {proceso.area?.nombre ?? "—"}
@@ -121,6 +174,18 @@ export function ProcesosTable() {
                         <EyeIcon className="mr-2 h-4 w-4" />
                         Ver Detalle
                       </DropdownMenuItem>
+                      {proceso.pathFormatos && proceso.pathFormatos.length > 0 && (
+                        <>
+                          <DropdownMenuItem onClick={() => handleViewFileUrl(proceso.pathFormatos![0])}>
+                            <EyeIcon className="mr-2 h-4 w-4 text-primary" />
+                            Ver formato
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleDownloadFileUrl(proceso.pathFormatos![0])}>
+                            <DownloadIcon className="mr-2 h-4 w-4 text-primary" />
+                            Descargar formato
+                          </DropdownMenuItem>
+                        </>
+                      )}
                       <DropdownMenuItem onClick={() => navigate(`/inicio/procesos/editar/${proceso.id}`)}>
                         <PencilIcon className="mr-2 h-4 w-4" />
                         Editar

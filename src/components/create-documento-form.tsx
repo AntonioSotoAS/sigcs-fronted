@@ -26,6 +26,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { AreaCombobox } from "@/components/area-combobox"
 import { UserCombobox } from "@/components/user-combobox"
 import { TipoDocumentoCombobox } from "@/components/tipo-documento-combobox"
+import { UnidadGestionCombobox } from "@/components/unidad-gestion-combobox"
 import { ProcesoCombobox } from "@/components/proceso-combobox"
 import { DatePicker } from "@/components/ui/date-picker"
 import {
@@ -58,9 +59,9 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
   const [currentStep, setCurrentStep] = useState<1 | 2>(1)
 
   // Form State - Sección 1: Información del documento
-  const [codigo, setCodigo] = useState("DOC-001")
+  const [codigo, setCodigo] = useState("")
   const [nombre, setNombre] = useState("")
-  const [unidadGestion, setUnidadGestion] = useState("Segunda Sala Civil")
+  const [unidadGestion, setUnidadGestion] = useState("")
   const [tipoDocumentoId, setTipoDocumentoId] = useState<number | undefined>()
   const [areaId, setAreaId] = useState<number | undefined>()
   const [procesoId, setProcesoId] = useState<number | undefined>()
@@ -73,12 +74,7 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
   const [realFiles, setRealFiles] = useState<File[]>([])
   const [selectedFilesInfo, setSelectedFilesInfo] = useState<
     Array<{ nombre: string; tamaño: string }>
-  >([
-    {
-      nombre: "L-GPJSC-04-v01.pdf",
-      tamaño: "1.2 MB",
-    },
-  ])
+  >([])
 
   // Helper para realizar la subida FormData reportando progreso en tiempo real
   const uploadWithProgress = (formData: FormData, onProgress: (percent: number, statusText: string) => void): Promise<any> => {
@@ -395,17 +391,11 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
                     <FieldLabel htmlFor="unidadGestion" className="text-xs font-semibold uppercase">
                       Unidad de gestión <span className="text-destructive">*</span>
                     </FieldLabel>
-                    <select
-                      id="unidadGestion"
+                    <UnidadGestionCombobox
                       value={unidadGestion}
-                      onChange={(e) => setUnidadGestion(e.target.value)}
-                      className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                      onChange={(val) => setUnidadGestion(val)}
                       disabled={isSubmitting}
-                    >
-                      <option value="Segunda Sala Civil">Segunda Sala Civil</option>
-                      <option value="Corte Suprema">Corte Suprema</option>
-                      <option value="Juzgado de Familia">Juzgado de Familia</option>
-                    </select>
+                    />
                   </Field>
 
                   <Field>
@@ -454,11 +444,17 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
                       onChange={(val) => setProcesoId(val)}
                       areaId={areaId}
                       onlyPrincipal={true}
-                      disabled={isSubmitting}
+                      disabled={!areaId || isSubmitting}
                     />
-                    <p className="text-[11px] text-muted-foreground mt-1">
-                      Procesos principales disponibles para el área seleccionada
-                    </p>
+                    {!areaId ? (
+                      <p className="text-[11px] text-amber-600 font-medium mt-1">
+                        ⚠️ Selecciona un área primero para habilitar sus procesos.
+                      </p>
+                    ) : (
+                      <p className="text-[11px] text-muted-foreground mt-1">
+                        Procesos principales disponibles para el área seleccionada
+                      </p>
+                    )}
                   </Field>
                 </div>
 
@@ -484,27 +480,6 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
                     disabled={isSubmitting}
                   />
                 </Field>
-
-                {/* Toggle Activo */}
-                <div className="flex items-center space-x-2 pt-1">
-                  <Checkbox
-                    id="activo"
-                    checked={activo}
-                    onCheckedChange={(checked) => setActivo(checked as boolean)}
-                    disabled={isSubmitting}
-                  />
-                  <div className="grid gap-0.5 leading-none">
-                    <label
-                      htmlFor="activo"
-                      className="text-xs font-bold uppercase cursor-pointer"
-                    >
-                      Documento activo
-                    </label>
-                    <p className="text-[11px] text-muted-foreground">
-                      El documento estará disponible para su consulta.
-                    </p>
-                  </div>
-                </div>
               </FieldGroup>
             </CardContent>
           </Card>

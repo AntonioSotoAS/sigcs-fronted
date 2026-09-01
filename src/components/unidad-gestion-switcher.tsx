@@ -86,7 +86,7 @@ export function UnidadGestionSwitcher() {
                 {activeUnidad?.nombre ?? "Seleccionar..."}
               </span>
               <span className="truncate text-xs">
-                {activeUnidad?.codigo ?? "Unidad de Gestión"}
+                {activeUnidad?.codigo ?? "Unidad de Gestión de Calidad"}
               </span>
             </div>
             <ChevronsUpDown className="ml-auto" />
@@ -99,7 +99,7 @@ export function UnidadGestionSwitcher() {
           >
             <DropdownMenuGroup>
               <DropdownMenuLabel className="text-xs text-muted-foreground">
-                Mis Unidades de Gestión
+                Mis Unidades de Gestión de Calidad
               </DropdownMenuLabel>
               {unidades.map((unidad, index) => (
                 <DropdownMenuItem

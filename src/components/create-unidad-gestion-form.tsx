@@ -73,7 +73,7 @@ export function CreateUnidadGestionForm({
         await Promise.all(assignments);
       }
 
-      toast.success("Unidad de Gestión creada exitosamente");
+      toast.success("Unidad de Gestión de Calidad creada exitosamente");
       // Redirect to edit view to continue with area assignments
       navigate(`/inicio/unidades-gestion/${result.id}/editar`);
     } catch (error: any) {
@@ -91,10 +91,10 @@ export function CreateUnidadGestionForm({
         <CardHeader>
           <div className="flex items-center gap-2">
             <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">1</div>
-            <CardTitle className="text-lg">Crear Nueva Unidad de Gestión</CardTitle>
+            <CardTitle className="text-lg">Crear Nueva Unidad de Gestión de Calidad</CardTitle>
           </div>
           <CardDescription>
-            Configura una nueva unidad de gestión para el sistema.
+            Configura una nueva unidad de gestión de calidad para el sistema.
           </CardDescription>
         </CardHeader>
         <CardContent>

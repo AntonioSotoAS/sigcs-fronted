@@ -109,7 +109,7 @@ export function UnidadesGestionTable() {
             {unidades.length === 0 && (
               <TableRow>
                 <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                  No hay unidades de gestión registradas.
+                  No hay unidades de gestión de calidad registradas.
                 </TableCell>
               </TableRow>
             )}

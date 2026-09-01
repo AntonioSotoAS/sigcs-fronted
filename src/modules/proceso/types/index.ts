@@ -19,6 +19,7 @@ export interface Proceso {
   objetivo?: string;
   descripcion?: string;
   alcance?: string;
+  pathFormatos?: string[];
   activo: boolean;
   area: Area;
   responsable?: Usuario;
@@ -35,6 +36,7 @@ export interface CreateProcesoDto {
   objetivo?: string;
   descripcion?: string;
   alcance?: string;
+  pathFormatos?: string[];
   areaId: number;
   responsableId?: number;
   activo?: boolean;

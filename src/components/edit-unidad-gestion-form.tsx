@@ -67,7 +67,7 @@ export function EditUnidadGestionForm({
         }
       }).unwrap();
 
-      toast.success("Unidad de Gestión actualizada");
+      toast.success("Unidad de Gestión de Calidad actualizada");
       navigate('/inicio/unidades-gestion');
     } catch (error: any) {
       console.error("Error al actualizar unidad:", error);
@@ -101,7 +101,7 @@ export function EditUnidadGestionForm({
   if (isError || !unidad) {
     return (
       <div className="flex flex-col justify-center items-center h-64 gap-4">
-        <p className="text-destructive">Error al cargar la Unidad de Gestión.</p>
+        <p className="text-destructive">Error al cargar la Unidad de Gestión de Calidad.</p>
         <Button variant="outline" onClick={() => navigate("/inicio/unidades-gestion")}>Volver</Button>
       </div>
     );
@@ -117,9 +117,9 @@ export function EditUnidadGestionForm({
       {/* SECCIÓN 1: DATOS BÁSICOS */}
       <Card>
         <CardHeader>
-          <CardTitle>Editar Unidad de Gestión</CardTitle>
+          <CardTitle>Editar Unidad de Gestión de Calidad</CardTitle>
           <CardDescription>
-            Modifica la información general de esta unidad de gestión.
+            Modifica la información general de esta unidad de gestión de calidad.
           </CardDescription>
         </CardHeader>
         <CardContent>

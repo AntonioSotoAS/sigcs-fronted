@@ -246,7 +246,7 @@ export function DocumentosTable() {
                               </DropdownMenuItem>
                             </>
                           )}
-                          <DropdownMenuItem onClick={() => navigate(`/inicio/documentos/nuevo`)}>
+                          <DropdownMenuItem onClick={() => navigate(`/inicio/documentos/editar/${doc.id}`)}>
                             <PencilIcon className="mr-2 h-4 w-4" />
                             Editar
                           </DropdownMenuItem>
@@ -310,7 +310,7 @@ export function DocumentosTable() {
               <div className="flex items-start gap-2.5">
                 <Building2 className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
                 <div>
-                  <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Unidad de Gestión</p>
+                  <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Unidad de Gestión de Calidad</p>
                   <p className="font-medium text-foreground mt-0.5 text-xs sm:text-sm">{selectedDoc?.unidadGestion || "—"}</p>
                 </div>
               </div>

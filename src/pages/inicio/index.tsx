@@ -9,14 +9,9 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { Separator } from "@/components/ui/separator"
-import { SectionCards } from "@/components/section-cards"
-import { ChartAreaInteractive } from "@/components/chart-area-interactive"
-import { DataTable } from "@/components/data-table"
-import tableData from "@/app/dashboard/data.json"
-import { useNavigate } from "react-router-dom"
+import { DashboardOverview } from "@/components/dashboard-overview"
 
 export function Dashboard() {
-  const navigate = useNavigate();
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -31,25 +26,22 @@ export function Dashboard() {
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink href="#">
-                    Build Your Application
+                  <BreadcrumbLink href="/inicio">
+                    Inicio
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>Data Fetching</BreadcrumbPage>
+                  <BreadcrumbPage>Panel Principal</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
           </div>
         </header>
-        <div className="flex flex-1 flex-col gap-4 p-4 pt-4">
-          <SectionCards />
-          <ChartAreaInteractive />
-          <DataTable data={tableData} />
+        <div className="flex flex-1 flex-col gap-4 p-4 pt-6">
+          <DashboardOverview />
         </div>
       </SidebarInset>
     </SidebarProvider>
   )
 }
-

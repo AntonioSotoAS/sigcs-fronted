@@ -7,12 +7,13 @@ import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { useNavigate } from "react-router-dom"
-import { PlusIcon, Pencil, Trash2, SaveIcon, Loader2, ChevronUp, ChevronDown } from "lucide-react"
+import { PlusIcon, Pencil, Trash2, SaveIcon, Loader2, ChevronUp, ChevronDown, UploadCloud, Paperclip, Eye } from "lucide-react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { AreaCombobox } from "@/components/area-combobox"
 import { UserCombobox } from "@/components/user-combobox"
 import { useGetProcesoQuery, useUpdateProcesoMutation } from "@/modules/proceso/api/procesoApi"
+import { useUploadMultipleMediaFilesMutation } from "@/modules/documento/api/documentoApi"
 import { useGetUsuariosQuery } from "@/modules/usuario/api/usuarioApi"
 import { PasoFormModal } from "@/components/paso-form-modal"
 import type { PasoProceso } from "@/modules/proceso/types"
@@ -27,6 +28,7 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
   const { data: proceso, isLoading: isFetching, isError } = useGetProcesoQuery(procesoId)
   const { data: usuarios = [] } = useGetUsuariosQuery()
   const [updateProceso, { isLoading: isUpdating }] = useUpdateProcesoMutation()
+  const [uploadMultipleMediaFiles, { isLoading: isUploadingMedia }] = useUploadMultipleMediaFilesMutation()
 
   const [nombre, setNombre] = useState("")
   const [codigo, setCodigo] = useState("")
@@ -39,6 +41,13 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
   const [activo, setActivo] = useState(true)
 
   const [pasos, setPasos] = useState<PasoProceso[]>([])
+
+  // Formatos / Plantillas adjuntas existentes y nuevos
+  const [existingFormats, setExistingFormats] = useState<string[]>([])
+  const [newFormatFiles, setNewFormatFiles] = useState<File[]>([])
+  const [selectedNewFormatFilesInfo, setSelectedNewFormatFilesInfo] = useState<
+    Array<{ nombre: string; tamaño: string }>
+  >([])
 
   // Estado del modal de paso/actividad
   const [isPasoModalOpen, setIsPasoModalOpen] = useState(false)
@@ -55,11 +64,36 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
       setObjetivo(proceso.objetivo || "")
       setDescripcion(proceso.descripcion || "")
       setActivo(proceso.activo)
+      setExistingFormats(proceso.pathFormatos || [])
       if (proceso.pasos) {
         setPasos(proceso.pasos.map((p, i) => ({ ...p, orden: i + 1 })))
       }
     }
   }, [proceso])
+
+  const handleRemoveExistingFormat = (index: number) => {
+    setExistingFormats((prev) => prev.filter((_, i) => i !== index))
+    toast.success("Formato removido de la lista. Guarda los cambios para confirmar.")
+  }
+
+  const handleNewFormatFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      const filesArray = Array.from(e.target.files)
+      setNewFormatFiles((prev) => [...prev, ...filesArray])
+
+      const newInfos = filesArray.map((file) => ({
+        nombre: file.name,
+        tamaño: `${(file.size / (1024 * 1024)).toFixed(2)} MB`,
+      }))
+      setSelectedNewFormatFilesInfo((prev) => [...prev, ...newInfos])
+      toast.success(`${filesArray.length} nuevo(s) formato(s) seleccionado(s)`)
+    }
+  }
+
+  const handleRemoveNewFormatFile = (index: number) => {
+    setNewFormatFiles((prev) => prev.filter((_, i) => i !== index))
+    setSelectedNewFormatFilesInfo((prev) => prev.filter((_, i) => i !== index))
+  }
 
   const handleOpenAddPaso = () => {
     setEditingPasoIndex(null)
@@ -142,6 +176,21 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
     }
 
     try {
+      let newlyUploadedUrls: string[] = []
+      if (newFormatFiles.length > 0) {
+        toast.loading("Subiendo nuevos formatos...", { id: "updating-proceso" })
+        const formData = new FormData()
+        newFormatFiles.forEach((file) => {
+          formData.append("files", file)
+        })
+        formData.append("path", `procesos/${procesoId}`)
+
+        const mediaRes = await uploadMultipleMediaFiles(formData).unwrap()
+        newlyUploadedUrls = mediaRes.urls || mediaRes.files?.map((f) => f.url) || []
+      }
+
+      const finalPathFormatos = [...existingFormats, ...newlyUploadedUrls]
+
       await updateProceso({
         id: procesoId,
         data: {
@@ -153,17 +202,18 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
           responsableId,
           objetivo: objetivo || undefined,
           descripcion: descripcion || undefined,
+          pathFormatos: finalPathFormatos,
           activo,
           pasos: pasos.length > 0 ? pasos : [],
         },
       }).unwrap()
 
-      toast.success("Proceso actualizado exitosamente")
+      toast.success("Proceso actualizado exitosamente", { id: "updating-proceso" })
       navigate("/inicio/procesos")
     } catch (error: any) {
       console.error("Error al actualizar proceso:", error)
       const message = error?.data?.message || "Ocurrió un error al actualizar el proceso"
-      toast.error(Array.isArray(message) ? message.join(", ") : message)
+      toast.error(Array.isArray(message) ? message.join(", ") : message, { id: "updating-proceso" })
     }
   }
 
@@ -255,13 +305,13 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
             {/* Fila 3: Área con Combobox */}
             <Field>
               <FieldLabel htmlFor="areaId">Área <span className="text-destructive">*</span></FieldLabel>
-              <AreaCombobox value={areaId} onChange={setAreaId} disabled={isUpdating} />
+              <AreaCombobox value={areaId} onChange={setAreaId} disabled={isUpdating || isUploadingMedia} />
             </Field>
 
             {/* Fila 4: Responsable con UserCombobox */}
             <Field>
               <FieldLabel htmlFor="responsable">Responsable del Proceso (Opcional)</FieldLabel>
-              <UserCombobox value={responsableId} onChange={setResponsableId} disabled={isUpdating} />
+              <UserCombobox value={responsableId} onChange={setResponsableId} disabled={isUpdating || isUploadingMedia} />
             </Field>
 
             {/* Fila 5: Objetivo */}
@@ -288,21 +338,6 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
                 onChange={(e) => setDescripcion(e.target.value)}
               />
             </Field>
-
-            {/* Checkbox activo */}
-            <div className="flex items-center space-x-2 pt-2">
-              <Checkbox
-                id="activo"
-                checked={activo}
-                onCheckedChange={(checked) => setActivo(checked as boolean)}
-              />
-              <label
-                htmlFor="activo"
-                className="text-sm font-medium leading-none cursor-pointer"
-              >
-                Proceso Activo
-              </label>
-            </div>
           </FieldGroup>
         </CardContent>
       </Card>
@@ -416,6 +451,111 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
         </CardContent>
       </Card>
 
+      {/* SECCIÓN 3: FORMATOS / PLANTILLAS ADJUNTAS */}
+      <Card>
+        <CardHeader className="pb-2">
+          <div className="flex items-center gap-2">
+            <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">3</div>
+            <CardTitle className="text-base">Formatos y Plantillas de Trabajo</CardTitle>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4 pt-2">
+          {/* Formatos existentes */}
+          {existingFormats.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Formatos Actuales ({existingFormats.length})</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                {existingFormats.map((url, idx) => {
+                  const filename = url.split("/").pop() || `Formato ${idx + 1}`
+                  return (
+                    <div key={idx} className="flex items-center justify-between p-3 border rounded-lg bg-card text-sm">
+                      <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                        <Paperclip className="h-4 w-4 text-primary shrink-0" />
+                        <span className="font-medium text-foreground truncate">{filename}</span>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          className="h-8 w-8 text-muted-foreground hover:text-primary"
+                          onClick={() => {
+                            const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:3007/api').replace(/\/+$/, '')
+                            const fullUrl = url.startsWith("http") ? url : `${baseUrl}${url.startsWith("/") ? url : `/${url}`}`
+                            window.open(fullUrl, "_blank")
+                          }}
+                          title="Ver formato"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          className="h-8 w-8 text-destructive hover:bg-destructive/10 shrink-0"
+                          onClick={() => handleRemoveExistingFormat(idx)}
+                          title="Eliminar formato de este proceso"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Zona de subida de nuevos formatos */}
+          <div className="border-2 border-dashed rounded-lg p-6 text-center hover:bg-muted/50 transition-colors cursor-pointer relative">
+            <input
+              type="file"
+              multiple
+              onChange={handleNewFormatFileChange}
+              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+            />
+            <div className="flex flex-col items-center gap-2">
+              <div className="p-3 bg-muted rounded-full">
+                <UploadCloud className="h-6 w-6 text-muted-foreground" />
+              </div>
+              <div>
+                <p className="text-sm font-medium">Haz clic o arrastra nuevos formatos para subir o reemplazar</p>
+                <p className="text-xs text-muted-foreground mt-1">Soporta PDF, Word, Excel, ZIP u otros documentos de formato</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Nuevos formatos seleccionados */}
+          {selectedNewFormatFilesInfo.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-emerald-600 uppercase tracking-wider">+ Nuevos Formatos por Subir ({selectedNewFormatFilesInfo.length})</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                {selectedNewFormatFilesInfo.map((file, idx) => (
+                  <div key={idx} className="flex items-center justify-between p-3 border border-emerald-500/30 rounded-lg bg-emerald-500/5 text-sm">
+                    <div className="flex items-center gap-2.5 truncate">
+                      <Paperclip className="h-4 w-4 text-emerald-600 shrink-0" />
+                      <div className="truncate">
+                        <p className="font-medium text-foreground truncate">{file.nombre}</p>
+                        <p className="text-xs text-muted-foreground">{file.tamaño}</p>
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-destructive hover:bg-destructive/10 shrink-0"
+                      onClick={() => handleRemoveNewFormatFile(idx)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
       {/* MODAL PARA AGREGAR / EDITAR PASO */}
       <PasoFormModal
         open={isPasoModalOpen}
@@ -426,11 +566,11 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
 
       {/* BOTONES */}
       <div className="flex justify-end gap-3 pb-8">
-        <Button type="button" variant="outline" onClick={() => navigate("/inicio/procesos")} disabled={isUpdating}>
+        <Button type="button" variant="outline" onClick={() => navigate("/inicio/procesos")} disabled={isUpdating || isUploadingMedia}>
           Cancelar
         </Button>
-        <Button type="submit" className="gap-2" disabled={isUpdating}>
-          {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : <SaveIcon className="h-4 w-4" />}
+        <Button type="submit" className="gap-2" disabled={isUpdating || isUploadingMedia}>
+          {isUpdating || isUploadingMedia ? <Loader2 className="h-4 w-4 animate-spin" /> : <SaveIcon className="h-4 w-4" />}
           Guardar cambios
         </Button>
       </div>

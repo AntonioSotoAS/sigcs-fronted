@@ -47,7 +47,7 @@ export function UnidadesGestionPage() {
             <h2 className="text-2xl font-bold tracking-tight">Lista de Unidades de Gestión de Calidad</h2>
             <Button onClick={() => navigate('/inicio/unidades-gestion/nuevo')} className="gap-2 bg-red-700 hover:bg-red-800 text-white">
               <PlusIcon className="h-4 w-4" />
-              Crear Unidad de Gestión
+              Crear Unidad de Gestión de Calidad
             </Button>
           </div>
           <UnidadesGestionTable />
