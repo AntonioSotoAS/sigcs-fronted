@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import type React from "react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -22,45 +22,32 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { AreaCombobox } from "@/components/area-combobox"
 import { UserCombobox } from "@/components/user-combobox"
 import { PasoFormModal } from "@/components/paso-form-modal"
-import { useCreateProcesoMutation } from "@/modules/proceso/api/procesoApi"
+import { useCreateProcesoMutation, useGetProcesosQuery } from "@/modules/proceso/api/procesoApi"
 import { useUploadMultipleMediaFilesMutation } from "@/modules/documento/api/documentoApi"
 import { useGetUsuariosQuery } from "@/modules/usuario/api/usuarioApi"
-import { useGetAreasQuery } from "@/modules/area/api/areaApi"
 import type { PasoProceso } from "@/modules/proceso/types"
 import toast from "react-hot-toast"
 
 export function CreateProcesoForm({ className, ...props }: React.ComponentProps<"form">) {
   const navigate = useNavigate()
+  const { data: procesos = [] } = useGetProcesosQuery()
   const { data: usuarios = [] } = useGetUsuariosQuery()
-  const { data: areas = [] } = useGetAreasQuery()
   const [createProceso, { isLoading: isCreating }] = useCreateProcesoMutation()
   const [uploadMultipleMediaFiles, { isLoading: isUploadingMedia }] = useUploadMultipleMediaFilesMutation()
 
-  // Obtener el usuario actual y su rol
-  const currentUser = (() => {
-    try {
-      const raw = localStorage.getItem("usuario")
-      return raw ? JSON.parse(raw) : null
-    } catch {
-      return null
-    }
-  })()
-
   // Form State
   const [nombre, setNombre] = useState("")
-  const [version, setVersion] = useState("1.0")
-  const [esPrincipal, setEsPrincipal] = useState(true)
-  const [areaId, setAreaId] = useState<number | undefined>(() => {
-    return currentUser?.area?.id
-  })
+  const [areaId, setAreaId] = useState<number | undefined>()
   const [responsableId, setResponsableId] = useState<number | undefined>()
   const [objetivo, setObjetivo] = useState("")
   const [descripcion, setDescripcion] = useState("")
   const [activo, setActivo] = useState(true)
 
+  const autoCodigo = `PR-${String(procesos.length + 1).padStart(3, "0")}`
+
   const [pasos, setPasos] = useState<PasoProceso[]>([])
 
-  // Formatos / Plantillas adjuntas
+  // Formatos seleccionados
   const [realFormatFiles, setRealFormatFiles] = useState<File[]>([])
   const [selectedFormatFilesInfo, setSelectedFormatFilesInfo] = useState<
     Array<{ nombre: string; tamaño: string }>
@@ -69,13 +56,6 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
   // Modales
   const [isPasoModalOpen, setIsPasoModalOpen] = useState(false)
   const [editingPasoIndex, setEditingPasoIndex] = useState<number | null>(null)
-
-  // Si solo hay una área disponible o no hay área seleccionada aún
-  useEffect(() => {
-    if (!areaId && areas.length > 0) {
-      setAreaId(areas[0].id)
-    }
-  }, [areas, areaId])
 
   const handleFormatFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -115,7 +95,7 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
         ...data,
       }
       setPasos(updated)
-      toast.success("Actividad actualizada")
+      toast.success("Actividad actualizada en la lista")
     } else {
       setPasos((prev) => [
         ...prev,
@@ -124,7 +104,7 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
           ...data,
         },
       ])
-      toast.success("Actividad agregada")
+      toast.success("Actividad añadida a la lista. Pulsa 'Guardar procedimiento' para confirmar.")
     }
   }
 
@@ -134,7 +114,7 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
         .filter((_, i) => i !== index)
         .map((p, i) => ({ ...p, orden: i + 1 }))
     )
-    toast.success("Actividad eliminada")
+    toast.success("Actividad removida de la lista")
   }
 
   const getPasoResponsableName = (paso: PasoProceso) => {
@@ -163,26 +143,30 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
 
     try {
       let uploadedUrls: string[] = []
+
       if (realFormatFiles.length > 0) {
-        toast.loading("Subiendo formatos...", { id: "saving-proceso" })
+        toast.loading("Subiendo formatos adjuntos...", { id: "creating-proceso" })
+
         const formData = new FormData()
         realFormatFiles.forEach((file) => {
           formData.append("files", file)
         })
-        formData.append("path", "procesos/formatos")
+        formData.append("path", `procesos/formatos`)
 
         const mediaRes = await uploadMultipleMediaFiles(formData).unwrap()
         uploadedUrls = mediaRes.urls || mediaRes.files?.map((f: any) => f.url) || []
       }
 
       await createProceso({
+        codigo: autoCodigo,
         nombre: nombre.trim(),
-        version: version.trim() || "1.0",
-        esPrincipal,
+        version: "1.0",
+        esPrincipal: true,
         areaId: Number(areaId),
         responsableId: responsableId ? Number(responsableId) : undefined,
         objetivo: objetivo.trim() || undefined,
         descripcion: descripcion.trim() || undefined,
+        activo,
         pathFormatos: uploadedUrls,
         pasos: pasos.map((p) => ({
           orden: p.orden,
@@ -192,82 +176,63 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
         })),
       }).unwrap()
 
-      toast.success("¡Procedimiento creado exitosamente!", { id: "saving-proceso" })
+      toast.success("¡Procedimiento creado exitosamente!", { id: "creating-proceso" })
       navigate("/inicio/procesos")
     } catch (error: any) {
       console.error("Error al crear procedimiento:", error)
-      const msg = error?.data?.message || "Ocurrió un error al guardar el procedimiento"
-      toast.error(msg, { id: "saving-proceso" })
+      const msg = error?.data?.message || "Ocurrió un error al crear el procedimiento"
+      toast.error(msg, { id: "creating-proceso" })
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className={cn("space-y-6 w-full", className)} {...props}>
+    <form onSubmit={handleSubmit} className={cn("w-full flex flex-col gap-6", className)} {...props}>
       {/* SECCIÓN 1: INFORMACIÓN GENERAL */}
       <Card className="w-full">
-        <CardHeader className="pb-2">
+        <CardHeader className="pb-4">
           <div className="flex items-center gap-2">
             <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">1</div>
             <CardTitle className="text-base">Información general</CardTitle>
           </div>
         </CardHeader>
-        <CardContent className="space-y-4 pt-2">
+        <CardContent>
           <FieldGroup>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field>
-                <FieldLabel htmlFor="nombre">Nombre del procedimiento <span className="text-destructive">*</span></FieldLabel>
+                <FieldLabel htmlFor="codigo">Código del Sistema</FieldLabel>
+                <div className="relative">
+                  <Input
+                    id="codigo"
+                    value={autoCodigo}
+                    disabled
+                    className="bg-muted/50 font-mono font-bold text-red-700 cursor-not-allowed"
+                  />
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 text-[11px] text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 font-medium">
+                    <Sparkles className="h-3 w-3 text-red-700" />
+                    Autogenerado
+                  </div>
+                </div>
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor="nombre">
+                  Nombre del procedimiento <span className="text-destructive">*</span>
+                </FieldLabel>
                 <Input
                   id="nombre"
-                  placeholder="ej: Mantenimiento Preventivo de Servidores"
+                  placeholder="Ej. Procedimiento de Gestión de Calidad"
                   value={nombre}
                   onChange={(e) => setNombre(e.target.value)}
                   required
                 />
               </Field>
-
-              <Field>
-                <FieldLabel htmlFor="codigo">Código del procedimiento</FieldLabel>
-                <div className="relative">
-                  <Input
-                    id="codigo"
-                    placeholder="Autogenerado correlativo (ej: PR-001, PR-002)"
-                    disabled
-                    className="bg-muted/50 italic text-muted-foreground"
-                  />
-                  <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 text-[11px] text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 font-medium">
-                    <Sparkles className="h-3 w-3" />
-                    Autogenerado correlativo
-                  </div>
-                </div>
-              </Field>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-              <Field>
-                <FieldLabel htmlFor="version">Versión</FieldLabel>
-                <Input
-                  id="version"
-                  placeholder="1.0"
-                  value={version}
-                  onChange={(e) => setVersion(e.target.value)}
-                />
-              </Field>
-
-              <div className="flex items-center space-x-2 pt-6">
-                <Checkbox
-                  id="esPrincipal"
-                  checked={esPrincipal}
-                  onCheckedChange={(checked) => setEsPrincipal(checked as boolean)}
-                />
-                <label htmlFor="esPrincipal" className="text-sm font-semibold leading-none cursor-pointer">
-                  Versión principal (para selección en el sistema)
-                </label>
-              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field>
-                <FieldLabel htmlFor="areaId">Área perteneciente <span className="text-destructive">*</span></FieldLabel>
+                <FieldLabel htmlFor="areaId">
+                  Área perteneciente <span className="text-destructive">*</span>
+                </FieldLabel>
                 <AreaCombobox value={areaId} onChange={setAreaId} />
               </Field>
 
@@ -316,9 +281,14 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
       {/* SECCIÓN 2: ACTIVIDADES / PASOS */}
       <Card className="w-full">
         <CardHeader className="flex flex-row items-center justify-between pb-2">
-          <div className="flex items-center gap-2">
-            <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">2</div>
-            <CardTitle className="text-base">Actividades del procedimiento (Pasos)</CardTitle>
+          <div>
+            <div className="flex items-center gap-2">
+              <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">2</div>
+              <CardTitle className="text-base">Actividades del procedimiento (Pasos)</CardTitle>
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">
+              Las actividades agregadas se mantendrán en estado borrador hasta pulsar <strong>"Guardar procedimiento"</strong>.
+            </p>
           </div>
           <Button type="button" onClick={handleOpenAddPaso} size="sm" className="gap-1.5 bg-red-700 hover:bg-red-800 text-white">
             <Plus className="h-4 w-4" />

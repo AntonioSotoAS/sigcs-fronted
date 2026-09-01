@@ -27,9 +27,7 @@ export function AsignarAreaModal({ open, onOpenChange, unidadGestionId, tipo }: 
     }
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
+  const handleConfirm = async () => {
     if (!areaId) {
       toast.error("Por favor selecciona un área");
       return;
@@ -41,7 +39,7 @@ export function AsignarAreaModal({ open, onOpenChange, unidadGestionId, tipo }: 
         data: {
           areaId,
           tipo,
-          orden: 0 // Default order, you can implement drag-drop ordering later
+          orden: 0
         }
       }).unwrap();
       
@@ -64,7 +62,7 @@ export function AsignarAreaModal({ open, onOpenChange, unidadGestionId, tipo }: 
             Selecciona el área que formará parte de la estructura de procesos de esta unidad.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-6 pt-4">
+        <div className="flex flex-col gap-6 pt-4">
           <div className="flex flex-col gap-2">
             <label className="text-sm font-medium">Buscar y seleccionar área</label>
             <AreaCombobox 
@@ -83,14 +81,14 @@ export function AsignarAreaModal({ open, onOpenChange, unidadGestionId, tipo }: 
             >
               Cancelar
             </Button>
-            <Button type="submit" disabled={isLoading}>
+
+            <Button type="button" onClick={handleConfirm} disabled={isLoading}>
               {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Asignar Área
             </Button>
           </div>
-        </form>
+        </div>
       </DialogContent>
     </Dialog>
   )
 }
-

@@ -9,10 +9,11 @@ import { useNavigate } from "react-router-dom"
 import {
   useCreateUnidadGestionMutation,
   useUpdateUnidadGestionMutation,
-  useAsignarAreaMutation
+  useAsignarAreaMutation,
+  useGetUnidadesGestionQuery
 } from "@/modules/unidad-gestion/api/unidadGestionApi"
 import { useUploadMediaMutation } from "@/modules/media/api/mediaApi"
-import { Loader2, Plus, Trash2, Calendar, Target, Settings, Users, FileText, Upload, Paperclip } from "lucide-react"
+import { Loader2, Plus, Trash2, Calendar, Target, Settings, Users, FileText, Upload, Sparkles } from "lucide-react"
 import toast from "react-hot-toast"
 import { AreaCombobox } from "@/components/area-combobox"
 import { TipoGestion, type AlcanceDetalle } from "@/modules/unidad-gestion/types"
@@ -23,6 +24,7 @@ export function CreateUnidadGestionForm({
   ...props
 }: React.ComponentProps<"form">) {
   const navigate = useNavigate();
+  const { data: unidades = [] } = useGetUnidadesGestionQuery();
   const [createUnidadGestion, { isLoading: isCreating }] = useCreateUnidadGestionMutation();
   const [updateUnidadGestion, { isLoading: isUpdating }] = useUpdateUnidadGestionMutation();
   const [uploadMedia, { isLoading: isUploading }] = useUploadMediaMutation();
@@ -35,11 +37,10 @@ export function CreateUnidadGestionForm({
   // Archivo del Manual General de Gestión de Calidad
   const [manualFile, setManualFile] = useState<File | null>(null);
 
-  // Lista dinámica de alcances/servicios de calidad
-  const [alcances, setAlcances] = useState<AlcanceDetalle[]>([
-    { servicio: "ORIENTACIÓN JURÍDICA", descripcion: "Atención, información y orientación legal al usuario judicial." },
-    { servicio: "REGISTRO Y CONTROL BIOMÉTRICO", descripcion: "Captura, validación e identificación biométrica institucional." }
-  ]);
+  // Lista dinámica de alcances/servicios de calidad (Inicia vacía por indicación del usuario)
+  const [alcances, setAlcances] = useState<AlcanceDetalle[]>([]);
+
+  const autoCodigo = `UG-${anioISO}-${String(unidades.length + 1).padStart(3, '0')}`;
 
   const addAlcance = () => {
     setAlcances(prev => [...prev, { servicio: "", descripcion: "" }]);
@@ -76,7 +77,6 @@ export function CreateUnidadGestionForm({
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
 
-    const codigo = formData.get("codigo") as string;
     const nombre = formData.get("nombre") as string;
     const descripcion = formData.get("descripcion") as string;
     const alcance = formData.get("alcance") as string;
@@ -84,9 +84,9 @@ export function CreateUnidadGestionForm({
     const validAlcances = alcances.filter(a => a.servicio.trim() !== "");
 
     try {
-      // 1. Crear registro inicial
+      // 1. Crear registro inicial con código autogenerado
       const result = await createUnidadGestion({
-        codigo,
+        codigo: autoCodigo,
         nombre,
         anioISO: Number(anioISO) || new Date().getFullYear(),
         descripcion,
@@ -150,8 +150,19 @@ export function CreateUnidadGestionForm({
             <FieldGroup className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <Field>
-                  <FieldLabel htmlFor="codigo">Código <span className="text-destructive">*</span></FieldLabel>
-                  <Input id="codigo" name="codigo" placeholder="Ej: UG-2026" required disabled={isLoading} />
+                  <FieldLabel htmlFor="codigo">Código del Sistema</FieldLabel>
+                  <div className="relative">
+                    <Input
+                      id="codigo"
+                      value={autoCodigo}
+                      disabled
+                      className="bg-muted/50 font-mono font-bold text-red-700"
+                    />
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 text-[11px] text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 font-medium">
+                      <Sparkles className="h-3 w-3 text-red-700" />
+                      Autogenerado
+                    </div>
+                  </div>
                 </Field>
                 <Field className="md:col-span-2">
                   <FieldLabel htmlFor="nombre">Nombre de la Unidad de Gestión de Calidad <span className="text-destructive">*</span></FieldLabel>
@@ -169,7 +180,7 @@ export function CreateUnidadGestionForm({
                       type="number"
                       value={anioISO}
                       onChange={(e) => setAnioISO(Number(e.target.value))}
-                      className="pl-9"
+                      className="pl-9 font-semibold"
                       placeholder="2026"
                       required
                       disabled={isLoading}
@@ -253,7 +264,7 @@ export function CreateUnidadGestionForm({
                       Servicios al Alcance ISO ({alcances.length})
                     </h4>
                     <p className="text-xs text-muted-foreground">
-                      Define los servicios integrados al alcance de la certificación (ej: Orientación Jurídica, Control Biométrico).
+                      Define los servicios integrados al alcance de la certificación.
                     </p>
                   </div>
                   <Button
@@ -268,37 +279,43 @@ export function CreateUnidadGestionForm({
                   </Button>
                 </div>
 
-                <div className="space-y-3">
-                  {alcances.map((alc, index) => (
-                    <div key={index} className="p-3 border rounded-lg bg-card space-y-2 relative group">
-                      <div className="flex items-center justify-between gap-2">
-                        <Input
-                          placeholder="Nombre del Servicio (ej: ORIENTACIÓN JURÍDICA)"
-                          value={alc.servicio}
-                          onChange={(e) => updateAlcance(index, "servicio", e.target.value)}
-                          className="font-bold text-xs uppercase"
-                        />
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-xs"
-                          onClick={() => removeAlcance(index)}
-                          className="text-muted-foreground hover:text-destructive shrink-0"
-                          title="Eliminar servicio"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
+                {alcances.length === 0 ? (
+                  <div className="p-4 text-center border border-dashed rounded-lg bg-muted/20 text-xs text-muted-foreground">
+                    No hay servicios al alcance agregados. Haz clic en <strong className="text-red-700">+ Agregar Servicio</strong> para añadir uno.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {alcances.map((alc, index) => (
+                      <div key={index} className="p-3 border rounded-lg bg-card space-y-2 relative group">
+                        <div className="flex items-center justify-between gap-2">
+                          <Input
+                            placeholder="Nombre del Servicio (ej: ORIENTACIÓN JURÍDICA)"
+                            value={alc.servicio}
+                            onChange={(e) => updateAlcance(index, "servicio", e.target.value)}
+                            className="font-bold text-xs uppercase"
+                          />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            onClick={() => removeAlcance(index)}
+                            className="text-muted-foreground hover:text-destructive shrink-0"
+                            title="Eliminar servicio"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
 
-                      <Textarea
-                        placeholder="Descripción del alcance para este servicio..."
-                        value={alc.descripcion}
-                        onChange={(e) => updateAlcance(index, "descripcion", e.target.value)}
-                        className="text-xs min-h-[50px]"
-                      />
-                    </div>
-                  ))}
-                </div>
+                        <Textarea
+                          placeholder="Descripción del alcance para este servicio..."
+                          value={alc.descripcion}
+                          onChange={(e) => updateAlcance(index, "descripcion", e.target.value)}
+                          className="text-xs min-h-[50px]"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </FieldGroup>
           </CardContent>

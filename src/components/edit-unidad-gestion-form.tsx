@@ -6,7 +6,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Loader2, Trash2, Calendar, Plus, Target, Settings, Users, FileText, Upload, EyeIcon, DownloadIcon } from "lucide-react"
+import { Loader2, Trash2, Calendar, Plus, Target, Settings, Users, FileText, Upload, EyeIcon, Sparkles } from "lucide-react"
 import toast from "react-hot-toast"
 import {
   useGetUnidadGestionQuery,
@@ -29,7 +29,7 @@ export function EditUnidadGestionForm({
 }: EditUnidadGestionFormProps) {
   const navigate = useNavigate();
   const { data: unidad, isLoading: isFetching, isError } = useGetUnidadGestionQuery(unidadGestionId);
-  const { data: areas = [], isLoading: isLoadingAreas } = useListarAreasAsignadasQuery(unidadGestionId);
+  const { data: areas = [] } = useListarAreasAsignadasQuery(unidadGestionId);
 
   const [updateUnidadGestion, { isLoading: isUpdating }] = useUpdateUnidadGestionMutation();
   const [uploadMedia, { isLoading: isUploading }] = useUploadMediaMutation();
@@ -110,7 +110,6 @@ export function EditUnidadGestionForm({
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
 
-    const codigo = formData.get("codigo") as string;
     const nombre = formData.get("nombre") as string;
     const descripcion = formData.get("descripcion") as string;
     const alcance = formData.get("alcance") as string;
@@ -132,7 +131,7 @@ export function EditUnidadGestionForm({
       await updateUnidadGestion({
         id: unidadGestionId,
         data: {
-          codigo,
+          codigo: unidad?.codigo,
           nombre,
           anioISO: Number(anioISO) || new Date().getFullYear(),
           descripcion,
@@ -203,8 +202,20 @@ export function EditUnidadGestionForm({
             <FieldGroup className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <Field>
-                  <FieldLabel htmlFor="codigo">Código <span className="text-destructive">*</span></FieldLabel>
-                  <Input id="codigo" name="codigo" defaultValue={unidad.codigo} required disabled={isSaving} />
+                  <FieldLabel htmlFor="codigo">Código del Sistema</FieldLabel>
+                  <div className="relative">
+                    <Input
+                      id="codigo"
+                      name="codigo"
+                      defaultValue={unidad.codigo}
+                      disabled
+                      className="bg-muted/50 font-mono font-bold text-red-700 cursor-not-allowed"
+                    />
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 text-[11px] text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 font-medium">
+                      <Sparkles className="h-3 w-3 text-red-700" />
+                      Autogenerado
+                    </div>
+                  </div>
                 </Field>
                 <Field className="md:col-span-2">
                   <FieldLabel htmlFor="nombre">Nombre de la Unidad de Gestión de Calidad <span className="text-destructive">*</span></FieldLabel>
@@ -222,7 +233,7 @@ export function EditUnidadGestionForm({
                       type="number"
                       value={anioISO}
                       onChange={(e) => setAnioISO(Number(e.target.value))}
-                      className="pl-9"
+                      className="pl-9 font-semibold"
                       placeholder="2026"
                       required
                       disabled={isSaving}
@@ -336,7 +347,7 @@ export function EditUnidadGestionForm({
                       Servicios al Alcance ISO ({alcances.length})
                     </h4>
                     <p className="text-xs text-muted-foreground">
-                      Servicios incluidos en la certificación de calidad (ej: Orientación Jurídica, Control Biométrico).
+                      Servicios incluidos en la certificación de calidad.
                     </p>
                   </div>
                   <Button
@@ -351,37 +362,43 @@ export function EditUnidadGestionForm({
                   </Button>
                 </div>
 
-                <div className="space-y-3">
-                  {alcances.map((alc, index) => (
-                    <div key={index} className="p-3 border rounded-lg bg-card space-y-2 relative group">
-                      <div className="flex items-center justify-between gap-2">
-                        <Input
-                          placeholder="Nombre del Servicio (ej: ORIENTACIÓN JURÍDICA)"
-                          value={alc.servicio}
-                          onChange={(e) => updateAlcanceItem(index, "servicio", e.target.value)}
-                          className="font-bold text-xs uppercase"
-                        />
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-xs"
-                          onClick={() => removeAlcanceItem(index)}
-                          className="text-muted-foreground hover:text-destructive shrink-0"
-                          title="Eliminar servicio"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
+                {alcances.length === 0 ? (
+                  <div className="p-4 text-center border border-dashed rounded-lg bg-muted/20 text-xs text-muted-foreground">
+                    No hay servicios al alcance agregados. Haz clic en <strong className="text-red-700">+ Agregar Servicio</strong> para añadir uno.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {alcances.map((alc, index) => (
+                      <div key={index} className="p-3 border rounded-lg bg-card space-y-2 relative group">
+                        <div className="flex items-center justify-between gap-2">
+                          <Input
+                            placeholder="Nombre del Servicio (ej: ORIENTACIÓN JURÍDICA)"
+                            value={alc.servicio}
+                            onChange={(e) => updateAlcanceItem(index, "servicio", e.target.value)}
+                            className="font-bold text-xs uppercase"
+                          />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            onClick={() => removeAlcanceItem(index)}
+                            className="text-muted-foreground hover:text-destructive shrink-0"
+                            title="Eliminar servicio"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
 
-                      <Textarea
-                        placeholder="Descripción del alcance para este servicio..."
-                        value={alc.descripcion || ''}
-                        onChange={(e) => updateAlcanceItem(index, "descripcion", e.target.value)}
-                        className="text-xs min-h-[50px]"
-                      />
-                    </div>
-                  ))}
-                </div>
+                        <Textarea
+                          placeholder="Descripción del alcance para este servicio..."
+                          value={alc.descripcion || ''}
+                          onChange={(e) => updateAlcanceItem(index, "descripcion", e.target.value)}
+                          className="text-xs min-h-[50px]"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </FieldGroup>
           </CardContent>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -24,7 +24,6 @@ export function PasoFormModal({ open, onOpenChange, initialData, onSave }: PasoF
     if (open) {
       if (initialData) {
         setNombre(initialData.nombre || "")
-        // Si responsable viene como objeto Usuario o como ID o string
         const rId = typeof initialData.responsable === "object"
           ? initialData.responsable?.id
           : initialData.responsableId
@@ -38,9 +37,7 @@ export function PasoFormModal({ open, onOpenChange, initialData, onSave }: PasoF
     }
   }, [open, initialData])
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-
+  const handleConfirm = () => {
     if (!nombre.trim()) {
       toast.error("El nombre de la actividad es requerido")
       return
@@ -55,6 +52,14 @@ export function PasoFormModal({ open, onOpenChange, initialData, onSave }: PasoF
     onOpenChange(false)
   }
 
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !e.shiftKey && (e.target as HTMLElement).tagName !== "TEXTAREA") {
+      e.preventDefault()
+      e.stopPropagation()
+      handleConfirm()
+    }
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg p-6">
@@ -62,9 +67,12 @@ export function PasoFormModal({ open, onOpenChange, initialData, onSave }: PasoF
           <DialogTitle className="text-lg font-bold">
             {initialData ? "Editar Actividad / Paso" : "Agregar Nueva Actividad / Paso"}
           </DialogTitle>
+          <DialogDescription className="text-xs text-muted-foreground">
+            Esta actividad se añadirá a la lista borrador. Se guardará permanentemente al pulsar <strong>"Guardar cambios"</strong> al final del formulario.
+          </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4 py-2">
+        <div onKeyDown={handleKeyDown} className="space-y-4 py-2">
           <FieldGroup className="space-y-4">
             <Field>
               <FieldLabel htmlFor="pasoNombre">
@@ -76,7 +84,6 @@ export function PasoFormModal({ open, onOpenChange, initialData, onSave }: PasoF
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
                 autoFocus
-                required
               />
             </Field>
 
@@ -108,11 +115,15 @@ export function PasoFormModal({ open, onOpenChange, initialData, onSave }: PasoF
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancelar
             </Button>
-            <Button type="submit">
-              {initialData ? "Guardar cambios" : "Agregar paso"}
+            <Button
+              type="button"
+              onClick={handleConfirm}
+              className="bg-red-700 hover:bg-red-800 text-white font-semibold"
+            >
+              {initialData ? "Actualizar en la lista" : "Añadir paso a la lista"}
             </Button>
           </DialogFooter>
-        </form>
+        </div>
       </DialogContent>
     </Dialog>
   )

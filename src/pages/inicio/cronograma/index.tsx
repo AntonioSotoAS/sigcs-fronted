@@ -80,7 +80,11 @@ export function CronogramasPage() {
 
   const isSuperAdmin =
     currentUser?.rol?.nombre?.toUpperCase() === "SUPERADMIN" ||
-    currentUser?.rol?.nombre?.toUpperCase() === "SUPER ADMIN"
+    currentUser?.rol?.nombre?.toUpperCase() === "SUPER ADMIN" ||
+    currentUser?.rol?.nombre?.toUpperCase() === "SUPER_ADMIN" ||
+    currentUser?.rol?.nombre?.toUpperCase() === "ADMINISTRADOR" ||
+    currentUser?.rol?.nombre?.toUpperCase() === "ADMIN" ||
+    !currentUser?.area?.id
 
   const userAreaId = currentUser?.area?.id
 
@@ -611,7 +615,7 @@ export function CronogramasPage() {
                 Ubicación del Cronograma
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground">
-                Selecciona el Área y el Procedimiento al cual pertenecerá este Cronograma de Trabajo.
+                Selecciona el Área (opcional) y el Procedimiento al cual pertenecerá este Cronograma de Trabajo.
               </DialogDescription>
             </DialogHeader>
 
@@ -619,7 +623,7 @@ export function CronogramasPage() {
               {/* ÁREA */}
               <Field>
                 <FieldLabel className="text-xs font-semibold uppercase">
-                  Área <span className="text-destructive">*</span>
+                  Área {isSuperAdmin ? "(Opcional para filtrar)" : <span className="text-destructive">*</span>}
                 </FieldLabel>
                 <AreaCombobox
                   value={selectedAreaId}
@@ -640,7 +644,6 @@ export function CronogramasPage() {
                   areaId={selectedAreaId}
                   value={selectedProcId}
                   onChange={setSelectedProcId}
-                  disabled={!selectedAreaId}
                 />
               </Field>
             </div>

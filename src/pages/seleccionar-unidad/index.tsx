@@ -13,9 +13,32 @@ export default function SeleccionarUnidadPage() {
   const { data: unidades = [], isLoading } = useGetMisUnidadesGestionQuery()
   const [selectedId, setSelectedId] = useState<number | null>(null)
 
+  const currentUser = (() => {
+    try {
+      const raw = localStorage.getItem("usuario")
+      return raw ? JSON.parse(raw) : null
+    } catch {
+      return null
+    }
+  })()
+
+  const isSuperAdmin =
+    currentUser?.rol?.nombre?.toUpperCase() === "SUPERADMIN" ||
+    currentUser?.rol?.nombre?.toUpperCase() === "SUPER ADMIN" ||
+    currentUser?.rol?.nombre?.toUpperCase() === "SUPER_ADMIN" ||
+    currentUser?.rol?.nombre?.toUpperCase() === "ADMINISTRADOR" ||
+    currentUser?.rol?.nombre?.toUpperCase() === "ADMIN" ||
+    !currentUser?.area?.id
+
   const handleSelectUnidad = (unidad: UnidadGestion) => {
     localStorage.setItem("active_unidad_gestion", JSON.stringify(unidad))
     toast.success(`Unidad activa: ${unidad.nombre}`)
+    navigate("/inicio")
+  }
+
+  const handleContinueWithoutUnidad = () => {
+    localStorage.removeItem("active_unidad_gestion")
+    toast.success("Ingresando a Consola de Administración (SuperAdmin)")
     navigate("/inicio")
   }
 
@@ -31,7 +54,7 @@ export default function SeleccionarUnidadPage() {
       <div className="absolute -top-40 -left-40 w-96 h-96 bg-red-500/10 dark:bg-red-600/10 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-red-700/10 dark:bg-red-900/10 rounded-full blur-3xl pointer-events-none" />
 
-      {/* Header en tonos claros */}
+      {/* Header */}
       <header className="p-4 md:p-6 flex items-center justify-between border-b bg-card/80 dark:bg-slate-950/80 backdrop-blur-md relative z-10 shadow-2xs">
         <div className="flex items-center gap-3">
           <div className="p-2.5 rounded-xl bg-red-700 text-white font-bold shadow-xs">
@@ -43,15 +66,29 @@ export default function SeleccionarUnidadPage() {
           </div>
         </div>
 
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleLogout}
-          className="gap-2 border-slate-300 dark:border-slate-800 text-muted-foreground hover:text-foreground hover:bg-accent"
-        >
-          <LogOut className="h-4 w-4 text-red-600" />
-          Cerrar Sesión
-        </Button>
+        <div className="flex items-center gap-3">
+          {isSuperAdmin && (
+            <Button
+              variant="default"
+              size="sm"
+              onClick={handleContinueWithoutUnidad}
+              className="gap-2 bg-red-700 hover:bg-red-800 text-white font-semibold text-xs shadow-xs"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              Acceder a Consola General (SuperAdmin)
+            </Button>
+          )}
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleLogout}
+            className="gap-2 border-slate-300 dark:border-slate-800 text-muted-foreground hover:text-foreground hover:bg-accent"
+          >
+            <LogOut className="h-4 w-4 text-red-600" />
+            Cerrar Sesión
+          </Button>
+        </div>
       </header>
 
       {/* Contenido principal */}
@@ -76,8 +113,30 @@ export default function SeleccionarUnidadPage() {
           </div>
         )}
 
+        {/* Estado 0 unidades */}
+        {!isLoading && unidades.length === 0 && (
+          <div className="text-center py-10 max-w-md mx-auto bg-card border rounded-2xl p-8 shadow-xs space-y-4">
+            <Building2 className="h-12 w-12 text-muted-foreground mx-auto" />
+            <h3 className="font-bold text-lg text-foreground">No hay Unidades de Gestión registradas</h3>
+            <p className="text-xs text-muted-foreground">
+              {isSuperAdmin
+                ? "Como Administrador, puedes ingresar directamente para crear la primera Unidad de Gestión de Calidad."
+                : "Contacta al administrador para que registre tu Unidad de Gestión."}
+            </p>
+            {isSuperAdmin && (
+              <Button
+                onClick={handleContinueWithoutUnidad}
+                className="w-full bg-red-700 hover:bg-red-800 text-white font-semibold gap-2"
+              >
+                Ingresar a Consola de Administración
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
+        )}
+
         {/* Grid de Cards */}
-        {!isLoading && (
+        {!isLoading && unidades.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {unidades.map((ug) => {
               const isSelected = selectedId === ug.id

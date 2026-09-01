@@ -76,7 +76,11 @@ export function TareasPage() {
 
   const isSuperAdmin =
     currentUser?.rol?.nombre?.toUpperCase() === "SUPERADMIN" ||
-    currentUser?.rol?.nombre?.toUpperCase() === "SUPER ADMIN"
+    currentUser?.rol?.nombre?.toUpperCase() === "SUPER ADMIN" ||
+    currentUser?.rol?.nombre?.toUpperCase() === "SUPER_ADMIN" ||
+    currentUser?.rol?.nombre?.toUpperCase() === "ADMINISTRADOR" ||
+    currentUser?.rol?.nombre?.toUpperCase() === "ADMIN" ||
+    !currentUser?.area?.id
 
   const userAreaId = currentUser?.area?.id
 
@@ -540,7 +544,7 @@ export function TareasPage() {
                 Ubicación de la Tarea Específica
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground">
-                Selecciona el Área y el Procedimiento al cual asignarás esta Tarea Específica.
+                Selecciona el Área (opcional) y el Procedimiento al cual asignarás esta Tarea Específica.
               </DialogDescription>
             </DialogHeader>
 
@@ -548,7 +552,7 @@ export function TareasPage() {
               {/* ÁREA */}
               <Field>
                 <FieldLabel className="text-xs font-semibold uppercase">
-                  Área <span className="text-destructive">*</span>
+                  Área {isSuperAdmin ? "(Opcional para filtrar)" : <span className="text-destructive">*</span>}
                 </FieldLabel>
                 <AreaCombobox
                   value={selectedAreaId}
@@ -569,7 +573,6 @@ export function TareasPage() {
                   areaId={selectedAreaId}
                   value={selectedProcId}
                   onChange={setSelectedProcId}
-                  disabled={!selectedAreaId}
                 />
               </Field>
             </div>

@@ -122,7 +122,7 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
         ...data,
       }
       setPasos(updated)
-      toast.success("Actividad actualizada")
+      toast.success("Actividad actualizada en la lista")
     } else {
       setPasos((prev) => [
         ...prev,
@@ -131,7 +131,7 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
           ...data,
         },
       ])
-      toast.success("Actividad agregada")
+      toast.success("Actividad añadida a la lista. Pulsa 'Guardar cambios' para confirmar.")
     }
   }
 
@@ -141,7 +141,7 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
         .filter((_, i) => i !== index)
         .map((p, i) => ({ ...p, orden: i + 1 }))
     )
-    toast.success("Actividad eliminada")
+    toast.success("Actividad removida de la lista")
   }
 
   const getPasoResponsableName = (paso: PasoProceso) => {
@@ -248,59 +248,40 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
           <FieldGroup>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field>
-                <FieldLabel htmlFor="nombre">Nombre del procedimiento <span className="text-destructive">*</span></FieldLabel>
+                <FieldLabel htmlFor="codigo">Código del Sistema</FieldLabel>
+                <div className="relative">
+                  <Input
+                    id="codigo"
+                    value={proceso.codigo || ""}
+                    disabled
+                    className="bg-muted/50 font-mono font-bold text-red-700 cursor-not-allowed"
+                  />
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 text-[11px] text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 font-medium">
+                    <Sparkles className="h-3 w-3 text-red-700" />
+                    Autogenerado
+                  </div>
+                </div>
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor="nombre">
+                  Nombre del procedimiento <span className="text-destructive">*</span>
+                </FieldLabel>
                 <Input
                   id="nombre"
-                  placeholder="Ingrese el nombre del procedimiento"
+                  placeholder="Ej. Procedimiento de Gestión de Calidad"
                   value={nombre}
                   onChange={(e) => setNombre(e.target.value)}
                   required
                 />
               </Field>
-
-              <Field>
-                <FieldLabel htmlFor="codigo">Código del procedimiento</FieldLabel>
-                <div className="relative">
-                  <Input
-                    id="codigo"
-                    value={proceso.codigo}
-                    disabled
-                    className="bg-muted/50 font-mono font-bold text-red-700"
-                  />
-                  <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 text-[11px] text-muted-foreground bg-muted px-2 py-0.5 rounded border font-medium">
-                    <Sparkles className="h-3 w-3 text-red-700" />
-                    Código asignado
-                  </div>
-                </div>
-              </Field>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-              <Field>
-                <FieldLabel htmlFor="version">Versión</FieldLabel>
-                <Input
-                  id="version"
-                  placeholder="1.0"
-                  value={version}
-                  onChange={(e) => setVersion(e.target.value)}
-                />
-              </Field>
-
-              <div className="flex items-center space-x-2 pt-6">
-                <Checkbox
-                  id="esPrincipal"
-                  checked={esPrincipal}
-                  onCheckedChange={(checked) => setEsPrincipal(checked as boolean)}
-                />
-                <label htmlFor="esPrincipal" className="text-sm font-semibold leading-none cursor-pointer">
-                  Versión principal (para selección en el sistema)
-                </label>
-              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field>
-                <FieldLabel htmlFor="areaId">Área perteneciente <span className="text-destructive">*</span></FieldLabel>
+                <FieldLabel htmlFor="areaId">
+                  Área perteneciente <span className="text-destructive">*</span>
+                </FieldLabel>
                 <AreaCombobox value={areaId} onChange={setAreaId} />
               </Field>
 
@@ -349,9 +330,14 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
       {/* SECCIÓN 2: ACTIVIDADES / PASOS */}
       <Card className="w-full">
         <CardHeader className="flex flex-row items-center justify-between pb-2">
-          <div className="flex items-center gap-2">
-            <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">2</div>
-            <CardTitle className="text-base">Actividades del procedimiento (Pasos)</CardTitle>
+          <div>
+            <div className="flex items-center gap-2">
+              <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">2</div>
+              <CardTitle className="text-base">Actividades del procedimiento (Pasos)</CardTitle>
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">
+              Las actividades agregadas se mantendrán en estado borrador hasta pulsar <strong>"Guardar cambios"</strong>.
+            </p>
           </div>
           <Button type="button" onClick={handleOpenAddPaso} size="sm" className="gap-1.5 bg-red-700 hover:bg-red-800 text-white">
             <Plus className="h-4 w-4" />
