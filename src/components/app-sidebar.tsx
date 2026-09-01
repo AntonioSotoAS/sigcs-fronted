@@ -9,12 +9,21 @@ import {
   SidebarHeader,
 } from "@/components/ui/sidebar"
 import { UnidadGestionSwitcher } from "./unidad-gestion-switcher"
-import { LayoutDashboardIcon, ListIcon, UsersIcon, GitBranchIcon, FileTextIcon, FileTypeIcon } from "lucide-react"
+import {
+  LayoutDashboardIcon,
+  ListIcon,
+  UsersIcon,
+  GitBranchIcon,
+  FileTextIcon,
+  FileTypeIcon,
+  CalendarClock,
+  CheckSquare
+} from "lucide-react"
 
 const data = {
   user: {
-    name: "shadcn",
-    email: "m@example.com",
+    name: "Usuario",
+    email: "usuario@pj.gob.pe",
     avatar: "/avatars/shadcn.jpg",
   },
   navMain: [
@@ -22,6 +31,16 @@ const data = {
       title: "Inicio",
       url: "/inicio",
       icon: (<LayoutDashboardIcon />),
+    },
+    {
+      title: "Cronogramas",
+      url: "/inicio/cronogramas",
+      icon: (<CalendarClock />),
+    },
+    {
+      title: "Tareas Específicas",
+      url: "/inicio/tareas",
+      icon: (<CheckSquare />),
     },
     {
       title: "Usuarios",
@@ -65,7 +84,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   return (
     <Sidebar collapsible="offcanvas" {...props}>
       <SidebarHeader>
-        {/* El switcher obtiene sus datos directamente del backend */}
         <UnidadGestionSwitcher />
       </SidebarHeader>
       <SidebarContent>
@@ -77,4 +95,3 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     </Sidebar>
   )
 }
-

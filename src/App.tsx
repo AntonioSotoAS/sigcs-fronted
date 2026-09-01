@@ -2,6 +2,8 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-d
 import { LoginPage } from "@/pages/auth/login"
 import SeleccionarUnidadPage from "@/pages/seleccionar-unidad/index"
 import { Dashboard } from "@/pages/inicio/index"
+import { CronogramasPage } from "@/pages/inicio/cronogramas/index"
+import { TareasPage } from "@/pages/inicio/tareas/index"
 import { UsuariosPage } from "@/pages/inicio/usuarios/index"
 import { UsuariosNuevoPage } from "@/pages/inicio/usuarios/nuevo"
 import { UsuariosEditarPage } from "@/pages/inicio/usuarios/editar"
@@ -17,6 +19,7 @@ import { UnidadesGestionEditarPage } from "@/pages/inicio/unidades-gestion/edita
 import { ProcesosPage } from "@/pages/inicio/procesos/index"
 import { ProcesosNuevoPage } from "@/pages/inicio/procesos/nuevo"
 import { ProcesosEditarPage } from "@/pages/inicio/procesos/editar"
+import { ProcesoDetallePage } from "@/pages/inicio/procesos/detalle/index"
 import { DocumentosPage } from "@/pages/inicio/documentos/index"
 import { DocumentosNuevoPage } from "@/pages/inicio/documentos/nuevo"
 import { DocumentosEditarPage } from "@/pages/inicio/documentos/editar"
@@ -38,6 +41,9 @@ function App() {
 
           <Route element={<RequireUnidadGestion />}>
             <Route path="/inicio" element={<Dashboard />} />
+            <Route path="/inicio/cronogramas" element={<CronogramasPage />} />
+            <Route path="/inicio/cronograma" element={<Navigate to="/inicio/cronogramas" replace />} />
+            <Route path="/inicio/tareas" element={<TareasPage />} />
             <Route path="/inicio/usuarios" element={<UsuariosPage />} />
             <Route path="/inicio/usuarios/nuevo" element={<UsuariosNuevoPage />} />
             <Route path="/inicio/usuarios/editar/:id" element={<UsuariosEditarPage />} />
@@ -53,6 +59,7 @@ function App() {
             <Route path="/inicio/procesos" element={<ProcesosPage />} />
             <Route path="/inicio/procesos/nuevo" element={<ProcesosNuevoPage />} />
             <Route path="/inicio/procesos/editar/:id" element={<ProcesosEditarPage />} />
+            <Route path="/inicio/procesos/detalle/:id" element={<ProcesoDetallePage />} />
             <Route path="/inicio/tipos-documento" element={<TiposDocumentoPage />} />
             <Route path="/inicio/documentos" element={<DocumentosPage />} />
             <Route path="/inicio/documentos/nuevo" element={<DocumentosNuevoPage />} />

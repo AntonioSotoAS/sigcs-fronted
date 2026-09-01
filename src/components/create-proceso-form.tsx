@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import type React from "react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -7,15 +7,24 @@ import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { useNavigate } from "react-router-dom"
-import { PlusIcon, Pencil, Trash2, SaveIcon, Loader2, ChevronUp, ChevronDown, UploadCloud, Paperclip } from "lucide-react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import {
+  Plus,
+  Trash2,
+  UploadCloud,
+  Paperclip,
+  Pencil,
+  Loader2,
+  Save as SaveIcon,
+  Sparkles
+} from "lucide-react"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { AreaCombobox } from "@/components/area-combobox"
 import { UserCombobox } from "@/components/user-combobox"
+import { PasoFormModal } from "@/components/paso-form-modal"
 import { useCreateProcesoMutation } from "@/modules/proceso/api/procesoApi"
 import { useUploadMultipleMediaFilesMutation } from "@/modules/documento/api/documentoApi"
 import { useGetUsuariosQuery } from "@/modules/usuario/api/usuarioApi"
-import { PasoFormModal } from "@/components/paso-form-modal"
 import type { PasoProceso } from "@/modules/proceso/types"
 import toast from "react-hot-toast"
 
@@ -25,11 +34,27 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
   const [createProceso, { isLoading: isCreating }] = useCreateProcesoMutation()
   const [uploadMultipleMediaFiles, { isLoading: isUploadingMedia }] = useUploadMultipleMediaFilesMutation()
 
+  // Obtener el usuario actual y su rol
+  const currentUser = (() => {
+    try {
+      const raw = localStorage.getItem("usuario")
+      return raw ? JSON.parse(raw) : null
+    } catch {
+      return null
+    }
+  })()
+
+  const isSuperAdmin =
+    currentUser?.rol?.nombre?.toUpperCase() === "SUPERADMIN" ||
+    currentUser?.rol?.nombre?.toUpperCase() === "SUPER ADMIN"
+
+  // Form State
   const [nombre, setNombre] = useState("")
-  const [codigo, setCodigo] = useState("")
   const [version, setVersion] = useState("1.0")
   const [esPrincipal, setEsPrincipal] = useState(true)
-  const [areaId, setAreaId] = useState<number | undefined>()
+  const [areaId, setAreaId] = useState<number | undefined>(() => {
+    return !isSuperAdmin && currentUser?.area?.id ? currentUser.area.id : undefined
+  })
   const [responsableId, setResponsableId] = useState<number | undefined>()
   const [objetivo, setObjetivo] = useState("")
   const [descripcion, setDescripcion] = useState("")
@@ -43,9 +68,15 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
     Array<{ nombre: string; tamaño: string }>
   >([])
 
-  // Estado del modal de paso/actividad
+  // Modales
   const [isPasoModalOpen, setIsPasoModalOpen] = useState(false)
   const [editingPasoIndex, setEditingPasoIndex] = useState<number | null>(null)
+
+  useEffect(() => {
+    if (!isSuperAdmin && currentUser?.area?.id && !areaId) {
+      setAreaId(currentUser.area.id)
+    }
+  }, [isSuperAdmin, currentUser, areaId])
 
   const handleFormatFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -66,6 +97,7 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
     setSelectedFormatFilesInfo((prev) => prev.filter((_, i) => i !== index))
   }
 
+  // --- PASOS HANDLERS ---
   const handleOpenAddPaso = () => {
     setEditingPasoIndex(null)
     setIsPasoModalOpen(true)
@@ -106,30 +138,9 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
     toast.success("Actividad eliminada")
   }
 
-  const movePasoUp = (index: number) => {
-    if (index === 0) return
-    const updated = [...pasos]
-    const temp = updated[index]
-    updated[index] = updated[index - 1]
-    updated[index - 1] = temp
-    setPasos(updated.map((p, i) => ({ ...p, orden: i + 1 })))
-  }
-
-  const movePasoDown = (index: number) => {
-    if (index === pasos.length - 1) return
-    const updated = [...pasos]
-    const temp = updated[index]
-    updated[index] = updated[index + 1]
-    updated[index + 1] = temp
-    setPasos(updated.map((p, i) => ({ ...p, orden: i + 1 })))
-  }
-
   const getPasoResponsableName = (paso: PasoProceso) => {
     if (typeof paso.responsable === "object" && paso.responsable !== null) {
       return `${paso.responsable.nombres || ''} ${paso.responsable.apellidoPaterno || ''}`.trim()
-    }
-    if (typeof (paso.responsable as any) === "string" && (paso.responsable as any).trim()) {
-      return paso.responsable as any
     }
     if (paso.responsableId) {
       const u = usuarios.find((user) => user.id === paso.responsableId)
@@ -141,8 +152,13 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    if (!nombre.trim() || !codigo.trim() || !areaId) {
-      toast.error("Por favor completa todos los campos requeridos (*)")
+    if (!nombre.trim()) {
+      toast.error("Por favor ingresa el nombre del procedimiento (*)")
+      return
+    }
+
+    if (!areaId) {
+      toast.error("Por favor selecciona el área perteneciente (*)")
       return
     }
 
@@ -157,12 +173,11 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
         formData.append("path", "procesos/formatos")
 
         const mediaRes = await uploadMultipleMediaFiles(formData).unwrap()
-        uploadedUrls = mediaRes.urls || mediaRes.files?.map((f) => f.url) || []
+        uploadedUrls = mediaRes.urls || mediaRes.files?.map((f: any) => f.url) || []
       }
 
       await createProceso({
-        codigo,
-        nombre,
+        nombre: nombre.trim(),
         version: version || "1.0",
         esPrincipal,
         areaId,
@@ -174,11 +189,11 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
         pasos: pasos.length > 0 ? pasos : undefined,
       }).unwrap()
 
-      toast.success("Proceso creado exitosamente", { id: "saving-proceso" })
+      toast.success("Procedimiento creado exitosamente", { id: "saving-proceso" })
       navigate("/inicio/procesos")
     } catch (error: any) {
-      console.error("Error al crear proceso:", error)
-      const message = error?.data?.message || "Ocurrió un error al crear el proceso"
+      console.error("Error al crear procedimiento:", error)
+      const message = error?.data?.message || "Ocurrió un error al crear el procedimiento"
       toast.error(Array.isArray(message) ? message.join(", ") : message, { id: "saving-proceso" })
     }
   }
@@ -196,13 +211,12 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
         </CardHeader>
         <CardContent>
           <FieldGroup>
-            {/* Fila 1: Nombre + Código */}
+            {/* Fila 1: Nombre + Código Automático */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field>
                 <FieldLabel htmlFor="nombre">Nombre del procedimiento <span className="text-destructive">*</span></FieldLabel>
                 <Input
                   id="nombre"
-                  name="nombre"
                   placeholder="Ingrese el nombre del procedimiento"
                   value={nombre}
                   onChange={(e) => setNombre(e.target.value)}
@@ -210,25 +224,19 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="codigo">Código del proceso <span className="text-destructive">*</span></FieldLabel>
-                <Input
-                  id="codigo"
-                  name="codigo"
-                  placeholder="PR-001"
-                  value={codigo}
-                  onChange={(e) => setCodigo(e.target.value)}
-                  required
-                />
+                <FieldLabel>Código del procedimiento</FieldLabel>
+                <div className="flex items-center gap-2 h-10 px-3 border rounded-md bg-muted/40 text-muted-foreground text-xs font-medium">
+                  <Sparkles className="h-4 w-4 text-amber-500 shrink-0" />
+                  <span>Autogenerado correlativo (ej: PR-001, PR-002)</span>
+                </div>
               </Field>
             </div>
 
-            {/* Fila 2: Versión + Versión Principal */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field>
-                <FieldLabel htmlFor="version">Versión del proceso</FieldLabel>
+                <FieldLabel htmlFor="version">Versión</FieldLabel>
                 <Input
                   id="version"
-                  name="version"
                   placeholder="1.0"
                   value={version}
                   onChange={(e) => setVersion(e.target.value)}
@@ -240,82 +248,77 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
                   checked={esPrincipal}
                   onCheckedChange={(checked) => setEsPrincipal(checked as boolean)}
                 />
-                <label
-                  htmlFor="esPrincipal"
-                  className="text-sm font-medium leading-none cursor-pointer"
-                >
+                <label htmlFor="esPrincipal" className="text-sm font-medium leading-none cursor-pointer">
                   Versión principal (para selección en el sistema)
                 </label>
               </div>
             </div>
 
-            {/* Fila 3: Área con Combobox */}
-            <Field>
-              <FieldLabel htmlFor="areaId">Área <span className="text-destructive">*</span></FieldLabel>
-              <AreaCombobox value={areaId} onChange={setAreaId} disabled={isCreating || isUploadingMedia} />
-            </Field>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Field>
+                <FieldLabel htmlFor="areaId">Área perteneciente <span className="text-destructive">*</span></FieldLabel>
+                <AreaCombobox value={areaId} onChange={setAreaId} disabled={!isSuperAdmin} />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="responsableId">Responsable del procedimiento</FieldLabel>
+                <UserCombobox value={responsableId} onChange={setResponsableId} />
+              </Field>
+            </div>
 
-            {/* Fila 4: Responsable con UserCombobox */}
             <Field>
-              <FieldLabel htmlFor="responsable">Responsable del Proceso (Opcional)</FieldLabel>
-              <UserCombobox value={responsableId} onChange={setResponsableId} disabled={isCreating || isUploadingMedia} />
-            </Field>
-
-            {/* Fila 5: Objetivo */}
-            <Field>
-              <FieldLabel htmlFor="objetivo">Objetivo del proceso</FieldLabel>
-              <Input
+              <FieldLabel htmlFor="objetivo">Objetivo del procedimiento</FieldLabel>
+              <Textarea
                 id="objetivo"
-                name="objetivo"
-                placeholder="Describa el objetivo principal del proceso"
+                placeholder="Describa el objetivo del procedimiento"
                 value={objetivo}
                 onChange={(e) => setObjetivo(e.target.value)}
+                className="min-h-[70px]"
               />
             </Field>
 
-            {/* Fila 6: Descripción */}
             <Field>
               <FieldLabel htmlFor="descripcion">Descripción</FieldLabel>
               <Textarea
                 id="descripcion"
-                name="descripcion"
-                placeholder="Describa el proceso, su alcance, entradas, salidas y otros detalles relevantes"
-                className="min-h-[100px]"
+                placeholder="Describa el procedimiento"
                 value={descripcion}
                 onChange={(e) => setDescripcion(e.target.value)}
+                className="min-h-[70px]"
               />
             </Field>
+
+            <div className="flex items-center space-x-2 pt-2">
+              <Checkbox
+                id="activo"
+                checked={activo}
+                onCheckedChange={(checked) => setActivo(checked as boolean)}
+              />
+              <label htmlFor="activo" className="text-sm font-medium leading-none cursor-pointer">
+                Procedimiento activo
+              </label>
+            </div>
           </FieldGroup>
         </CardContent>
       </Card>
 
-      {/* SECCIÓN 2: PASOS / ACTIVIDADES */}
+      {/* SECCIÓN 2: ACTIVIDADES / PASOS */}
       <Card>
-        <CardHeader className="pb-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">2</div>
-              <CardTitle className="text-base">Pasos / actividades del proceso</CardTitle>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleOpenAddPaso}
-              className="gap-1.5"
-            >
-              <PlusIcon className="h-4 w-4" />
-              Agregar actividad
-            </Button>
+        <CardHeader className="flex flex-row items-center justify-between pb-2">
+          <div className="flex items-center gap-2">
+            <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">2</div>
+            <CardTitle className="text-base">Actividades del procedimiento (Pasos)</CardTitle>
           </div>
+          <Button type="button" onClick={handleOpenAddPaso} size="sm" className="gap-1.5 bg-red-700 hover:bg-red-800 text-white">
+            <Plus className="h-4 w-4" />
+            Agregar actividad
+          </Button>
         </CardHeader>
-        <CardContent className="space-y-4 pt-2">
-
-          <div className="rounded-md border overflow-hidden">
+        <CardContent>
+          <div className="border rounded-lg overflow-hidden">
             <Table>
               <TableHeader>
-                <TableRow className="bg-muted/40">
-                  <TableHead className="w-20 text-center">Orden</TableHead>
+                <TableRow className="bg-muted/50">
+                  <TableHead className="w-16 text-center">Orden</TableHead>
                   <TableHead>Nombre de la actividad</TableHead>
                   <TableHead>Responsable</TableHead>
                   <TableHead>Descripción breve</TableHead>
@@ -325,65 +328,25 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
               <TableBody>
                 {pasos.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={5} className="h-24 text-center text-muted-foreground text-sm">
-                      No hay actividades añadidas. Haz clic en "Agregar actividad" para añadir pasos al proceso.
+                    <TableCell colSpan={5} className="h-20 text-center text-muted-foreground text-sm">
+                      No hay actividades añadidas. Haz clic en "Agregar actividad".
                     </TableCell>
                   </TableRow>
                 ) : (
                   pasos.map((paso, index) => {
                     const respName = getPasoResponsableName(paso)
                     return (
-                      <TableRow key={index} className="group">
-                        <TableCell className="text-center">
-                          <div className="flex items-center justify-center gap-1">
-                            <div className="flex flex-col">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                className="h-4 w-4 p-0 text-muted-foreground hover:text-foreground disabled:opacity-30"
-                                disabled={index === 0}
-                                onClick={() => movePasoUp(index)}
-                                title="Mover arriba"
-                              >
-                                <ChevronUp className="h-3 w-3" />
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                className="h-4 w-4 p-0 text-muted-foreground hover:text-foreground disabled:opacity-30"
-                                disabled={index === pasos.length - 1}
-                                onClick={() => movePasoDown(index)}
-                                title="Mover abajo"
-                              >
-                                <ChevronDown className="h-3 w-3" />
-                              </Button>
-                            </div>
-                            <span className="font-semibold text-sm w-4 text-center">{paso.orden}</span>
-                          </div>
-                        </TableCell>
+                      <TableRow key={index}>
+                        <TableCell className="text-center font-semibold text-sm">{paso.orden}</TableCell>
                         <TableCell className="font-medium text-sm">{paso.nombre}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{respName || <span className="italic">—</span>}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground max-w-[260px] truncate">{paso.descripcion || <span className="italic">—</span>}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{respName || "—"}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground max-w-[260px] truncate">{paso.descripcion || "—"}</TableCell>
                         <TableCell>
                           <div className="flex items-center justify-center gap-1">
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon-xs"
-                              className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                              onClick={() => handleOpenEditPaso(index)}
-                              title="Editar actividad"
-                            >
+                            <Button type="button" variant="ghost" size="icon-xs" onClick={() => handleOpenEditPaso(index)}>
                               <Pencil className="h-3.5 w-3.5" />
                             </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon-xs"
-                              className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                              onClick={() => handleRemovePaso(index)}
-                              title="Eliminar actividad"
-                            >
+                            <Button type="button" variant="ghost" size="icon-xs" onClick={() => handleRemovePaso(index)} className="text-destructive">
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
                           </div>
@@ -398,7 +361,7 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
         </CardContent>
       </Card>
 
-      {/* SECCIÓN 3: FORMATOS / PLANTILLAS ADJUNTAS */}
+      {/* SECCIÓN 3: FORMATOS ADJUNTOS */}
       <Card>
         <CardHeader className="pb-2">
           <div className="flex items-center gap-2">
@@ -420,7 +383,7 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
               </div>
               <div>
                 <p className="text-sm font-medium">Haz clic o arrastra formatos y plantillas adjuntas</p>
-                <p className="text-xs text-muted-foreground mt-1">Soporta PDF, Word, Excel, ZIP u otros documentos de formato</p>
+                <p className="text-xs text-muted-foreground mt-1">Soporta PDF, Word, Excel, ZIP u otros documentos</p>
               </div>
             </div>
           </div>
@@ -455,7 +418,7 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
         </CardContent>
       </Card>
 
-      {/* MODAL PARA AGREGAR / EDITAR PASO */}
+      {/* MODAL PASOS */}
       <PasoFormModal
         open={isPasoModalOpen}
         onOpenChange={setIsPasoModalOpen}
@@ -468,9 +431,9 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
         <Button type="button" variant="outline" onClick={() => navigate("/inicio/procesos")} disabled={isCreating || isUploadingMedia}>
           Cancelar
         </Button>
-        <Button type="submit" className="gap-2" disabled={isCreating || isUploadingMedia}>
+        <Button type="submit" className="gap-2 bg-red-700 hover:bg-red-800 text-white font-semibold" disabled={isCreating || isUploadingMedia}>
           {isCreating || isUploadingMedia ? <Loader2 className="h-4 w-4 animate-spin" /> : <SaveIcon className="h-4 w-4" />}
-          Guardar proceso
+          Guardar procedimiento
         </Button>
       </div>
     </form>

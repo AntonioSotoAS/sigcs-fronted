@@ -4,7 +4,11 @@ import type {
   CreateProcedimientoDto,
   UpdateProcedimientoDto,
   PasoProcedimiento,
-  CreatePasoProcedimientoDto
+  CreatePasoProcedimientoDto,
+  CreateTareaProcedimientoDto,
+  CreateCronogramaProcedimientoDto,
+  CronogramaProcedimiento,
+  TareaProcedimiento
 } from "../types";
 
 export const procedimientoApi = baseApi.injectEndpoints({
@@ -64,6 +68,22 @@ export const procedimientoApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: (_result, _error, { procedimientoId }) => [{ type: "Proceso", id: procedimientoId }],
     }),
+    addCronogramaProcedimiento: builder.mutation<CronogramaProcedimiento, { procedimientoId: number; data: CreateCronogramaProcedimientoDto }>({
+      query: ({ procedimientoId, data }) => ({
+        url: `/procedimiento/${procedimientoId}/cronogramas`,
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: [{ type: "Proceso", id: "LIST" }],
+    }),
+    addTareaProcedimiento: builder.mutation<TareaProcedimiento, { procedimientoId: number; data: CreateTareaProcedimientoDto }>({
+      query: ({ procedimientoId, data }) => ({
+        url: `/procedimiento/${procedimientoId}/tareas`,
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: [{ type: "Proceso", id: "LIST" }],
+    }),
   }),
 });
 
@@ -75,6 +95,8 @@ export const {
   useDeleteProcedimientoMutation,
   useAddPasoProcedimientoMutation,
   useRemovePasoProcedimientoMutation,
+  useAddCronogramaProcedimientoMutation,
+  useAddTareaProcedimientoMutation,
 } = procedimientoApi;
 
 // Backward compatibility exports

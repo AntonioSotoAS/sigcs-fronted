@@ -10,8 +10,35 @@ export interface PasoProcedimiento {
   descripcion?: string;
 }
 
-// Alias for backward compatibility
 export type PasoProceso = PasoProcedimiento;
+
+export interface TareaProcedimiento {
+  id: number;
+  nombre: string;
+  descripcion?: string;
+  fechaInicio?: string;
+  fechaLimite?: string;
+  estado?: string;
+  responsableId?: number;
+  responsable?: Usuario;
+  pathEvidencias?: string[];
+  fechaCompletado?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type TareaProceso = TareaProcedimiento;
+
+export interface CronogramaProcedimiento {
+  id?: number;
+  titulo: string;
+  descripcion?: string;
+  tareas?: TareaProcedimiento[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type CronogramaProceso = CronogramaProcedimiento;
 
 export interface Procedimiento {
   id: number;
@@ -26,12 +53,13 @@ export interface Procedimiento {
   area?: Area;
   responsable?: Usuario;
   pasos?: PasoProcedimiento[];
+  tareas?: TareaProcedimiento[];
+  cronogramas?: CronogramaProcedimiento[];
   activo: boolean;
   createdAt?: string;
   updatedAt?: string;
 }
 
-// Alias for backward compatibility
 export type Proceso = Procedimiento;
 
 export interface CreatePasoProcedimientoDto {
@@ -41,8 +69,23 @@ export interface CreatePasoProcedimientoDto {
   descripcion?: string;
 }
 
+export interface CreateTareaProcedimientoDto {
+  nombre: string;
+  descripcion?: string;
+  fechaInicio?: string;
+  fechaLimite?: string;
+  estado?: string;
+  responsableId?: number;
+}
+
+export interface CreateCronogramaProcedimientoDto {
+  titulo: string;
+  descripcion?: string;
+  tareas?: CreateTareaProcedimientoDto[];
+}
+
 export interface CreateProcedimientoDto {
-  codigo: string;
+  codigo?: string;
   nombre: string;
   version?: string;
   esPrincipal?: boolean;
@@ -54,6 +97,8 @@ export interface CreateProcedimientoDto {
   responsableId?: number;
   activo?: boolean;
   pasos?: CreatePasoProcedimientoDto[];
+  tareas?: CreateTareaProcedimientoDto[];
+  cronogramas?: CreateCronogramaProcedimientoDto[];
 }
 
 export type CreateProcesoDto = CreateProcedimientoDto;
@@ -71,6 +116,8 @@ export interface UpdateProcedimientoDto {
   responsableId?: number;
   activo?: boolean;
   pasos?: CreatePasoProcedimientoDto[];
+  tareas?: CreateTareaProcedimientoDto[];
+  cronogramas?: CreateCronogramaProcedimientoDto[];
 }
 
 export type UpdateProcesoDto = UpdateProcedimientoDto;

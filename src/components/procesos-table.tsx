@@ -1,36 +1,48 @@
 import { useState } from "react"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { MoreHorizontalIcon, PencilIcon, Trash2Icon, Loader2, EyeIcon, Star, DownloadIcon, Paperclip } from "lucide-react"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useNavigate } from "react-router-dom"
-import { ConfirmDialog } from "@/components/ui/confirm-dialog"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { ConfirmDialog } from "@/components/confirm-dialog"
+import {
+  MoreHorizontalIcon,
+  PencilIcon,
+  Trash2Icon,
+  EyeIcon,
+  Loader2,
+  Paperclip,
+  Star,
+  DownloadIcon,
+  ExternalLink
+} from "lucide-react"
 import { useGetProcesosQuery, useDeleteProcesoMutation } from "@/modules/proceso/api/procesoApi"
-import { ProcesoDetalleModal } from "@/components/proceso-detalle-modal"
-import type { Proceso } from "@/modules/proceso/types"
 import toast from "react-hot-toast"
 
 export function ProcesosTable() {
   const navigate = useNavigate()
   const { data: procesos = [], isLoading, isError } = useGetProcesosQuery()
   const [deleteProceso, { isLoading: isDeleting }] = useDeleteProcesoMutation()
+
   const [procesoToDelete, setProcesoToDelete] = useState<number | null>(null)
 
-  // Estado para el modal de detalle
-  const [selectedProceso, setSelectedProceso] = useState<Proceso | null>(null)
-  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false)
-
-  const handleOpenDetail = (proceso: Proceso) => {
-    setSelectedProceso(proceso)
-    setIsDetailModalOpen(true)
-  }
-
-  const getFullFileUrl = (rawUrl: string) => {
-    if (!rawUrl) return ""
-    if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) return rawUrl
-    const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:3007/api').replace(/\/+$/, '')
-    const cleanPath = rawUrl.startsWith("/") ? rawUrl : `/${rawUrl}`
+  const getFullFileUrl = (path: string) => {
+    if (!path) return ""
+    if (path.startsWith("http://") || path.startsWith("https://")) return path
+    const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:3000"
+    const cleanPath = path.startsWith("/") ? path : `/${path}`
     return `${baseUrl}${cleanPath}`
   }
 
@@ -123,8 +135,24 @@ export function ProcesosTable() {
           ) : (
             procesos.map((proceso) => (
               <TableRow key={proceso.id} className="group">
-                <TableCell className="font-mono text-sm font-medium">{proceso.codigo}</TableCell>
-                <TableCell className="font-medium">{proceso.nombre}</TableCell>
+                <TableCell className="font-mono text-sm font-bold text-red-700">
+                  <span
+                    onClick={() => navigate(`/inicio/procesos/detalle/${proceso.id}`)}
+                    className="cursor-pointer hover:underline flex items-center gap-1"
+                    title="Ver página de detalle"
+                  >
+                    {proceso.codigo}
+                    <ExternalLink className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </span>
+                </TableCell>
+
+                <TableCell
+                  className="font-medium cursor-pointer hover:text-red-700 transition-colors"
+                  onClick={() => navigate(`/inicio/procesos/detalle/${proceso.id}`)}
+                >
+                  {proceso.nombre}
+                </TableCell>
+
                 <TableCell>
                   <div className="flex items-center gap-1.5">
                     <span className="font-mono text-xs px-2 py-0.5 rounded bg-muted font-semibold">
@@ -138,6 +166,7 @@ export function ProcesosTable() {
                     )}
                   </div>
                 </TableCell>
+
                 <TableCell>
                   {proceso.pathFormatos && proceso.pathFormatos.length > 0 ? (
                     <Badge variant="secondary" className="gap-1 font-mono text-xs font-normal">
@@ -148,57 +177,74 @@ export function ProcesosTable() {
                     <span className="text-xs text-muted-foreground">—</span>
                   )}
                 </TableCell>
+
                 <TableCell className="text-sm text-muted-foreground">
                   {proceso.area?.nombre ?? "—"}
                 </TableCell>
+
                 <TableCell className="text-sm">
                   {proceso.responsable?.nombres
                     ? `${proceso.responsable.nombres} ${proceso.responsable.apellidoPaterno || ''}`
                     : (proceso.responsable as any) ?? "—"}
                 </TableCell>
+
                 <TableCell>
                   <Badge variant={proceso.activo ? "default" : "secondary"}>
                     {proceso.activo ? "Activo" : "Inactivo"}
                   </Badge>
                 </TableCell>
+
                 <TableCell className="text-right">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger>
-                      <Button variant="ghost" className="h-8 w-8 p-0" disabled={isDeleting}>
+                  <div className="flex items-center justify-end gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      onClick={() => navigate(`/inicio/procesos/detalle/${proceso.id}`)}
+                      title="Ver Detalle Completo"
+                      className="h-8 w-8 text-slate-700 hover:text-red-700 hover:bg-red-50"
+                    >
+                      <EyeIcon className="h-4 w-4" />
+                    </Button>
+
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        className="h-8 w-8 p-0 border rounded-md flex items-center justify-center hover:bg-muted"
+                        disabled={isDeleting}
+                      >
                         <span className="sr-only">Abrir menú</span>
                         <MoreHorizontalIcon className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => handleOpenDetail(proceso)}>
-                        <EyeIcon className="mr-2 h-4 w-4" />
-                        Ver Detalle
-                      </DropdownMenuItem>
-                      {proceso.pathFormatos && proceso.pathFormatos.length > 0 && (
-                        <>
-                          <DropdownMenuItem onClick={() => handleViewFileUrl(proceso.pathFormatos![0])}>
-                            <EyeIcon className="mr-2 h-4 w-4 text-primary" />
-                            Ver formato
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleDownloadFileUrl(proceso.pathFormatos![0])}>
-                            <DownloadIcon className="mr-2 h-4 w-4 text-primary" />
-                            Descargar formato
-                          </DropdownMenuItem>
-                        </>
-                      )}
-                      <DropdownMenuItem onClick={() => navigate(`/inicio/procesos/editar/${proceso.id}`)}>
-                        <PencilIcon className="mr-2 h-4 w-4" />
-                        Editar
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-                        onClick={() => setProcesoToDelete(proceso.id)}
-                      >
-                        <Trash2Icon className="mr-2 h-4 w-4" />
-                        Eliminar
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => navigate(`/inicio/procesos/detalle/${proceso.id}`)}>
+                          <EyeIcon className="mr-2 h-4 w-4 text-red-700" />
+                          Ver Detalle Completo
+                        </DropdownMenuItem>
+                        {proceso.pathFormatos && proceso.pathFormatos.length > 0 && (
+                          <>
+                            <DropdownMenuItem onClick={() => handleViewFileUrl(proceso.pathFormatos![0])}>
+                              <Paperclip className="mr-2 h-4 w-4 text-primary" />
+                              Ver primer formato
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleDownloadFileUrl(proceso.pathFormatos![0])}>
+                              <DownloadIcon className="mr-2 h-4 w-4 text-primary" />
+                              Descargar primer formato
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                        <DropdownMenuItem onClick={() => navigate(`/inicio/procesos/editar/${proceso.id}`)}>
+                          <PencilIcon className="mr-2 h-4 w-4" />
+                          Editar
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                          onClick={() => setProcesoToDelete(proceso.id)}
+                        >
+                          <Trash2Icon className="mr-2 h-4 w-4" />
+                          Eliminar
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
                 </TableCell>
               </TableRow>
             ))
@@ -206,17 +252,10 @@ export function ProcesosTable() {
         </TableBody>
       </Table>
 
-      {/* MODAL DE DETALLE DEL PROCESO */}
-      <ProcesoDetalleModal
-        proceso={selectedProceso}
-        open={isDetailModalOpen}
-        onOpenChange={setIsDetailModalOpen}
-      />
-
       {/* DIÁLOGO DE CONFIRMACIÓN DE ELIMINACIÓN */}
       <ConfirmDialog
         open={procesoToDelete !== null}
-        onOpenChange={(open) => !open && setProcesoToDelete(null)}
+        onOpenChange={(open: boolean) => !open && setProcesoToDelete(null)}
         title="¿Estás seguro?"
         description="Esta acción no se puede deshacer. ¿Deseas eliminar este proceso?"
         onConfirm={confirmDelete}
