@@ -31,7 +31,7 @@ export function ProcesosPage() {
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>Procesos</BreadcrumbPage>
+                  <BreadcrumbPage>Procedimientos</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
@@ -40,12 +40,12 @@ export function ProcesosPage() {
         <div className="flex flex-1 flex-col gap-4 p-4 pt-8">
           <div className="flex justify-between items-center mb-4">
             <div>
-              <h2 className="text-2xl font-bold tracking-tight">Listado de Procesos</h2>
-              <p className="text-sm text-muted-foreground mt-1">Gestiona los procesos del sistema de gestión de calidad.</p>
+              <h2 className="text-2xl font-bold tracking-tight">Listado de Procedimientos</h2>
+              <p className="text-sm text-muted-foreground mt-1">Gestiona los procedimientos del sistema de gestión de calidad.</p>
             </div>
             <Button onClick={() => navigate("/inicio/procesos/nuevo")} className="gap-2 bg-red-700 hover:bg-red-800 text-white">
               <PlusIcon className="h-4 w-4" />
-              Crear Proceso
+              Crear Procedimiento
             </Button>
           </div>
           <ProcesosTable />

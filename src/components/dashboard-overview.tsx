@@ -54,12 +54,12 @@ export function DashboardOverview() {
     isSuperAdmin ? "all" : (userAreaId ?? "all")
   )
 
-  // Estado para controlar qué acordeones de procesos están desplegados
+  // Estado para controlar qué acordeones de procedimientos están desplegados
   const [expandedProcesses, setExpandedProcesses] = useState<Record<number, boolean>>({})
 
-  // Buscador por proceso en la tarjeta de Formatos de Procesos
+  // Buscador por procedimiento en la tarjeta de Formatos de Procedimientos
   const [processSearchTerm, setProcessSearchTerm] = useState("")
-  // Límite de procesos visibles (por defecto 3)
+  // Límite de procedimientos visibles (por defecto 3)
   const [showAllProcesses, setShowAllProcesses] = useState(false)
 
   const { data: documentos = [], isLoading: isLoadingDocs } = useGetDocumentosQuery()
@@ -75,13 +75,13 @@ export function DashboardOverview() {
     return documentos.filter((doc) => doc.area?.id === Number(selectedAreaId))
   }, [documentos, selectedAreaId])
 
-  // Filtrar Procesos según el Área activa
+  // Filtrar Procedimientos según el Área activa
   const filteredProcesos = useMemo(() => {
     if (selectedAreaId === "all") return procesos
     return procesos.filter((proc) => proc.area?.id === Number(selectedAreaId))
   }, [procesos, selectedAreaId])
 
-  // Procesos que tienen formatos adjuntos y cumplen con el término de búsqueda
+  // Procedimientos que tienen formatos adjuntos y cumplen con el término de búsqueda
   const procesosConFormatosFiltrados = useMemo(() => {
     return filteredProcesos.filter((proc) => {
       const hasFormats = proc.pathFormatos && proc.pathFormatos.length > 0
@@ -97,7 +97,7 @@ export function DashboardOverview() {
     })
   }, [filteredProcesos, processSearchTerm])
 
-  // Procesos a mostrar (3 por defecto, o todos si activa Ver Más o si busca)
+  // Procedimientos a mostrar (3 por defecto, o todos si activa Ver Más o si busca)
   const procesosVisibles = useMemo(() => {
     if (showAllProcesses || processSearchTerm.trim() !== "" || procesosConFormatosFiltrados.length <= 3) {
       return procesosConFormatosFiltrados
@@ -312,7 +312,7 @@ export function DashboardOverview() {
         <Card className="hover:border-primary/50 transition-all duration-200 shadow-xs hover:shadow-md">
           <CardContent className="p-5 flex items-center justify-between">
             <div className="space-y-1">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Procesos de Gestión</p>
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Procedimientos de Gestión</p>
               <p className="text-3xl font-extrabold text-foreground">{isLoadingProcesos ? "..." : filteredProcesos.length}</p>
               <div className="flex items-center gap-1.5 pt-0.5">
                 <Badge variant="secondary" className="text-[10px] bg-blue-500/10 text-blue-600 border-blue-500/20 font-medium">
@@ -330,7 +330,7 @@ export function DashboardOverview() {
         <Card className="hover:border-primary/50 transition-all duration-200 shadow-xs hover:shadow-md">
           <CardContent className="p-5 flex items-center justify-between">
             <div className="space-y-1">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Unidades de Gestión</p>
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Unidades de Gestión de Calidad</p>
               <p className="text-3xl font-extrabold text-foreground">{unidades.length}</p>
               <div className="flex items-center gap-1.5 pt-0.5">
                 <Badge variant="secondary" className="text-[10px] bg-purple-500/10 text-purple-600 border-purple-500/20 font-medium">
@@ -401,10 +401,10 @@ export function DashboardOverview() {
             </div>
             <div>
               <h3 className="font-bold text-foreground text-base group-hover:text-blue-600 transition-colors">
-                Gestión de Procesos
+                Gestión de Procedimientos
               </h3>
               <p className="text-xs text-muted-foreground mt-1 leading-relaxed line-clamp-2">
-                Revisa los mapas de procesos, secuencias de actividades y formatos de trabajo.
+                Revisa los procedimientos, secuencia de actividades y formatos de trabajo.
               </p>
             </div>
           </CardContent>
@@ -423,7 +423,7 @@ export function DashboardOverview() {
             </div>
             <div>
               <h3 className="font-bold text-foreground text-base group-hover:text-purple-600 transition-colors">
-                Unidades de Gestión
+                Unidades de Gestión de Calidad
               </h3>
               <p className="text-xs text-muted-foreground mt-1 leading-relaxed line-clamp-2">
                 Conoce las unidades organizacionales, salas judiciales y despachos asociados.
@@ -455,7 +455,7 @@ export function DashboardOverview() {
         </Card>
       </div>
 
-      {/* SECCIÓN PRINCIPAL: ÚLTIMOS DOCUMENTOS + FORMATOS DE PROCESOS DESPLEGABLES */}
+      {/* SECCIÓN PRINCIPAL: ÚLTIMOS DOCUMENTOS + FORMATOS DE PROCEDIMIENTOS DESPLEGABLES */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* COLUMNA IZQUIERDA: ÚLTIMOS DOCUMENTOS */}
         <div className="lg:col-span-2 space-y-4">
@@ -571,26 +571,26 @@ export function DashboardOverview() {
           </Card>
         </div>
 
-        {/* COLUMNA DERECHA: FORMATOS DE PROCESOS DESPLEGABLES POR PROCESO */}
+        {/* COLUMNA DERECHA: FORMATOS DE PROCEDIMIENTOS DESPLEGABLES POR PROCEDIMIENTO */}
         <div className="space-y-4">
           <Card className="border shadow-xs">
             <CardHeader className="p-5 pb-3 space-y-3 border-b">
               <div>
                 <CardTitle className="text-base font-bold flex items-center gap-2">
                   <FolderDown className="h-4 w-4 text-amber-600" />
-                  Formatos de Procesos ({activeAreaLabel})
+                  Formatos de Procedimientos ({activeAreaLabel})
                 </CardTitle>
                 <CardDescription className="text-xs mt-0.5">
-                  Haz clic en un proceso para desplegar y descargar sus formatos
+                  Haz clic en un procedimiento para desplegar y descargar sus formatos
                 </CardDescription>
               </div>
 
-              {/* Buscador por Proceso */}
+              {/* Buscador por Procedimiento */}
               <div className="p-2 bg-muted/20 border rounded-lg flex items-center gap-2">
                 <Search className="h-3.5 w-3.5 text-muted-foreground ml-1 shrink-0" />
                 <input
                   type="text"
-                  placeholder="Buscar proceso o código..."
+                  placeholder="Buscar procedimiento o código..."
                   value={processSearchTerm}
                   onChange={(e) => setProcessSearchTerm(e.target.value)}
                   className="w-full bg-transparent text-xs text-foreground placeholder:text-muted-foreground focus:outline-hidden"
@@ -603,8 +603,8 @@ export function DashboardOverview() {
                 <div className="text-center py-8 text-muted-foreground text-xs border rounded-lg border-dashed bg-muted/10">
                   <Paperclip className="h-8 w-8 mx-auto mb-2 text-muted-foreground/50" />
                   {processSearchTerm.trim()
-                    ? `No se encontraron procesos que coincidan con "${processSearchTerm}".`
-                    : `No hay procesos con formatos adjuntos en ${activeAreaLabel}.`}
+                    ? `No se encontraron procedimientos que coincidan con "${processSearchTerm}".`
+                    : `No hay procedimientos con formatos adjuntos en ${activeAreaLabel}.`}
                 </div>
               ) : (
                 procesosVisibles.map((proc) => {
@@ -613,7 +613,7 @@ export function DashboardOverview() {
 
                   return (
                     <div key={proc.id} className="border rounded-lg bg-card overflow-hidden transition-all shadow-2xs">
-                      {/* Cabecera del Proceso desplegable */}
+                      {/* Cabecera del Procedimiento desplegable */}
                       <button
                         type="button"
                         onClick={() => toggleProcessAccordion(proc.id)}
@@ -638,7 +638,7 @@ export function DashboardOverview() {
                         </div>
                       </button>
 
-                      {/* Formatos desplegados dentro del proceso */}
+                      {/* Formatos desplegados dentro del procedimiento */}
                       {isOpen && (
                         <div className="p-2 space-y-1.5 bg-background">
                           {proc.pathFormatos?.map((url, idx) => {
@@ -685,7 +685,7 @@ export function DashboardOverview() {
                 })
               )}
 
-              {/* Botón Ver Más / Ver Menos si hay más de 3 procesos */}
+              {/* Botón Ver Más / Ver Menos si hay más de 3 procedimientos */}
               {procesosConFormatosFiltrados.length > 3 && (
                 <div className="pt-2 text-center">
                   <Button
@@ -697,12 +697,12 @@ export function DashboardOverview() {
                     {showAllProcesses ? (
                       <>
                         <ChevronUp className="h-3.5 w-3.5" />
-                        Ver menos procesos
+                        Ver menos procedimientos
                       </>
                     ) : (
                       <>
                         <ChevronDown className="h-3.5 w-3.5" />
-                        Ver más procesos (+{procesosConFormatosFiltrados.length - 3} adicionales)
+                        Ver más procedimientos (+{procesosConFormatosFiltrados.length - 3} adicionales)
                       </>
                     )}
                   </Button>

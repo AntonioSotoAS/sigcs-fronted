@@ -44,7 +44,7 @@ const data = {
       icon: (<ListIcon />),
     },
     {
-      title: "Procesos",
+      title: "Procedimientos",
       url: "/inicio/procesos",
       icon: (<GitBranchIcon />),
     },

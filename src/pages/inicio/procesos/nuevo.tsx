@@ -27,7 +27,7 @@ export function ProcesosNuevoPage() {
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
                 <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink href="/inicio/procesos">Procesos</BreadcrumbLink>
+                  <BreadcrumbLink href="/inicio/procesos">Procedimientos</BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
                 <BreadcrumbItem>
@@ -39,8 +39,8 @@ export function ProcesosNuevoPage() {
         </header>
         <div className="flex flex-1 flex-col gap-4 p-6 pt-8">
           <div className="mb-2">
-            <h2 className="text-2xl font-bold tracking-tight">Crear Nuevo Proceso</h2>
-            <p className="text-sm text-muted-foreground mt-1">Complete la información del proceso y defina sus actividades principales.</p>
+            <h2 className="text-2xl font-bold tracking-tight">Crear Nuevo Procedimiento</h2>
+            <p className="text-sm text-muted-foreground mt-1">Complete la información del procedimiento y defina sus actividades principales.</p>
           </div>
           <CreateProcesoForm />
         </div>

@@ -72,10 +72,10 @@ export function ProcesosTable() {
     if (procesoToDelete === null) return
     try {
       await deleteProceso(procesoToDelete).unwrap()
-      toast.success("Proceso eliminado exitosamente")
+      toast.success("Procedimiento eliminado exitosamente")
     } catch (error: any) {
-      console.error("Error al eliminar proceso:", error)
-      const errorMessage = error?.data?.message || "Hubo un error al eliminar el proceso"
+      console.error("Error al eliminar procedimiento:", error)
+      const errorMessage = error?.data?.message || "Hubo un error al eliminar el procedimiento"
       toast.error(errorMessage)
     } finally {
       setProcesoToDelete(null)
@@ -93,7 +93,7 @@ export function ProcesosTable() {
   if (isError) {
     return (
       <div className="flex justify-center items-center h-64 border rounded-md bg-card">
-        <p className="text-destructive">Error al cargar los procesos. Intenta nuevamente.</p>
+        <p className="text-destructive">Error al cargar los procedimientos. Intenta nuevamente.</p>
       </div>
     )
   }
@@ -104,7 +104,7 @@ export function ProcesosTable() {
         <TableHeader>
           <TableRow>
             <TableHead>Código</TableHead>
-            <TableHead>Nombre del Proceso</TableHead>
+            <TableHead>Nombre del Procedimiento</TableHead>
             <TableHead>Versión</TableHead>
             <TableHead>Formatos</TableHead>
             <TableHead>Área</TableHead>
@@ -117,7 +117,7 @@ export function ProcesosTable() {
           {procesos.length === 0 ? (
             <TableRow>
               <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
-                No hay procesos registrados.
+                No hay procedimientos registrados.
               </TableCell>
             </TableRow>
           ) : (

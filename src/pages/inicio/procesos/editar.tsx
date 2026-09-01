@@ -31,7 +31,7 @@ export function ProcesosEditarPage() {
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
                 <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink href="/inicio/procesos">Procesos</BreadcrumbLink>
+                  <BreadcrumbLink href="/inicio/procesos">Procedimientos</BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
                 <BreadcrumbItem>
@@ -43,8 +43,8 @@ export function ProcesosEditarPage() {
         </header>
         <div className="flex flex-1 flex-col gap-4 p-6 pt-8">
           <div className="mb-2">
-            <h2 className="text-2xl font-bold tracking-tight">Editar Proceso</h2>
-            <p className="text-sm text-muted-foreground mt-1">Actualice la información y las actividades del proceso.</p>
+            <h2 className="text-2xl font-bold tracking-tight">Editar Procedimiento</h2>
+            <p className="text-sm text-muted-foreground mt-1">Actualice la información y las actividades del procedimiento.</p>
           </div>
           <EditProcesoForm procesoId={procesoId} />
         </div>

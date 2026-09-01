@@ -252,18 +252,18 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
             {/* Fila 1: Nombre + Código */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field>
-                <FieldLabel htmlFor="nombre">Nombre del proceso <span className="text-destructive">*</span></FieldLabel>
+                <FieldLabel htmlFor="nombre">Nombre del procedimiento <span className="text-destructive">*</span></FieldLabel>
                 <Input
                   id="nombre"
                   name="nombre"
-                  placeholder="Ingrese el nombre del proceso"
+                  placeholder="Ingrese el nombre del procedimiento"
                   value={nombre}
                   onChange={(e) => setNombre(e.target.value)}
                   required
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="codigo">Código del proceso <span className="text-destructive">*</span></FieldLabel>
+                <FieldLabel htmlFor="codigo">Código del procedimiento <span className="text-destructive">*</span></FieldLabel>
                 <Input
                   id="codigo"
                   name="codigo"
@@ -278,7 +278,7 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
             {/* Fila 2: Versión + Versión Principal */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field>
-                <FieldLabel htmlFor="version">Versión del proceso</FieldLabel>
+                <FieldLabel htmlFor="version">Versión del procedimiento</FieldLabel>
                 <Input
                   id="version"
                   name="version"
@@ -310,17 +310,17 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
 
             {/* Fila 4: Responsable con UserCombobox */}
             <Field>
-              <FieldLabel htmlFor="responsable">Responsable del Proceso (Opcional)</FieldLabel>
+              <FieldLabel htmlFor="responsable">Responsable del Procedimiento (Opcional)</FieldLabel>
               <UserCombobox value={responsableId} onChange={setResponsableId} disabled={isUpdating || isUploadingMedia} />
             </Field>
 
             {/* Fila 5: Objetivo */}
             <Field>
-              <FieldLabel htmlFor="objetivo">Objetivo del proceso</FieldLabel>
+              <FieldLabel htmlFor="objetivo">Objetivo del procedimiento</FieldLabel>
               <Input
                 id="objetivo"
                 name="objetivo"
-                placeholder="Describa el objetivo principal del proceso"
+                placeholder="Describa el objetivo principal del procedimiento"
                 value={objetivo}
                 onChange={(e) => setObjetivo(e.target.value)}
               />
@@ -332,7 +332,7 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
               <Textarea
                 id="descripcion"
                 name="descripcion"
-                placeholder="Describa el proceso, su alcance, entradas, salidas y otros detalles relevantes"
+                placeholder="Describa el procedimiento, su alcance, entradas, salidas y otros detalles relevantes"
                 className="min-h-[100px]"
                 value={descripcion}
                 onChange={(e) => setDescripcion(e.target.value)}
@@ -348,7 +348,7 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">2</div>
-              <CardTitle className="text-base">Pasos / actividades del proceso</CardTitle>
+              <CardTitle className="text-base">Pasos / actividades del procedimiento</CardTitle>
             </div>
             <Button
               type="button"

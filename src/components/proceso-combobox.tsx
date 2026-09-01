@@ -70,16 +70,16 @@ export function ProcesoCombobox({
             {isLoading ? (
               <span className="flex items-center gap-2">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Cargando procesos...
+                Cargando procedimientos...
               </span>
             ) : options.length === 0 ? (
               areaId
-                ? "No hay procesos principales en esta área"
+                ? "No hay procedimientos principales en esta área"
                 : "Selecciona un área primero"
             ) : selectedOption ? (
               selectedOption.label
             ) : (
-              "Selecciona un proceso..."
+              "Selecciona un procedimiento..."
             )}
             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
@@ -87,9 +87,9 @@ export function ProcesoCombobox({
       />
       <PopoverContent className="w-full p-0" align="start">
         <Command>
-          <CommandInput placeholder="Buscar proceso..." />
+          <CommandInput placeholder="Buscar procedimiento..." />
           <CommandList>
-            <CommandEmpty>No se encontró ningún proceso.</CommandEmpty>
+            <CommandEmpty>No se encontró ningún procedimiento.</CommandEmpty>
             <CommandGroup>
               {options.map((option) => (
                 <CommandItem

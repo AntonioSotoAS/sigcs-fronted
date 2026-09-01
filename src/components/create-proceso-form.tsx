@@ -199,11 +199,11 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
             {/* Fila 1: Nombre + Código */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field>
-                <FieldLabel htmlFor="nombre">Nombre del proceso <span className="text-destructive">*</span></FieldLabel>
+                <FieldLabel htmlFor="nombre">Nombre del procedimiento <span className="text-destructive">*</span></FieldLabel>
                 <Input
                   id="nombre"
                   name="nombre"
-                  placeholder="Ingrese el nombre del proceso"
+                  placeholder="Ingrese el nombre del procedimiento"
                   value={nombre}
                   onChange={(e) => setNombre(e.target.value)}
                   required
