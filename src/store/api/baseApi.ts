@@ -5,10 +5,23 @@ import { logout } from '../../modules/auth/store/authSlice';
 const baseQuery = fetchBaseQuery({
   baseUrl: import.meta.env.VITE_API_URL || 'http://localhost:3000/api',
   prepareHeaders: (headers, { getState }) => {
-    const token = (getState() as RootState).auth.token;
+    const token = (getState() as RootState).auth?.token || localStorage.getItem('token');
     if (token) {
       headers.set('authorization', `Bearer ${token}`);
     }
+
+    const activeUnidadRaw = localStorage.getItem('active_unidad_gestion');
+    if (activeUnidadRaw) {
+      try {
+        const activeUnidad = JSON.parse(activeUnidadRaw);
+        if (activeUnidad && activeUnidad.id) {
+          headers.set('x-unidad-gestion-id', String(activeUnidad.id));
+        }
+      } catch (e) {
+        console.error('Error parsing active_unidad_gestion', e);
+      }
+    }
+
     return headers;
   },
 });
@@ -17,7 +30,6 @@ const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQue
   let result = await baseQuery(args, api, extraOptions);
 
   if (result.error && result.error.status === 401) {
-    // Dispatch logout action to clear token and trigger redirect
     api.dispatch(logout());
   }
 
@@ -30,4 +42,3 @@ export const baseApi = createApi({
   tagTypes: ['Rol', 'Usuario', 'Area', 'UnidadGestion', 'UnidadGestionArea', 'Proceso', 'TipoDocumento', 'Documento'],
   endpoints: () => ({}),
 });
-

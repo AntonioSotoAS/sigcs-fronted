@@ -10,7 +10,8 @@ export interface Documento {
   unidadGestion?: string
   tipoDocumento?: TipoDocumento
   area: Area
-  proceso: Proceso
+  proceso?: Proceso
+  procedimiento?: Proceso
   responsable?: Usuario
   descripcion?: string
   fechaDocumento?: string
@@ -29,7 +30,8 @@ export interface CreateDocumentoDto {
   unidadGestion?: string
   tipoDocumentoId?: number
   areaId: number
-  procesoId: number
+  procesoId?: number
+  procedimientoId?: number
   responsableId?: number
   descripcion?: string
   fechaDocumento?: string

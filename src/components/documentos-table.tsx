@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
 import {
   MoreHorizontalIcon,
   PencilIcon,
@@ -24,7 +25,7 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useNavigate } from "react-router-dom"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
-import { ConfirmDialog } from "@/components/ui/confirm-dialog"
+import { ConfirmDialog } from "@/components/confirm-dialog"
 import { useGetDocumentosQuery, useDeleteDocumentoMutation } from "@/modules/documento/api/documentoApi"
 import type { Documento } from "@/modules/documento/types"
 import toast from "react-hot-toast"
@@ -36,6 +37,15 @@ export function DocumentosTable() {
 
   const [selectedDoc, setSelectedDoc] = useState<Documento | null>(null)
   const [docToDelete, setDocToDelete] = useState<number | null>(null)
+
+  const activeUnidad = (() => {
+    try {
+      const raw = localStorage.getItem("active_unidad_gestion")
+      return raw ? JSON.parse(raw) : null
+    } catch {
+      return null
+    }
+  })()
 
   const confirmDelete = async () => {
     if (docToDelete === null) return
@@ -87,12 +97,9 @@ export function DocumentosTable() {
     }
   }
 
-  // Helper para obtener icono, extensión y nombre visual limpio
   const getFileConfig = (url: string, defaultName?: string) => {
     const rawFileName = url.split("/").pop() || defaultName || "archivo"
     const ext = rawFileName.includes(".") ? rawFileName.split(".").pop()?.toLowerCase() || "" : ""
-
-    // Determinar nombre legible si viene nombre asignado en doc
     const displayName = defaultName && defaultName.trim() !== "" ? defaultName : rawFileName
 
     if (ext === "pdf") {
@@ -173,6 +180,7 @@ export function DocumentosTable() {
             <TableRow>
               <TableHead>Código</TableHead>
               <TableHead>Nombre del Documento</TableHead>
+              <TableHead>Unidad de Gestión</TableHead>
               <TableHead>Tipo</TableHead>
               <TableHead>Área</TableHead>
               <TableHead>Proceso</TableHead>
@@ -183,8 +191,8 @@ export function DocumentosTable() {
           <TableBody>
             {documentos.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
-                  No hay documentos registrados.
+                <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
+                  No hay documentos registrados para esta unidad de gestión.
                 </TableCell>
               </TableRow>
             ) : (
@@ -211,6 +219,12 @@ export function DocumentosTable() {
                         </div>
                       </div>
                     </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="font-mono text-xs bg-red-50 text-red-700 border-red-200">
+                        <Building2 className="h-3 w-3 mr-1 shrink-0" />
+                        {doc.unidadGestion || activeUnidad?.nombre || "Gestión de Calidad"}
+                      </Badge>
+                    </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
                       {doc.tipoDocumento?.nombre ?? "—"}
                     </TableCell>
@@ -218,34 +232,25 @@ export function DocumentosTable() {
                       {doc.area?.nombre ?? "—"}
                     </TableCell>
                     <TableCell className="text-sm font-medium text-primary">
-                      {doc.proceso?.nombre ?? "—"}
+                      {doc.procedimiento?.nombre || doc.proceso?.nombre || "—"}
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{respName}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {respName}
+                    </TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
-                        <DropdownMenuTrigger>
-                          <Button variant="ghost" className="h-8 w-8 p-0" disabled={isDeleting}>
-                            <span className="sr-only">Abrir menú</span>
-                            <MoreHorizontalIcon className="h-4 w-4" />
-                          </Button>
+                        <DropdownMenuTrigger
+                          className="h-8 w-8 p-0 border rounded-md flex items-center justify-center hover:bg-muted"
+                          disabled={isDeleting}
+                        >
+                          <span className="sr-only">Abrir menú</span>
+                          <MoreHorizontalIcon className="h-4 w-4" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => setSelectedDoc(doc)}>
-                            <EyeIcon className="mr-2 h-4 w-4" />
+                            <EyeIcon className="mr-2 h-4 w-4 text-primary" />
                             Ver Detalle
                           </DropdownMenuItem>
-                          {doc.archivoUrl && (
-                            <>
-                              <DropdownMenuItem onClick={() => handleViewFileUrl(doc.archivoUrl!)}>
-                                <EyeIcon className="mr-2 h-4 w-4 text-primary" />
-                                Ver archivo
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => handleDownloadFileUrl(doc.archivoUrl!, doc.archivoNombre)}>
-                                <DownloadIcon className="mr-2 h-4 w-4 text-primary" />
-                                Descargar archivo
-                              </DropdownMenuItem>
-                            </>
-                          )}
                           <DropdownMenuItem onClick={() => navigate(`/inicio/documentos/editar/${doc.id}`)}>
                             <PencilIcon className="mr-2 h-4 w-4" />
                             Editar
@@ -268,10 +273,10 @@ export function DocumentosTable() {
         </Table>
       </div>
 
-      {/* MODAL DETALLE DOCUMENTO */}
-      <Dialog open={!!selectedDoc} onOpenChange={(open) => !open && setSelectedDoc(null)}>
-        <DialogContent className="sm:max-w-2xl p-6 gap-0 overflow-hidden">
-          <DialogHeader className="space-y-1.5 pb-4">
+      {/* MODAL DE DETALLE COMPLETO DEL DOCUMENTO */}
+      <Dialog open={selectedDoc !== null} onOpenChange={(open) => !open && setSelectedDoc(null)}>
+        <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader className="space-y-2">
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center font-mono text-xs px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-bold">
                 {selectedDoc?.codigo}
@@ -294,7 +299,6 @@ export function DocumentosTable() {
           </DialogHeader>
 
           <div className="space-y-4 py-1">
-            {/* DESCRIPCIÓN SI EXISTE */}
             {selectedDoc?.descripcion && (
               <div className="p-3.5 rounded-xl bg-muted/30 border text-xs leading-relaxed text-muted-foreground flex gap-2.5 items-start">
                 <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
@@ -305,13 +309,12 @@ export function DocumentosTable() {
               </div>
             )}
 
-            {/* GRID DE INFORMACIÓN */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 p-4 bg-muted/30 border rounded-xl text-sm">
               <div className="flex items-start gap-2.5">
                 <Building2 className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
                 <div>
                   <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Unidad de Gestión de Calidad</p>
-                  <p className="font-medium text-foreground mt-0.5 text-xs sm:text-sm">{selectedDoc?.unidadGestion || "—"}</p>
+                  <p className="font-medium text-foreground mt-0.5 text-xs sm:text-sm">{selectedDoc?.unidadGestion || activeUnidad?.nombre || "—"}</p>
                 </div>
               </div>
               <div className="flex items-start gap-2.5">
@@ -325,7 +328,7 @@ export function DocumentosTable() {
                 <GitBranch className="h-4 w-4 text-primary mt-0.5 shrink-0" />
                 <div>
                   <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Proceso Relacionado</p>
-                  <p className="font-semibold text-primary mt-0.5 text-xs sm:text-sm">{selectedDoc?.proceso?.nombre || "—"}</p>
+                  <p className="font-semibold text-primary mt-0.5 text-xs sm:text-sm">{selectedDoc?.procedimiento?.nombre || selectedDoc?.proceso?.nombre || "—"}</p>
                 </div>
               </div>
               <div className="flex items-start gap-2.5">
@@ -341,18 +344,12 @@ export function DocumentosTable() {
               </div>
             </div>
 
-            {/* LISTA DE ARCHIVOS ADJUNTOS */}
             {((selectedDoc?.pathArchivos && selectedDoc.pathArchivos.length > 0) || selectedDoc?.archivoUrl) && (
               <div className="space-y-2 pt-1">
                 <div className="flex items-center justify-between">
                   <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                     Archivos adjuntos ({(selectedDoc?.pathArchivos?.length || 1)})
                   </p>
-                  {selectedDoc?.archivoTamaño && (
-                    <span className="text-[11px] text-muted-foreground">
-                      Tamaño: {selectedDoc.archivoTamaño}
-                    </span>
-                  )}
                 </div>
                 <div className="space-y-2">
                   {(selectedDoc?.pathArchivos && selectedDoc.pathArchivos.length > 0
@@ -368,7 +365,6 @@ export function DocumentosTable() {
                         className="p-3 border rounded-xl bg-card hover:bg-accent/40 transition-colors flex items-center justify-between gap-3 shadow-2xs"
                       >
                         <div className="flex items-center gap-3 overflow-hidden min-w-0">
-                          {/* BADGE ICONO EXTENSIÓN */}
                           <div className={`p-2 rounded-lg border flex items-center justify-center shrink-0 ${fileConfig.badgeStyle}`}>
                             <IconComponent className={`h-4 w-4 ${fileConfig.iconColor}`} />
                           </div>
@@ -419,7 +415,7 @@ export function DocumentosTable() {
 
       <ConfirmDialog
         open={docToDelete !== null}
-        onOpenChange={(open) => !open && setDocToDelete(null)}
+        onOpenChange={(open: boolean) => !open && setDocToDelete(null)}
         title="¿Eliminar documento?"
         description="Esta acción eliminará el documento del sistema."
         onConfirm={confirmDelete}
@@ -429,4 +425,3 @@ export function DocumentosTable() {
     </>
   )
 }
-

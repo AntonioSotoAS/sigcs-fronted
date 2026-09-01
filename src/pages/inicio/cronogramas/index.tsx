@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import { cn } from "@/lib/utils"
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar"
@@ -23,6 +23,7 @@ import {
 import { TareaSemaforoBadge } from "@/components/tarea-semaforo-badge"
 import { TareaEvidenciaModal } from "@/components/tarea-evidencia-modal"
 import { ProcedimientoCombobox } from "@/components/procedimiento-combobox"
+import { AreaCombobox } from "@/components/area-combobox"
 import { CronogramaFormModal, type CronogramaFormData } from "@/components/cronograma-form-modal"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -64,7 +65,31 @@ export function CronogramasPage() {
 
   // Modales de creación directa
   const [createCronoModalOpen, setCreateCronoModalOpen] = useState(false)
+  const [selectedAreaId, setSelectedAreaId] = useState<number | undefined>()
   const [selectedProcId, setSelectedProcId] = useState<number | undefined>()
+
+  // Obtener usuario actual y rol
+  const currentUser = (() => {
+    try {
+      const raw = localStorage.getItem("usuario")
+      return raw ? JSON.parse(raw) : null
+    } catch {
+      return null
+    }
+  })()
+
+  const isSuperAdmin =
+    currentUser?.rol?.nombre?.toUpperCase() === "SUPERADMIN" ||
+    currentUser?.rol?.nombre?.toUpperCase() === "SUPER ADMIN"
+
+  const userAreaId = currentUser?.area?.id
+
+  // Pre-seleccionar área al abrir modal si no es superadmin
+  useEffect(() => {
+    if (createCronoModalOpen && !isSuperAdmin && userAreaId) {
+      setSelectedAreaId(userAreaId)
+    }
+  }, [createCronoModalOpen, isSuperAdmin, userAreaId])
 
   // Obtener la Unidad de Gestión activa
   const activeUnidad = (() => {
@@ -167,6 +192,7 @@ export function CronogramasPage() {
       toast.success("¡Cronograma de Trabajo creado y asignado al procedimiento exitosamente!")
       setCreateCronoModalOpen(false)
       setSelectedProcId(undefined)
+      setSelectedAreaId(undefined)
       refetch()
     } catch (error: any) {
       console.error(error)
@@ -178,59 +204,74 @@ export function CronogramasPage() {
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset>
-        <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
-          <SidebarTrigger className="-ml-1" />
-          <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem className="hidden md:block">
-                <BreadcrumbLink href="/inicio">Inicio</BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator className="hidden md:block" />
-              <BreadcrumbItem>
-                <BreadcrumbPage>Cronogramas de Trabajo</BreadcrumbPage>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
+        <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b px-4 bg-background">
+          <div className="flex items-center gap-2">
+            <SidebarTrigger className="-ml-1" />
+            <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
+            <Breadcrumb>
+              <BreadcrumbList>
+                <BreadcrumbItem className="hidden md:block">
+                  <BreadcrumbLink href="/inicio">Inicio</BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator className="hidden md:block" />
+                <BreadcrumbItem>
+                  <BreadcrumbPage>Cronogramas de Trabajo</BreadcrumbPage>
+                </BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
+          </div>
         </header>
 
-        <div className="flex flex-1 flex-col gap-6 p-6 pt-8">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex flex-1 flex-col gap-6 p-6 pt-8 max-w-7xl mx-auto w-full">
+          {/* HEADER PRINCIPAL */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-4">
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-2xl font-bold tracking-tight">Cronogramas de Trabajo (Planes con Fechas Límite)</h2>
-                {activeUnidad && (
-                  <Badge variant="outline" className="font-mono bg-red-50 text-red-700 border-red-200">
-                    <Building2 className="h-3 w-3 mr-1" />
-                    {activeUnidad.nombre}
-                  </Badge>
-                )}
+              <div className="flex items-center gap-2.5">
+                <div className="p-2.5 bg-red-100 text-red-700 rounded-xl">
+                  <Calendar className="h-6 w-6" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-2xl font-bold tracking-tight text-foreground">Cronogramas de Trabajo</h2>
+                    {activeUnidad && (
+                      <Badge variant="outline" className="font-mono bg-red-50 text-red-700 border-red-200">
+                        <Building2 className="h-3 w-3 mr-1" />
+                        {activeUnidad.nombre}
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-sm text-muted-foreground mt-0.5">
+                    Gestión y seguimiento por planes de mantenimiento con sub-tareas y alertas de vencimiento por semáforo.
+                  </p>
+                </div>
               </div>
-              <p className="text-sm text-muted-foreground mt-1">
-                Monitoreo organizado por planes de cronograma integrados con sub-tareas y alertas por semáforo.
-              </p>
             </div>
 
             <Button
-              onClick={() => { setSelectedProcId(undefined); setCreateCronoModalOpen(true); }}
-              className="gap-1.5 bg-red-700 hover:bg-red-800 text-white font-semibold text-xs h-9 shadow-xs"
+              onClick={() => {
+                setSelectedProcId(undefined)
+                setSelectedAreaId(isSuperAdmin ? undefined : userAreaId)
+                setCreateCronoModalOpen(true)
+              }}
+              className="gap-2 bg-red-700 hover:bg-red-800 text-white font-semibold text-xs h-10 px-4 shadow-sm shrink-0"
             >
               <Plus className="h-4 w-4" />
-              + Crear Cronograma
+              Crear Cronograma
             </Button>
           </div>
 
-          {/* MÉTRICAS Y SEMÁFORO DE CUMPLIMIENTO */}
+          {/* TARJETAS DE MÉTRICAS Y SEMÁFORO */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <Card
               onClick={() => setFilterSemaf("TODAS")}
-              className={`cursor-pointer transition-all border ${
-                filterSemaf === "TODAS" ? "ring-2 ring-slate-400 bg-accent/30" : "hover:bg-accent/20"
-              }`}
+              className={cn(
+                "cursor-pointer transition-all border shadow-xs hover:shadow-md",
+                filterSemaf === "TODAS" ? "ring-2 ring-slate-400 bg-slate-50 dark:bg-slate-900/40" : "hover:bg-accent/20"
+              )}
             >
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-semibold text-muted-foreground uppercase">Total Sub-tareas</p>
+                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Total Sub-tareas</p>
                   <p className="text-2xl font-extrabold text-foreground mt-1">{todasLasSubTareas.length}</p>
                 </div>
                 <div className="p-3 bg-slate-100 dark:bg-slate-800 rounded-xl text-slate-700 dark:text-slate-300">
@@ -241,13 +282,14 @@ export function CronogramasPage() {
 
             <Card
               onClick={() => setFilterSemaf("ROJO")}
-              className={`cursor-pointer transition-all border ${
-                filterSemaf === "ROJO" ? "ring-2 ring-red-600 bg-red-50/40 dark:bg-red-950/20" : "hover:bg-red-50/20"
-              }`}
+              className={cn(
+                "cursor-pointer transition-all border shadow-xs hover:shadow-md",
+                filterSemaf === "ROJO" ? "ring-2 ring-red-600 bg-red-50/50 dark:bg-red-950/20" : "hover:bg-red-50/20"
+              )}
             >
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-semibold text-red-600 dark:text-red-400 uppercase">🔴 Vencidas</p>
+                  <p className="text-xs font-bold text-red-600 dark:text-red-400 uppercase tracking-wider">🔴 Vencidas</p>
                   <p className="text-2xl font-extrabold text-red-600 dark:text-red-400 mt-1">{countRojo}</p>
                 </div>
                 <div className="p-3 bg-red-100 dark:bg-red-950 text-red-600 rounded-xl">
@@ -258,13 +300,14 @@ export function CronogramasPage() {
 
             <Card
               onClick={() => setFilterSemaf("AMARILLO")}
-              className={`cursor-pointer transition-all border ${
-                filterSemaf === "AMARILLO" ? "ring-2 ring-amber-500 bg-amber-50/40 dark:bg-amber-950/20" : "hover:bg-amber-50/20"
-              }`}
+              className={cn(
+                "cursor-pointer transition-all border shadow-xs hover:shadow-md",
+                filterSemaf === "AMARILLO" ? "ring-2 ring-amber-500 bg-amber-50/50 dark:bg-amber-950/20" : "hover:bg-amber-50/20"
+              )}
             >
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-semibold text-amber-600 dark:text-amber-400 uppercase">🟡 Por Vencer (≤3d)</p>
+                  <p className="text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">🟡 Por Vencer (≤3d)</p>
                   <p className="text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">{countAmarillo}</p>
                 </div>
                 <div className="p-3 bg-amber-100 dark:bg-amber-950 text-amber-600 rounded-xl">
@@ -275,13 +318,14 @@ export function CronogramasPage() {
 
             <Card
               onClick={() => setFilterSemaf("VERDE")}
-              className={`cursor-pointer transition-all border ${
-                filterSemaf === "VERDE" ? "ring-2 ring-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/20" : "hover:bg-emerald-50/20"
-              }`}
+              className={cn(
+                "cursor-pointer transition-all border shadow-xs hover:shadow-md",
+                filterSemaf === "VERDE" ? "ring-2 ring-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20" : "hover:bg-emerald-50/20"
+              )}
             >
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase">🟢 Cumplidas / En Tiempo</p>
+                  <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">🟢 Cumplidas / En Tiempo</p>
                   <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">{countVerde}</p>
                 </div>
                 <div className="p-3 bg-emerald-100 dark:bg-emerald-950 text-emerald-600 rounded-xl">
@@ -291,28 +335,29 @@ export function CronogramasPage() {
             </Card>
           </div>
 
-          {/* BUSQUEDA GLOBAL */}
-          <div className="flex items-center justify-between gap-4 bg-card p-4 border rounded-xl shadow-xs">
-            <div className="relative flex-1 max-w-md">
+          {/* BUSQUEDA Y FILTRADO */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-card p-4 border rounded-xl shadow-xs">
+            <div className="relative flex-1 w-full max-w-md">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Buscar por título de cronograma o procedimiento..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9"
+                className="pl-9 h-10"
               />
             </div>
 
-            <div className="flex items-center gap-2">
-              <Filter className="h-4 w-4 text-muted-foreground" />
-              <span className="text-xs text-muted-foreground font-semibold uppercase">Semáforo:</span>
+            <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+              <Filter className="h-4 w-4 text-muted-foreground shrink-0" />
+              <span className="text-xs text-muted-foreground font-bold uppercase tracking-wider shrink-0">Semáforo:</span>
               {(["TODAS", "ROJO", "AMARILLO", "VERDE"] as const).map((cat) => (
                 <Button
                   key={cat}
                   variant={filterSemaf === cat ? "default" : "outline"}
                   size="xs"
                   onClick={() => setFilterSemaf(cat)}
-                  className={
+                  className={cn(
+                    "font-semibold text-xs h-8",
                     filterSemaf === cat && cat === "ROJO"
                       ? "bg-red-600 hover:bg-red-700 text-white"
                       : filterSemaf === cat && cat === "AMARILLO"
@@ -320,7 +365,7 @@ export function CronogramasPage() {
                         : filterSemaf === cat && cat === "VERDE"
                           ? "bg-emerald-600 hover:bg-emerald-700 text-white"
                           : ""
-                  }
+                  )}
                 >
                   {cat}
                 </Button>
@@ -328,20 +373,22 @@ export function CronogramasPage() {
             </div>
           </div>
 
-          {/* TABLA DE CRONOGRAMAS DE TRABAJO */}
-          <Card className="border-red-600/30 shadow-xs">
+          {/* TABLA DE CRONOGRAMAS */}
+          <Card className="border-red-600/20 shadow-xs">
             <CardHeader className="pb-3 border-b bg-muted/20">
-              <CardTitle className="text-base flex items-center gap-2">
-                <Layers className="h-5 w-5 text-red-600" />
-                Cronogramas Registrados ({filteredCronogramas.length})
+              <CardTitle className="text-base flex items-center gap-2 font-bold">
+                <Layers className="h-5 w-5 text-red-700" />
+                Planes de Cronogramas Registrados ({filteredCronogramas.length})
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 space-y-4">
               {isLoading ? (
-                <div className="py-8 text-center text-muted-foreground text-sm">Cargando cronogramas...</div>
+                <div className="py-12 text-center text-muted-foreground text-sm font-medium">
+                  Cargando cronogramas...
+                </div>
               ) : filteredCronogramas.length === 0 ? (
-                <div className="py-8 text-center text-muted-foreground text-sm">
-                  No hay cronogramas de trabajo registrados para mostrar.
+                <div className="py-12 text-center text-muted-foreground text-sm font-medium">
+                  No hay cronogramas de trabajo registrados para esta unidad de gestión.
                 </div>
               ) : (
                 filteredCronogramas.map((crono, cIdx) => {
@@ -352,39 +399,65 @@ export function CronogramasPage() {
                     return getSemaforoCategory(st) === filterSemaf
                   })
 
+                  // Calcular rango de fechas límite del cronograma
+                  const fechas = (crono.tareas || [])
+                    .map((st: any) => st.fechaLimite)
+                    .filter(Boolean)
+                    .sort()
+
+                  const minFecha = fechas.length > 0
+                    ? new Date(fechas[0]).toLocaleDateString("es-PE", { day: "2-digit", month: "short", year: "numeric" })
+                    : null
+                  const maxFecha = fechas.length > 1
+                    ? new Date(fechas[fechas.length - 1]).toLocaleDateString("es-PE", { day: "2-digit", month: "short", year: "numeric" })
+                    : minFecha
+
                   return (
-                    <div key={key} className="border rounded-xl bg-card overflow-hidden transition-all shadow-xs">
+                    <div key={key} className="border rounded-xl bg-card overflow-hidden transition-all shadow-xs hover:border-red-200">
                       {/* Cabecera del Cronograma */}
                       <div
                         onClick={() => toggleCrono(key)}
-                        className="p-4 bg-muted/40 hover:bg-muted/70 cursor-pointer flex items-center justify-between gap-4 transition-colors"
+                        className="p-4 bg-muted/30 hover:bg-muted/60 cursor-pointer flex items-center justify-between gap-4 transition-colors"
                       >
                         <div className="flex items-center gap-3">
-                          <Button variant="ghost" size="icon-xs" className="h-6 w-6 p-0 text-muted-foreground">
+                          <Button variant="ghost" size="icon-xs" className="h-7 w-7 p-0 text-muted-foreground shrink-0">
                             {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                           </Button>
                           <div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 flex-wrap">
                               <Badge
                                 onClick={(e) => {
                                   e.stopPropagation()
                                   navigate(`/inicio/procesos/detalle/${crono.procedimientoId}`)
                                 }}
-                                className="font-mono text-[10px] bg-red-700 hover:bg-red-800 text-white border-0 cursor-pointer gap-1"
+                                className="font-mono text-[10px] bg-red-700 hover:bg-red-800 text-white border-0 cursor-pointer gap-1 px-2 py-0.5"
                                 title="Ver detalle completo del procedimiento"
                               >
                                 {crono.procedimientoCodigo}
                                 <ExternalLink className="h-2.5 w-2.5" />
                               </Badge>
+
+                              <Badge variant="outline" className="font-mono text-xs bg-red-50 text-red-700 border-red-200">
+                                <Building2 className="h-3 w-3 mr-1 shrink-0" />
+                                {activeUnidad?.nombre || "Gestión de Calidad"}
+                              </Badge>
+
                               <h3 className="font-bold text-sm text-foreground">{crono.titulo}</h3>
+
+                              {minFecha && (
+                                <Badge variant="outline" className="font-mono text-[10px] gap-1 border-slate-300 text-slate-700 bg-background font-semibold">
+                                  <Calendar className="h-3 w-3 text-red-700" />
+                                  {minFecha === maxFecha ? minFecha : `${minFecha} - ${maxFecha}`}
+                                </Badge>
+                              )}
                             </div>
                             <p className="text-xs text-muted-foreground mt-0.5">
-                              Procedimiento: <strong>{crono.procedimientoNombre}</strong> • {crono.tareas?.length || 0} tarea(s) programada(s)
+                              Procedimiento: <strong className="text-foreground">{crono.procedimientoNombre}</strong> • {crono.tareas?.length || 0} tarea(s) programada(s)
                             </p>
                           </div>
                         </div>
 
-                        <Badge variant="outline" className="font-semibold text-xs border-red-300 text-red-700 bg-red-50">
+                        <Badge variant="outline" className="font-semibold text-xs border-red-300 text-red-700 bg-red-50 shrink-0">
                           {subTareas.length} sub-tarea(s)
                         </Badge>
                       </div>
@@ -396,6 +469,7 @@ export function CronogramasPage() {
                             <TableHeader>
                               <TableRow className="bg-muted/20">
                                 <TableHead>Sub-tarea Programada</TableHead>
+                                <TableHead>Unidad de Gestión</TableHead>
                                 <TableHead>Fecha Límite</TableHead>
                                 <TableHead>Semáforo</TableHead>
                                 <TableHead>Responsable</TableHead>
@@ -406,7 +480,7 @@ export function CronogramasPage() {
                             <TableBody>
                               {subTareas.length === 0 ? (
                                 <TableRow>
-                                  <TableCell colSpan={6} className="h-12 text-center text-muted-foreground text-xs">
+                                  <TableCell colSpan={7} className="h-12 text-center text-muted-foreground text-xs">
                                     No hay sub-tareas que coincidan con el filtro seleccionado.
                                   </TableCell>
                                 </TableRow>
@@ -418,14 +492,27 @@ export function CronogramasPage() {
                                   return (
                                     <TableRow key={st.id}>
                                       <TableCell className="font-semibold text-xs text-foreground">{st.nombre}</TableCell>
-                                      <TableCell className="text-xs font-medium">
-                                        {st.fechaLimite
-                                          ? new Date(st.fechaLimite).toLocaleDateString("es-PE", {
-                                              day: "2-digit",
-                                              month: "short",
-                                              year: "numeric",
-                                            })
-                                          : "Sin fecha"}
+                                      <TableCell>
+                                        <Badge variant="outline" className="font-mono text-xs bg-red-50 text-red-700 border-red-200">
+                                          <Building2 className="h-3 w-3 mr-1 shrink-0" />
+                                          {activeUnidad?.nombre || "Gestión de Calidad"}
+                                        </Badge>
+                                      </TableCell>
+                                      <TableCell className="text-xs font-medium text-foreground">
+                                        {st.fechaLimite ? (
+                                          <div className="flex items-center gap-1.5 font-mono">
+                                            <Calendar className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                                            <span>
+                                              {new Date(st.fechaLimite).toLocaleDateString("es-PE", {
+                                                day: "2-digit",
+                                                month: "short",
+                                                year: "numeric",
+                                              })}
+                                            </span>
+                                          </div>
+                                        ) : (
+                                          <span className="text-muted-foreground italic font-sans">—</span>
+                                        )}
                                       </TableCell>
                                       <TableCell>
                                         <TareaSemaforoBadge
@@ -437,8 +524,8 @@ export function CronogramasPage() {
                                       <TableCell className="text-xs text-muted-foreground">
                                         {st.responsable?.nombres ? (
                                           <div className="flex items-center gap-1 font-medium text-foreground">
-                                            <UserCheck className="h-3.5 w-3.5 text-muted-foreground" />
-                                            {st.responsable.nombres} {st.responsable.apellidoPaterno || ""}
+                                            <UserCheck className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                                            <span>{st.responsable.nombres} {st.responsable.apellidoPaterno || ""}</span>
                                           </div>
                                         ) : (
                                           <span className="italic">—</span>
@@ -479,7 +566,7 @@ export function CronogramasPage() {
                                             size="xs"
                                             onClick={() => handleOpenEvidenciaModal(st.id, st.nombre)}
                                             className={cn(
-                                              "gap-1 font-semibold shadow-xs text-[11px]",
+                                              "gap-1 font-semibold shadow-xs text-[11px] h-7 px-2.5",
                                               hasEvidencia
                                                 ? "bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300"
                                                 : "bg-emerald-700 hover:bg-emerald-800 text-white"
@@ -515,25 +602,46 @@ export function CronogramasPage() {
           onEvidenciaUploaded={() => refetch()}
         />
 
-        {/* DIALOG DE SELECCIÓN DE PROCEDIMIENTO PARA CREAR CRONOGRAMA */}
+        {/* DIALOG DE SELECCIÓN DE ÁREA Y PROCEDIMIENTO PARA CREAR CRONOGRAMA */}
         <Dialog open={createCronoModalOpen && !selectedProcId} onOpenChange={setCreateCronoModalOpen}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-lg font-bold">
                 <Calendar className="h-5 w-5 text-red-600" />
-                Selecciona el Procedimiento Destino
+                Ubicación del Cronograma
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground">
-                Elige el procedimiento al cual pertenece este Cronograma de Trabajo.
+                Selecciona el Área y el Procedimiento al cual pertenecerá este Cronograma de Trabajo.
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4 py-3">
+              {/* ÁREA */}
+              <Field>
+                <FieldLabel className="text-xs font-semibold uppercase">
+                  Área <span className="text-destructive">*</span>
+                </FieldLabel>
+                <AreaCombobox
+                  value={selectedAreaId}
+                  onChange={(val) => {
+                    setSelectedAreaId(val)
+                    setSelectedProcId(undefined)
+                  }}
+                  disabled={!isSuperAdmin}
+                />
+              </Field>
+
+              {/* PROCEDIMIENTO */}
               <Field>
                 <FieldLabel className="text-xs font-semibold uppercase">
                   Procedimiento <span className="text-destructive">*</span>
                 </FieldLabel>
-                <ProcedimientoCombobox value={selectedProcId} onChange={setSelectedProcId} />
+                <ProcedimientoCombobox
+                  areaId={selectedAreaId}
+                  value={selectedProcId}
+                  onChange={setSelectedProcId}
+                  disabled={!selectedAreaId}
+                />
               </Field>
             </div>
 
@@ -559,7 +667,10 @@ export function CronogramasPage() {
           open={createCronoModalOpen && !!selectedProcId}
           onOpenChange={(open) => {
             setCreateCronoModalOpen(open)
-            if (!open) setSelectedProcId(undefined)
+            if (!open) {
+              setSelectedProcId(undefined)
+              setSelectedAreaId(undefined)
+            }
           }}
           onSave={handleDirectCreateCronograma}
         />

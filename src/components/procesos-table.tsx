@@ -26,7 +26,8 @@ import {
   Paperclip,
   Star,
   DownloadIcon,
-  ExternalLink
+  ExternalLink,
+  Building2
 } from "lucide-react"
 import { useGetProcesosQuery, useDeleteProcesoMutation } from "@/modules/proceso/api/procesoApi"
 import toast from "react-hot-toast"
@@ -37,6 +38,15 @@ export function ProcesosTable() {
   const [deleteProceso, { isLoading: isDeleting }] = useDeleteProcesoMutation()
 
   const [procesoToDelete, setProcesoToDelete] = useState<number | null>(null)
+
+  const activeUnidad = (() => {
+    try {
+      const raw = localStorage.getItem("active_unidad_gestion")
+      return raw ? JSON.parse(raw) : null
+    } catch {
+      return null
+    }
+  })()
 
   const getFullFileUrl = (path: string) => {
     if (!path) return ""
@@ -117,6 +127,7 @@ export function ProcesosTable() {
           <TableRow>
             <TableHead>Código</TableHead>
             <TableHead>Nombre del Procedimiento</TableHead>
+            <TableHead>Unidad de Gestión</TableHead>
             <TableHead>Versión</TableHead>
             <TableHead>Formatos</TableHead>
             <TableHead>Área</TableHead>
@@ -128,8 +139,8 @@ export function ProcesosTable() {
         <TableBody>
           {procesos.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
-                No hay procedimientos registrados.
+              <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">
+                No hay procedimientos registrados para esta unidad de gestión.
               </TableCell>
             </TableRow>
           ) : (
@@ -151,6 +162,13 @@ export function ProcesosTable() {
                   onClick={() => navigate(`/inicio/procesos/detalle/${proceso.id}`)}
                 >
                   {proceso.nombre}
+                </TableCell>
+
+                <TableCell>
+                  <Badge variant="outline" className="font-mono text-xs bg-red-50 text-red-700 border-red-200">
+                    <Building2 className="h-3 w-3 mr-1 shrink-0" />
+                    {activeUnidad?.nombre || "Gestión de Calidad"}
+                  </Badge>
                 </TableCell>
 
                 <TableCell>
