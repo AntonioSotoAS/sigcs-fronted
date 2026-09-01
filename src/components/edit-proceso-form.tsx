@@ -40,22 +40,8 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
   const [updateProceso, { isLoading: isUpdating }] = useUpdateProcesoMutation()
   const [uploadMultipleMediaFiles, { isLoading: isUploadingMedia }] = useUploadMultipleMediaFilesMutation()
 
-  // Obtener el usuario actual y su rol
-  const currentUser = (() => {
-    try {
-      const raw = localStorage.getItem("usuario")
-      return raw ? JSON.parse(raw) : null
-    } catch {
-      return null
-    }
-  })()
-
-  const isSuperAdmin =
-    currentUser?.rol?.nombre?.toUpperCase() === "SUPERADMIN" ||
-    currentUser?.rol?.nombre?.toUpperCase() === "SUPER ADMIN"
-
+  // Form State
   const [nombre, setNombre] = useState("")
-  const [codigo, setCodigo] = useState("")
   const [version, setVersion] = useState("1.0")
   const [esPrincipal, setEsPrincipal] = useState(true)
   const [areaId, setAreaId] = useState<number | undefined>()
@@ -66,8 +52,9 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
 
   const [pasos, setPasos] = useState<PasoProceso[]>([])
 
-  // Formatos / Plantillas adjuntas existentes y nuevos
+  // Formatos guardados previamente
   const [existingFormats, setExistingFormats] = useState<string[]>([])
+  // Nuevos formatos seleccionados a agregar
   const [newFormatFiles, setNewFormatFiles] = useState<File[]>([])
   const [selectedNewFormatFilesInfo, setSelectedNewFormatFilesInfo] = useState<
     Array<{ nombre: string; tamaño: string }>
@@ -80,25 +67,21 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
   useEffect(() => {
     if (proceso) {
       setNombre(proceso.nombre || "")
-      setCodigo(proceso.codigo || "")
       setVersion(proceso.version || "1.0")
       setEsPrincipal(proceso.esPrincipal ?? true)
       setAreaId(proceso.area?.id)
-      setResponsableId(proceso.responsable?.id)
+      setResponsableId(typeof proceso.responsable === "object" ? proceso.responsable?.id : undefined)
       setObjetivo(proceso.objetivo || "")
       setDescripcion(proceso.descripcion || "")
-      setActivo(proceso.activo)
+      setActivo(proceso.activo ?? true)
+      setPasos(proceso.pasos || [])
       setExistingFormats(proceso.pathFormatos || [])
-
-      if (proceso.pasos) {
-        setPasos(proceso.pasos.map((p, i) => ({ ...p, orden: i + 1 })))
-      }
     }
   }, [proceso])
 
   const handleRemoveExistingFormat = (index: number) => {
     setExistingFormats((prev) => prev.filter((_, i) => i !== index))
-    toast.success("Formato removido de la lista.")
+    toast.success("Formato removido de la lista")
   }
 
   const handleNewFormatFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -188,12 +171,12 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
     try {
       let newlyUploadedUrls: string[] = []
       if (newFormatFiles.length > 0) {
-        toast.loading("Subiendo formatos nuevos...", { id: "updating-proceso" })
+        toast.loading("Subiendo nuevos formatos...", { id: "saving-proceso" })
         const formData = new FormData()
         newFormatFiles.forEach((file) => {
           formData.append("files", file)
         })
-        formData.append("path", "procesos/formatos")
+        formData.append("path", `procesos/${procesoId}/formatos`)
 
         const mediaRes = await uploadMultipleMediaFiles(formData).unwrap()
         newlyUploadedUrls = mediaRes.urls || mediaRes.files?.map((f: any) => f.url) || []
@@ -204,26 +187,30 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
       await updateProceso({
         id: procesoId,
         data: {
-          codigo: codigo.trim() || undefined,
           nombre: nombre.trim(),
-          version: version || "1.0",
+          version: version.trim() || "1.0",
           esPrincipal,
-          areaId,
-          responsableId,
-          objetivo: objetivo || undefined,
-          descripcion: descripcion || undefined,
-          pathFormatos: finalPathFormatos.length > 0 ? finalPathFormatos : undefined,
+          areaId: Number(areaId),
+          responsableId: responsableId ? Number(responsableId) : undefined,
+          objetivo: objetivo.trim() || undefined,
+          descripcion: descripcion.trim() || undefined,
           activo,
-          pasos: pasos.length > 0 ? pasos : undefined,
+          pathFormatos: finalPathFormatos,
+          pasos: pasos.map((p) => ({
+            orden: p.orden,
+            nombre: p.nombre,
+            descripcion: p.descripcion,
+            responsableId: p.responsableId ? Number(p.responsableId) : undefined,
+          })),
         },
       }).unwrap()
 
-      toast.success("Procedimiento actualizado exitosamente", { id: "updating-proceso" })
+      toast.success("¡Procedimiento actualizado exitosamente!", { id: "saving-proceso" })
       navigate("/inicio/procesos")
     } catch (error: any) {
       console.error("Error al actualizar procedimiento:", error)
-      const message = error?.data?.message || "Ocurrió un error al actualizar el procedimiento"
-      toast.error(Array.isArray(message) ? message.join(", ") : message, { id: "updating-proceso" })
+      const msg = error?.data?.message || "Ocurrió un error al actualizar el procedimiento"
+      toast.error(msg, { id: "saving-proceso" })
     }
   }
 
@@ -248,10 +235,9 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
   }
 
   return (
-    <form onSubmit={handleSubmit} className={cn("w-full max-w-5xl mx-auto flex flex-col gap-6", className)} {...props}>
-
+    <form onSubmit={handleSubmit} className={cn("w-full flex flex-col gap-6", className)} {...props}>
       {/* SECCIÓN 1: INFORMACIÓN GENERAL */}
-      <Card>
+      <Card className="w-full">
         <CardHeader className="pb-4">
           <div className="flex items-center gap-2">
             <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">1</div>
@@ -271,16 +257,25 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
                   required
                 />
               </Field>
+
               <Field>
-                <FieldLabel>Código del procedimiento</FieldLabel>
-                <div className="flex items-center gap-2 h-10 px-3 border rounded-md bg-muted/40 text-foreground font-mono text-xs font-bold">
-                  <Sparkles className="h-4 w-4 text-amber-500 shrink-0" />
-                  <span>{codigo || "PR-001"}</span>
+                <FieldLabel htmlFor="codigo">Código del procedimiento</FieldLabel>
+                <div className="relative">
+                  <Input
+                    id="codigo"
+                    value={proceso.codigo}
+                    disabled
+                    className="bg-muted/50 font-mono font-bold text-red-700"
+                  />
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 text-[11px] text-muted-foreground bg-muted px-2 py-0.5 rounded border font-medium">
+                    <Sparkles className="h-3 w-3 text-red-700" />
+                    Código asignado
+                  </div>
                 </div>
               </Field>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
               <Field>
                 <FieldLabel htmlFor="version">Versión</FieldLabel>
                 <Input
@@ -290,13 +285,14 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
                   onChange={(e) => setVersion(e.target.value)}
                 />
               </Field>
+
               <div className="flex items-center space-x-2 pt-6">
                 <Checkbox
                   id="esPrincipal"
                   checked={esPrincipal}
                   onCheckedChange={(checked) => setEsPrincipal(checked as boolean)}
                 />
-                <label htmlFor="esPrincipal" className="text-sm font-medium leading-none cursor-pointer">
+                <label htmlFor="esPrincipal" className="text-sm font-semibold leading-none cursor-pointer">
                   Versión principal (para selección en el sistema)
                 </label>
               </div>
@@ -305,8 +301,9 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field>
                 <FieldLabel htmlFor="areaId">Área perteneciente <span className="text-destructive">*</span></FieldLabel>
-                <AreaCombobox value={areaId} onChange={setAreaId} disabled={!isSuperAdmin} />
+                <AreaCombobox value={areaId} onChange={setAreaId} />
               </Field>
+
               <Field>
                 <FieldLabel htmlFor="responsableId">Responsable del procedimiento</FieldLabel>
                 <UserCombobox value={responsableId} onChange={setResponsableId} />
@@ -350,7 +347,7 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
       </Card>
 
       {/* SECCIÓN 2: ACTIVIDADES / PASOS */}
-      <Card>
+      <Card className="w-full">
         <CardHeader className="flex flex-row items-center justify-between pb-2">
           <div className="flex items-center gap-2">
             <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">2</div>
@@ -362,8 +359,8 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
           </Button>
         </CardHeader>
         <CardContent>
-          <div className="border rounded-lg overflow-hidden">
-            <Table>
+          <div className="border rounded-lg overflow-hidden w-full">
+            <Table className="w-full">
               <TableHeader>
                 <TableRow className="bg-muted/50">
                   <TableHead className="w-16 text-center">Orden</TableHead>
@@ -410,7 +407,7 @@ export function EditProcesoForm({ procesoId, className, ...props }: EditProcesoF
       </Card>
 
       {/* SECCIÓN 3: FORMATOS Y PLANTILLAS DE TRABAJO */}
-      <Card>
+      <Card className="w-full">
         <CardHeader className="pb-2">
           <div className="flex items-center gap-2">
             <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">3</div>

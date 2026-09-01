@@ -25,12 +25,14 @@ import { PasoFormModal } from "@/components/paso-form-modal"
 import { useCreateProcesoMutation } from "@/modules/proceso/api/procesoApi"
 import { useUploadMultipleMediaFilesMutation } from "@/modules/documento/api/documentoApi"
 import { useGetUsuariosQuery } from "@/modules/usuario/api/usuarioApi"
+import { useGetAreasQuery } from "@/modules/area/api/areaApi"
 import type { PasoProceso } from "@/modules/proceso/types"
 import toast from "react-hot-toast"
 
 export function CreateProcesoForm({ className, ...props }: React.ComponentProps<"form">) {
   const navigate = useNavigate()
   const { data: usuarios = [] } = useGetUsuariosQuery()
+  const { data: areas = [] } = useGetAreasQuery()
   const [createProceso, { isLoading: isCreating }] = useCreateProcesoMutation()
   const [uploadMultipleMediaFiles, { isLoading: isUploadingMedia }] = useUploadMultipleMediaFilesMutation()
 
@@ -44,16 +46,12 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
     }
   })()
 
-  const isSuperAdmin =
-    currentUser?.rol?.nombre?.toUpperCase() === "SUPERADMIN" ||
-    currentUser?.rol?.nombre?.toUpperCase() === "SUPER ADMIN"
-
   // Form State
   const [nombre, setNombre] = useState("")
   const [version, setVersion] = useState("1.0")
   const [esPrincipal, setEsPrincipal] = useState(true)
   const [areaId, setAreaId] = useState<number | undefined>(() => {
-    return !isSuperAdmin && currentUser?.area?.id ? currentUser.area.id : undefined
+    return currentUser?.area?.id
   })
   const [responsableId, setResponsableId] = useState<number | undefined>()
   const [objetivo, setObjetivo] = useState("")
@@ -72,11 +70,12 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
   const [isPasoModalOpen, setIsPasoModalOpen] = useState(false)
   const [editingPasoIndex, setEditingPasoIndex] = useState<number | null>(null)
 
+  // Si solo hay una área disponible o no hay área seleccionada aún
   useEffect(() => {
-    if (!isSuperAdmin && currentUser?.area?.id && !areaId) {
-      setAreaId(currentUser.area.id)
+    if (!areaId && areas.length > 0) {
+      setAreaId(areas[0].id)
     }
-  }, [isSuperAdmin, currentUser, areaId])
+  }, [areas, areaId])
 
   const handleFormatFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
@@ -178,61 +177,72 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
 
       await createProceso({
         nombre: nombre.trim(),
-        version: version || "1.0",
+        version: version.trim() || "1.0",
         esPrincipal,
-        areaId,
-        responsableId,
-        objetivo: objetivo || undefined,
-        descripcion: descripcion || undefined,
-        pathFormatos: uploadedUrls.length > 0 ? uploadedUrls : undefined,
-        activo,
-        pasos: pasos.length > 0 ? pasos : undefined,
+        areaId: Number(areaId),
+        responsableId: responsableId ? Number(responsableId) : undefined,
+        objetivo: objetivo.trim() || undefined,
+        descripcion: descripcion.trim() || undefined,
+        pathFormatos: uploadedUrls,
+        pasos: pasos.map((p) => ({
+          orden: p.orden,
+          nombre: p.nombre,
+          descripcion: p.descripcion,
+          responsableId: p.responsableId ? Number(p.responsableId) : undefined,
+        })),
       }).unwrap()
 
-      toast.success("Procedimiento creado exitosamente", { id: "saving-proceso" })
+      toast.success("¡Procedimiento creado exitosamente!", { id: "saving-proceso" })
       navigate("/inicio/procesos")
     } catch (error: any) {
       console.error("Error al crear procedimiento:", error)
-      const message = error?.data?.message || "Ocurrió un error al crear el procedimiento"
-      toast.error(Array.isArray(message) ? message.join(", ") : message, { id: "saving-proceso" })
+      const msg = error?.data?.message || "Ocurrió un error al guardar el procedimiento"
+      toast.error(msg, { id: "saving-proceso" })
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className={cn("w-full max-w-5xl mx-auto flex flex-col gap-6", className)} {...props}>
-
+    <form onSubmit={handleSubmit} className={cn("space-y-6 w-full", className)} {...props}>
       {/* SECCIÓN 1: INFORMACIÓN GENERAL */}
-      <Card>
-        <CardHeader className="pb-4">
+      <Card className="w-full">
+        <CardHeader className="pb-2">
           <div className="flex items-center gap-2">
             <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">1</div>
             <CardTitle className="text-base">Información general</CardTitle>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4 pt-2">
           <FieldGroup>
-            {/* Fila 1: Nombre + Código Automático */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field>
                 <FieldLabel htmlFor="nombre">Nombre del procedimiento <span className="text-destructive">*</span></FieldLabel>
                 <Input
                   id="nombre"
-                  placeholder="Ingrese el nombre del procedimiento"
+                  placeholder="ej: Mantenimiento Preventivo de Servidores"
                   value={nombre}
                   onChange={(e) => setNombre(e.target.value)}
                   required
                 />
               </Field>
+
               <Field>
-                <FieldLabel>Código del procedimiento</FieldLabel>
-                <div className="flex items-center gap-2 h-10 px-3 border rounded-md bg-muted/40 text-muted-foreground text-xs font-medium">
-                  <Sparkles className="h-4 w-4 text-amber-500 shrink-0" />
-                  <span>Autogenerado correlativo (ej: PR-001, PR-002)</span>
+                <FieldLabel htmlFor="codigo">Código del procedimiento</FieldLabel>
+                <div className="relative">
+                  <Input
+                    id="codigo"
+                    placeholder="Autogenerado correlativo (ej: PR-001, PR-002)"
+                    disabled
+                    className="bg-muted/50 italic text-muted-foreground"
+                  />
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 text-[11px] text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 font-medium">
+                    <Sparkles className="h-3 w-3" />
+                    Autogenerado correlativo
+                  </div>
                 </div>
               </Field>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
               <Field>
                 <FieldLabel htmlFor="version">Versión</FieldLabel>
                 <Input
@@ -242,13 +252,14 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
                   onChange={(e) => setVersion(e.target.value)}
                 />
               </Field>
+
               <div className="flex items-center space-x-2 pt-6">
                 <Checkbox
                   id="esPrincipal"
                   checked={esPrincipal}
                   onCheckedChange={(checked) => setEsPrincipal(checked as boolean)}
                 />
-                <label htmlFor="esPrincipal" className="text-sm font-medium leading-none cursor-pointer">
+                <label htmlFor="esPrincipal" className="text-sm font-semibold leading-none cursor-pointer">
                   Versión principal (para selección en el sistema)
                 </label>
               </div>
@@ -257,8 +268,9 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field>
                 <FieldLabel htmlFor="areaId">Área perteneciente <span className="text-destructive">*</span></FieldLabel>
-                <AreaCombobox value={areaId} onChange={setAreaId} disabled={!isSuperAdmin} />
+                <AreaCombobox value={areaId} onChange={setAreaId} />
               </Field>
+
               <Field>
                 <FieldLabel htmlFor="responsableId">Responsable del procedimiento</FieldLabel>
                 <UserCombobox value={responsableId} onChange={setResponsableId} />
@@ -302,7 +314,7 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
       </Card>
 
       {/* SECCIÓN 2: ACTIVIDADES / PASOS */}
-      <Card>
+      <Card className="w-full">
         <CardHeader className="flex flex-row items-center justify-between pb-2">
           <div className="flex items-center gap-2">
             <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">2</div>
@@ -314,8 +326,8 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
           </Button>
         </CardHeader>
         <CardContent>
-          <div className="border rounded-lg overflow-hidden">
-            <Table>
+          <div className="border rounded-lg overflow-hidden w-full">
+            <Table className="w-full">
               <TableHeader>
                 <TableRow className="bg-muted/50">
                   <TableHead className="w-16 text-center">Orden</TableHead>
@@ -362,7 +374,7 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
       </Card>
 
       {/* SECCIÓN 3: FORMATOS ADJUNTOS */}
-      <Card>
+      <Card className="w-full">
         <CardHeader className="pb-2">
           <div className="flex items-center gap-2">
             <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">3</div>

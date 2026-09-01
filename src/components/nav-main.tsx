@@ -1,38 +1,62 @@
-import { Button } from "@/components/ui/button"
+import * as React from "react"
 import {
   SidebarGroup,
+  SidebarGroupLabel,
   SidebarGroupContent,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import { CirclePlusIcon, MailIcon } from "lucide-react"
-import { Link } from "react-router-dom"
+import { Link, useLocation } from "react-router-dom"
 
-export function NavMain({
-  items,
-}: {
-  items: {
-    title: string
-    url: string
-    icon?: React.ReactNode
-  }[]
-}) {
-  return (
-    <SidebarGroup>
-      <SidebarGroupContent className="flex flex-col gap-2">
-        <SidebarMenu>
-          {items.map((item) => (
-            <SidebarMenuItem key={item.title}>
-              <SidebarMenuButton tooltip={item.title} render={<Link to={item.url} />}>
-                {item.icon}
-                <span>{item.title}</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ))}
-        </SidebarMenu>
-      </SidebarGroupContent>
-    </SidebarGroup>
-  )
+export interface NavItem {
+  title: string
+  url: string
+  icon?: React.ReactNode
 }
 
+export interface NavGroup {
+  label?: string
+  items: NavItem[]
+}
+
+export function NavMain({ groups }: { groups: NavGroup[] }) {
+  const location = useLocation()
+
+  return (
+    <div className="space-y-3 py-1">
+      {groups.map((group, idx) => (
+        <SidebarGroup key={idx} className="py-1">
+          {group.label && (
+            <SidebarGroupLabel className="text-[11px] font-extrabold uppercase tracking-wider text-muted-foreground/80 px-2 py-1 mb-1">
+              {group.label}
+            </SidebarGroupLabel>
+          )}
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {group.items.map((item) => {
+                const isActive =
+                  location.pathname === item.url ||
+                  (item.url !== "/inicio" && location.pathname.startsWith(item.url))
+
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                      isActive={isActive}
+                      tooltip={item.title}
+                      render={<Link to={item.url} />}
+                      className={isActive ? "bg-red-50 text-red-700 font-bold border-l-2 border-red-700" : ""}
+                    >
+                      {item.icon}
+                      <span className="text-sm font-medium">{item.title}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                )
+              })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      ))}
+    </div>
+  )
+}
