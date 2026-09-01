@@ -39,7 +39,7 @@ const data = {
       icon: (<ListIcon />),
     },
     {
-      title: "Uni. Gestión de Calidad",
+      title: "Uni. de Gestión de Calidad",
       url: "/inicio/unidades-gestion",
       icon: (<ListIcon />),
     },

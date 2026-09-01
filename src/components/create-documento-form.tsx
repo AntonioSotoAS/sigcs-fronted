@@ -389,7 +389,7 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Field>
                     <FieldLabel htmlFor="unidadGestion" className="text-xs font-semibold uppercase">
-                      Unidad de gestión <span className="text-destructive">*</span>
+                      Unidad de Gestión de Calidad <span className="text-destructive">*</span>
                     </FieldLabel>
                     <UnidadGestionCombobox
                       value={unidadGestion}

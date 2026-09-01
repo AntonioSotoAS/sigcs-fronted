@@ -8,6 +8,11 @@ export const TipoGestion = {
 
 export type TipoGestion = typeof TipoGestion[keyof typeof TipoGestion];
 
+export interface AlcanceDetalle {
+  servicio: string;
+  descripcion?: string;
+}
+
 export interface UnidadGestionArea {
   id: number;
   tipo: TipoGestion;
@@ -20,8 +25,11 @@ export interface UnidadGestion {
   id: number;
   codigo: string;
   nombre: string;
+  anioISO?: number;
   descripcion?: string;
   alcance?: string;
+  pathManual?: string;
+  alcances?: AlcanceDetalle[];
   activo: boolean;
   areasAsignadas?: UnidadGestionArea[];
   createdAt: string;
@@ -31,16 +39,22 @@ export interface UnidadGestion {
 export interface CreateUnidadGestionDto {
   codigo: string;
   nombre: string;
+  anioISO?: number;
   descripcion?: string;
   alcance?: string;
+  pathManual?: string;
+  alcances?: AlcanceDetalle[];
   activo?: boolean;
 }
 
 export interface UpdateUnidadGestionDto {
   codigo?: string;
   nombre?: string;
+  anioISO?: number;
   descripcion?: string;
   alcance?: string;
+  pathManual?: string;
+  alcances?: AlcanceDetalle[];
   activo?: boolean;
 }
 
@@ -49,4 +63,3 @@ export interface AsignarAreaDto {
   tipo: TipoGestion;
   orden?: number;
 }
-

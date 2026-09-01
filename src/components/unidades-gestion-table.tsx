@@ -2,19 +2,74 @@ import { useState } from "react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { MoreHorizontalIcon, PencilIcon, Trash2Icon, EyeIcon, Target, Settings, Users } from "lucide-react"
+import {
+  MoreHorizontalIcon,
+  PencilIcon,
+  Trash2Icon,
+  EyeIcon,
+  Target,
+  Settings,
+  Users,
+  Calendar,
+  ShieldCheck,
+  FileText,
+  DownloadIcon,
+  BookOpen
+} from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useNavigate } from "react-router-dom"
 import { useGetUnidadesGestionQuery } from "@/modules/unidad-gestion/api/unidadGestionApi"
 import { TipoGestion, type UnidadGestion } from "@/modules/unidad-gestion/types"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
+import toast from "react-hot-toast"
 
 export function UnidadesGestionTable() {
   const navigate = useNavigate();
   const { data: unidades = [], isLoading } = useGetUnidadesGestionQuery();
 
   const [selectedUnidad, setSelectedUnidad] = useState<UnidadGestion | null>(null);
+
+  const getFullFileUrl = (rawUrl: string) => {
+    if (!rawUrl) return ""
+    if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) return rawUrl
+    const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:3007/api').replace(/\/+$/, '')
+    const cleanPath = rawUrl.startsWith("/") ? rawUrl : `/${rawUrl}`
+    return `${baseUrl}${cleanPath}`
+  }
+
+  const handleViewManual = (url: string) => {
+    if (!url) return
+    window.open(getFullFileUrl(url), "_blank", "noopener,noreferrer")
+  }
+
+  const handleDownloadManual = async (url: string, defaultName?: string) => {
+    if (!url) return
+    const fullUrl = getFullFileUrl(url)
+    const fileName = defaultName || url.split("/").pop() || "manual-gestion-calidad.pdf"
+
+    try {
+      toast.loading("Iniciando descarga del Manual...", { id: "downloading-manual" })
+      const response = await fetch(fullUrl)
+      if (!response.ok) throw new Error("No se pudo obtener el archivo del servidor")
+
+      const blob = await response.blob()
+      const blobUrl = window.URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = blobUrl
+      a.download = fileName
+      document.body.appendChild(a)
+      a.click()
+
+      window.URL.revokeObjectURL(blobUrl)
+      document.body.removeChild(a)
+      toast.success("Manual descargado con éxito", { id: "downloading-manual" })
+    } catch (error) {
+      console.error("Error descargando el manual:", error)
+      toast.error("Error al descargar el manual", { id: "downloading-manual" })
+      window.open(fullUrl, "_blank")
+    }
+  }
 
   if (isLoading) {
     return (
@@ -33,7 +88,9 @@ export function UnidadesGestionTable() {
           <TableHeader>
             <TableRow>
               <TableHead>Código</TableHead>
-              <TableHead>Nombre</TableHead>
+              <TableHead>Nombre de la Unidad</TableHead>
+              <TableHead>Año (ISO)</TableHead>
+              <TableHead>Manual SGC</TableHead>
               <TableHead>Áreas Asignadas</TableHead>
               <TableHead>Estado</TableHead>
               <TableHead className="text-right">Acciones</TableHead>
@@ -48,8 +105,39 @@ export function UnidadesGestionTable() {
 
               return (
                 <TableRow key={ug.id}>
-                  <TableCell className="font-medium whitespace-nowrap">{ug.codigo}</TableCell>
-                  <TableCell>{ug.nombre}</TableCell>
+                  <TableCell className="font-mono text-xs font-bold text-red-700 whitespace-nowrap">
+                    {ug.codigo}
+                  </TableCell>
+                  <TableCell>
+                    <div className="font-semibold text-xs text-foreground">{ug.nombre}</div>
+                    {ug.alcances && ug.alcances.length > 0 && (
+                      <div className="text-[10px] text-muted-foreground truncate max-w-xs mt-0.5">
+                        {ug.alcances.map(a => a.servicio).join(" • ")}
+                      </div>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className="text-[10px] font-bold bg-amber-50 text-amber-700 border-amber-200">
+                      <Calendar className="h-3 w-3 mr-1" />
+                      ISO {ug.anioISO || new Date().getFullYear()}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    {ug.pathManual ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleViewManual(ug.pathManual!)}
+                        className="h-7 px-2 text-xs font-semibold text-red-700 hover:bg-red-50 gap-1 border border-red-200"
+                        title="Ver Manual General de Gestión de Calidad"
+                      >
+                        <BookOpen className="h-3.5 w-3.5" />
+                        Ver Manual
+                      </Button>
+                    ) : (
+                      <span className="text-[11px] text-muted-foreground italic">Sin manual</span>
+                    )}
+                  </TableCell>
                   <TableCell>
                     {areas.length === 0 ? (
                       <span className="text-muted-foreground text-xs italic">Sin áreas</span>
@@ -108,7 +196,7 @@ export function UnidadesGestionTable() {
 
             {unidades.length === 0 && (
               <TableRow>
-                <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                   No hay unidades de gestión de calidad registradas.
                 </TableCell>
               </TableRow>
@@ -126,6 +214,9 @@ export function UnidadesGestionTable() {
               <Badge variant={selectedUnidad?.activo ? "default" : "secondary"}>
                 {selectedUnidad?.activo ? "Activo" : "Inactivo"}
               </Badge>
+              <Badge variant="outline" className="text-xs bg-amber-50 text-amber-700 border-amber-200">
+                Año ISO {selectedUnidad?.anioISO || new Date().getFullYear()}
+              </Badge>
             </DialogTitle>
             <DialogDescription>
               Código: {selectedUnidad?.codigo}
@@ -133,6 +224,47 @@ export function UnidadesGestionTable() {
           </DialogHeader>
 
           <div className="mt-4 space-y-6">
+
+            {/* SECCIÓN DESTACADA: MANUAL GENERAL DE GESTIÓN DE CALIDAD */}
+            {selectedUnidad?.pathManual && (
+              <div className="p-4 border rounded-xl bg-red-50/30 border-red-200 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="p-2.5 rounded-lg bg-red-700 text-white shrink-0">
+                    <BookOpen className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold uppercase tracking-wider text-red-900">
+                      Manual General de Gestión de Calidad (SGC)
+                    </p>
+                    <p className="text-xs text-muted-foreground truncate">
+                      Documento institucional cargado para el año {selectedUnidad.anioISO || new Date().getFullYear()}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleViewManual(selectedUnidad.pathManual!)}
+                    className="text-xs font-semibold text-red-700 hover:bg-red-100 gap-1"
+                  >
+                    <EyeIcon className="h-4 w-4" />
+                    Ver Manual
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleDownloadManual(selectedUnidad.pathManual!)}
+                    className="text-xs font-semibold border-red-300 text-red-800 hover:bg-red-50 gap-1"
+                  >
+                    <DownloadIcon className="h-4 w-4" />
+                    Descargar
+                  </Button>
+                </div>
+              </div>
+            )}
+
             <div>
               <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wider mb-2">Descripción</h4>
               <p className="text-sm">{selectedUnidad?.descripcion || <span className="italic text-muted-foreground">Sin descripción</span>}</p>
@@ -141,9 +273,29 @@ export function UnidadesGestionTable() {
             <div>
               <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wider mb-2">Alcance del SGC</h4>
               <div className="bg-muted p-4 rounded-md text-sm whitespace-pre-wrap">
-                {selectedUnidad?.alcance || <span className="italic text-muted-foreground">Sin alcance definido</span>}
+                {selectedUnidad?.alcance || <span className="italic text-muted-foreground">Sin alcance general definido</span>}
               </div>
             </div>
+
+            {/* Servicios y Alcances ISO */}
+            {selectedUnidad?.alcances && selectedUnidad.alcances.length > 0 && (
+              <div>
+                <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-amber-600" />
+                  Servicios Incluidos en el Alcance ISO ({selectedUnidad.alcances.length})
+                </h4>
+                <div className="space-y-2">
+                  {selectedUnidad.alcances.map((alc, index) => (
+                    <div key={index} className="p-3 border rounded-lg bg-card shadow-2xs">
+                      <p className="text-xs font-bold text-red-700 uppercase tracking-wide">{alc.servicio}</p>
+                      {alc.descripcion && (
+                        <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{alc.descripcion}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div>
               <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wider mb-4">Áreas Involucradas</h4>
@@ -189,7 +341,7 @@ export function UnidadesGestionTable() {
                 <div className="border border-blue-200 bg-blue-50/50 dark:border-blue-900/50 dark:bg-blue-950/10 rounded-lg p-3">
                   <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400 mb-3 font-medium">
                     <Users className="h-4 w-4" />
-                    De Apoyo
+                    Apoyo
                   </div>
                   <ul className="space-y-2">
                     {selectedUnidad?.areasAsignadas?.filter(a => a.tipo === TipoGestion.APOYO).map(a => (
@@ -208,6 +360,5 @@ export function UnidadesGestionTable() {
         </DialogContent>
       </Dialog>
     </>
-  )
+  );
 }
-

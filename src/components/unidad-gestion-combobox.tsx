@@ -63,7 +63,7 @@ export function UnidadGestionCombobox({ value, onChange, disabled }: UnidadGesti
             ) : value ? (
               value
             ) : (
-              "Selecciona una unidad de gestión..."
+              "Selecciona una unidad de gestión de calidad..."
             )}
             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
@@ -71,9 +71,9 @@ export function UnidadGestionCombobox({ value, onChange, disabled }: UnidadGesti
       />
       <PopoverContent className="w-full p-0" align="start">
         <Command>
-          <CommandInput placeholder="Buscar unidad de gestión..." />
+          <CommandInput placeholder="Buscar unidad de gestión de calidad..." />
           <CommandList>
-            <CommandEmpty>No se encontró ninguna unidad de gestión.</CommandEmpty>
+            <CommandEmpty>No se encontró ninguna unidad de gestión de calidad.</CommandEmpty>
             <CommandGroup>
               {options.map((option) => (
                 <CommandItem
