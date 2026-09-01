@@ -29,7 +29,6 @@ import { ProcesoCombobox } from "@/components/proceso-combobox"
 import { DatePicker } from "@/components/ui/date-picker"
 import {
   useCreateDocumentoMutation,
-  useUpdateDocumentoMutation,
   useUploadMultipleMediaFilesMutation,
 } from "@/modules/documento/api/documentoApi"
 import toast from "react-hot-toast"
@@ -46,11 +45,11 @@ const getTodayLocalString = () => {
 export function CreateDocumentoForm({ className, ...props }: React.ComponentProps<"form">) {
   const navigate = useNavigate()
   const [createDocumento, { isLoading: isCreating }] = useCreateDocumentoMutation()
-  const [updateDocumento, { isLoading: isUpdating }] = useUpdateDocumentoMutation()
   const [uploadMultipleMediaFiles, { isLoading: isUploading }] = useUploadMultipleMediaFilesMutation()
 
   const [loadingStatusText, setLoadingStatusText] = useState<string>("")
-  const isSubmitting = isCreating || isUpdating || isUploading || !!loadingStatusText
+  const [uploadProgress, setUploadProgress] = useState<number>(0)
+  const isSubmitting = isCreating || isUploading || !!loadingStatusText
 
   // Wizard Step state (1 o 2)
   const [currentStep, setCurrentStep] = useState<1 | 2>(1)
@@ -136,8 +135,35 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
     }
 
     try {
-      // 1. Guardar primero el registro del documento para generar su ID
-      setLoadingStatusText("Guardando información del documento...")
+      let uploadedUrls: string[] = []
+      let primaryUrl = ""
+      let primaryNombre = selectedFilesInfo[0]?.nombre || ""
+      let primaryTamaño = selectedFilesInfo[0]?.tamaño || ""
+
+      // 1. PRIMERO: Subir archivo(s) al endpoint de Media
+      if (realFiles.length > 0) {
+        setUploadProgress(35)
+        setLoadingStatusText(`Subiendo ${realFiles.length} archivo(s) al servidor de Media...`)
+
+        const formData = new FormData()
+        realFiles.forEach((file) => {
+          formData.append("files", file)
+        })
+        formData.append("path", "documentos")
+
+        const mediaRes = await uploadMultipleMediaFiles(formData).unwrap()
+        uploadedUrls = mediaRes.urls || mediaRes.files?.map((f) => f.url) || []
+
+        if (uploadedUrls.length > 0) {
+          primaryUrl = uploadedUrls[0]
+          primaryNombre = realFiles[0].name
+          primaryTamaño = `${(realFiles[0].size / (1024 * 1024)).toFixed(2)} MB`
+        }
+      }
+
+      // 2. SEGUNDO: Registrar el documento enviando las URLs retornadas por Media
+      setUploadProgress(75)
+      setLoadingStatusText("Registrando documento con las URLs de Media...")
 
       let fechaIsoConHora = fechaDocumento
       if (fechaDocumento) {
@@ -148,7 +174,7 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
         fechaIsoConHora = `${fechaDocumento}T${hours}:${minutes}:${seconds}`
       }
 
-      const newDoc = await createDocumento({
+      await createDocumento({
         codigo: codigo.trim(),
         nombre: nombre.trim(),
         unidadGestion,
@@ -158,46 +184,12 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
         responsableId,
         descripcion: descripcion.trim() || undefined,
         fechaDocumento: fechaIsoConHora,
+        archivoUrl: primaryUrl || undefined,
+        pathArchivos: uploadedUrls,
         activo,
       }).unwrap()
 
-      // 2. Subir todos los archivos al endpoint /media/upload-multiple con path = 'documentos/{id}'
-      let allUploadedUrls: string[] = []
-      let primaryArchivoUrl = ""
-      let primaryArchivoNombre = selectedFilesInfo[0]?.nombre || ""
-      let primaryArchivoTamaño = selectedFilesInfo[0]?.tamaño || ""
-
-      if (realFiles.length > 0) {
-        setLoadingStatusText(`Subiendo ${realFiles.length} archivo(s) a /media/documentos/${newDoc.id}...`)
-
-        const formData = new FormData()
-        realFiles.forEach((file) => {
-          formData.append("files", file)
-        })
-        formData.append("path", `documentos/${newDoc.id}`)
-
-        const uploadRes = await uploadMultipleMediaFiles(formData).unwrap()
-        allUploadedUrls = uploadRes.urls || uploadRes.files?.map((f) => f.url) || []
-
-        if (allUploadedUrls.length > 0) {
-          primaryArchivoUrl = allUploadedUrls[0]
-          primaryArchivoNombre = realFiles[0].name
-          primaryArchivoTamaño = `${(realFiles[0].size / (1024 * 1024)).toFixed(2)} MB`
-        }
-
-        // 3. Actualizar el documento guardando el array pathArchivos en la BD
-        setLoadingStatusText("Guardando lista de archivos en el documento...")
-        await updateDocumento({
-          id: newDoc.id,
-          data: {
-            archivoUrl: primaryArchivoUrl,
-            archivoNombre: primaryArchivoNombre,
-            archivoTamaño: primaryArchivoTamaño,
-            pathArchivos: allUploadedUrls,
-          },
-        }).unwrap()
-      }
-
+      setUploadProgress(100)
       toast.success("Documento y archivo(s) registrados exitosamente")
       navigate("/inicio/documentos")
     } catch (error: any) {
@@ -206,19 +198,62 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
       toast.error(Array.isArray(message) ? message.join(", ") : message)
     } finally {
       setLoadingStatusText("")
+      setUploadProgress(0)
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className={cn("w-full mx-auto flex flex-col gap-6", className)} {...props}>
-      
+    <form onSubmit={handleSubmit} className={cn("w-full mx-auto flex flex-col gap-6 relative", className)} {...props}>
+
+      {/* OVERLAY DE CIRCULAR PROGRESS CARGANDO */}
+      {isSubmitting && (
+        <div className="fixed inset-0 bg-background/80 backdrop-blur-xs z-50 flex flex-col items-center justify-center gap-4 animate-in fade-in duration-200">
+          <div className="relative flex items-center justify-center">
+            {/* SVG Circular Progress Ring */}
+            <svg className="w-24 h-24 transform -rotate-90">
+              <circle
+                cx="48"
+                cy="48"
+                r="38"
+                stroke="currentColor"
+                strokeWidth="6"
+                className="text-muted/30"
+                fill="transparent"
+              />
+              <circle
+                cx="48"
+                cy="48"
+                r="38"
+                stroke="currentColor"
+                strokeWidth="6"
+                className="text-red-600 transition-all duration-300 ease-out"
+                strokeDasharray={2 * Math.PI * 38}
+                strokeDashoffset={2 * Math.PI * 38 * (1 - uploadProgress / 100)}
+                strokeLinecap="round"
+                fill="transparent"
+              />
+            </svg>
+            <div className="absolute flex flex-col items-center justify-center">
+              <span className="text-sm font-black text-foreground">{uploadProgress}%</span>
+            </div>
+          </div>
+          <div className="text-center space-y-1">
+            <p className="text-sm font-bold text-foreground flex items-center gap-2">
+              <Loader2 className="h-4 w-4 animate-spin text-red-600" />
+              {loadingStatusText || "Procesando..."}
+            </p>
+            <p className="text-xs text-muted-foreground">Por favor espere un momento</p>
+          </div>
+        </div>
+      )}
+
       {/* BARRA DE PASOS SUPERIOR (2 PASOS) */}
       <div className="w-full bg-card border rounded-lg p-5 shadow-xs">
         <div className="flex items-center justify-between max-w-xl mx-auto relative">
-          
+
           {/* Línea conectora de fondo */}
           <div className="absolute top-1/2 left-8 right-8 h-1 bg-muted -translate-y-1/2 -z-0" />
-          
+
           {/* Línea conectora roja que se llena según el paso */}
           <div
             className="absolute top-1/2 left-8 h-1 bg-red-600 transition-all duration-500 -translate-y-1/2 -z-0"
@@ -239,8 +274,8 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
                 currentStep > 1
                   ? "bg-red-600 text-white border-red-600"
                   : currentStep === 1
-                  ? "bg-red-600 text-white border-red-600 ring-4 ring-red-100 dark:ring-red-950/40"
-                  : "bg-muted text-muted-foreground border-muted"
+                    ? "bg-red-600 text-white border-red-600 ring-4 ring-red-100 dark:ring-red-950/40"
+                    : "bg-muted text-muted-foreground border-muted"
               )}
             >
               {currentStep > 1 ? <Check className="h-4 w-4" /> : "1"}
@@ -506,7 +541,7 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
                       Arrastre sus archivos aquí o haga clic para seleccionar
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">
-                      Se guardarán automáticamente en <code className="font-mono text-red-600">/media/documentos/[ID_DOCUMENTO]</code>
+                      Se enviarán primero a Media y se guardarán en <code className="font-mono text-red-600">/media/documentos</code>
                     </p>
                     <div className="flex items-center gap-3 mt-4 text-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-1 font-semibold text-red-600 bg-red-50 px-2 py-1 rounded">
@@ -626,7 +661,7 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
               {isSubmitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>{loadingStatusText || "Procesando..."}</span>
+                  <span>Procesando...</span>
                 </>
               ) : (
                 <>

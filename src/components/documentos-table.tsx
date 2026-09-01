@@ -1,7 +1,26 @@
 import { useState } from "react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
-import { MoreHorizontalIcon, PencilIcon, Trash2Icon, EyeIcon, FileText, DownloadIcon, Loader2, ExternalLinkIcon } from "lucide-react"
+import {
+  MoreHorizontalIcon,
+  PencilIcon,
+  Trash2Icon,
+  EyeIcon,
+  FileText,
+  DownloadIcon,
+  Loader2,
+  ExternalLinkIcon,
+  Building2,
+  Layers,
+  GitBranch,
+  UserCheck,
+  FileSpreadsheet,
+  FileImage,
+  FileCode,
+  File,
+  Calendar,
+  Info
+} from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useNavigate } from "react-router-dom"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
@@ -38,8 +57,96 @@ export function DocumentosTable() {
       : `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${url}`
   }
 
-  const handleDownloadFileUrl = (url: string) => {
+  const handleViewFileUrl = (url: string) => {
     window.open(getFullUrl(url), "_blank")
+  }
+
+  const handleDownloadFileUrl = async (url: string, fileName?: string) => {
+    const fullUrl = getFullUrl(url)
+    const name = fileName || url.split("/").pop() || "documento"
+    try {
+      const response = await fetch(fullUrl)
+      const blob = await response.blob()
+      const blobUrl = window.URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = blobUrl
+      a.download = name
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      window.URL.revokeObjectURL(blobUrl)
+      toast.success("Descarga iniciada")
+    } catch {
+      const a = document.createElement("a")
+      a.href = fullUrl
+      a.download = name
+      a.target = "_blank"
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+    }
+  }
+
+  // Helper para obtener icono, extensión y nombre visual limpio
+  const getFileConfig = (url: string, defaultName?: string) => {
+    const rawFileName = url.split("/").pop() || defaultName || "archivo"
+    const ext = rawFileName.includes(".") ? rawFileName.split(".").pop()?.toLowerCase() || "" : ""
+
+    // Determinar nombre legible si viene nombre asignado en doc
+    const displayName = defaultName && defaultName.trim() !== "" ? defaultName : rawFileName
+
+    if (ext === "pdf") {
+      return {
+        extLabel: "PDF",
+        icon: FileText,
+        badgeStyle: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-200/50 dark:border-rose-900/50",
+        iconColor: "text-rose-600 dark:text-rose-400",
+        displayName,
+      }
+    }
+    if (["doc", "docx"].includes(ext)) {
+      return {
+        extLabel: ext.toUpperCase(),
+        icon: FileText,
+        badgeStyle: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-200/50 dark:border-blue-900/50",
+        iconColor: "text-blue-600 dark:text-blue-400",
+        displayName,
+      }
+    }
+    if (["xls", "xlsx", "csv"].includes(ext)) {
+      return {
+        extLabel: ext.toUpperCase(),
+        icon: FileSpreadsheet,
+        badgeStyle: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-200/50 dark:border-emerald-900/50",
+        iconColor: "text-emerald-600 dark:text-emerald-400",
+        displayName,
+      }
+    }
+    if (["png", "jpg", "jpeg", "webp", "gif", "svg"].includes(ext)) {
+      return {
+        extLabel: ext.toUpperCase(),
+        icon: FileImage,
+        badgeStyle: "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-200/50 dark:border-purple-900/50",
+        iconColor: "text-purple-600 dark:text-purple-400",
+        displayName,
+      }
+    }
+    if (["json", "xml", "html", "js", "ts"].includes(ext)) {
+      return {
+        extLabel: ext.toUpperCase(),
+        icon: FileCode,
+        badgeStyle: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-200/50 dark:border-amber-900/50",
+        iconColor: "text-amber-600 dark:text-amber-400",
+        displayName,
+      }
+    }
+    return {
+      extLabel: ext ? ext.toUpperCase() : "FILE",
+      icon: File,
+      badgeStyle: "bg-primary/10 text-primary border-primary/20",
+      iconColor: "text-primary",
+      displayName,
+    }
   }
 
   if (isLoading) {
@@ -128,10 +235,16 @@ export function DocumentosTable() {
                             Ver Detalle
                           </DropdownMenuItem>
                           {doc.archivoUrl && (
-                            <DropdownMenuItem onClick={() => handleDownloadFileUrl(doc.archivoUrl!)}>
-                              <DownloadIcon className="mr-2 h-4 w-4" />
-                              Descargar archivo
-                            </DropdownMenuItem>
+                            <>
+                              <DropdownMenuItem onClick={() => handleViewFileUrl(doc.archivoUrl!)}>
+                                <EyeIcon className="mr-2 h-4 w-4 text-primary" />
+                                Ver archivo
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleDownloadFileUrl(doc.archivoUrl!, doc.archivoNombre)}>
+                                <DownloadIcon className="mr-2 h-4 w-4 text-primary" />
+                                Descargar archivo
+                              </DropdownMenuItem>
+                            </>
                           )}
                           <DropdownMenuItem onClick={() => navigate(`/inicio/documentos/nuevo`)}>
                             <PencilIcon className="mr-2 h-4 w-4" />
@@ -157,74 +270,135 @@ export function DocumentosTable() {
 
       {/* MODAL DETALLE DOCUMENTO */}
       <Dialog open={!!selectedDoc} onOpenChange={(open) => !open && setSelectedDoc(null)}>
-        <DialogContent className="sm:max-w-xl">
-          <DialogHeader>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="font-mono text-xs px-2 py-0.5 rounded bg-primary/10 text-primary font-bold">
+        <DialogContent className="sm:max-w-2xl p-6 gap-0 overflow-hidden">
+          <DialogHeader className="space-y-1.5 pb-4">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center font-mono text-xs px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-bold">
                 {selectedDoc?.codigo}
               </span>
+              {selectedDoc?.tipoDocumento?.nombre && (
+                <span className="text-xs px-2.5 py-0.5 rounded-full bg-muted text-muted-foreground font-medium border">
+                  {selectedDoc.tipoDocumento.nombre}
+                </span>
+              )}
             </div>
-            <DialogTitle className="text-xl font-bold">{selectedDoc?.nombre}</DialogTitle>
-            <DialogDescription>
-              {selectedDoc?.tipoDocumento?.nombre ?? "Documento"} {selectedDoc?.fechaDocumento ? `• (${String(selectedDoc.fechaDocumento).split("T")[0]})` : ""}
-            </DialogDescription>
+            <DialogTitle className="text-xl font-bold tracking-tight text-foreground">
+              {selectedDoc?.nombre}
+            </DialogTitle>
+            {selectedDoc?.fechaDocumento && (
+              <DialogDescription className="flex items-center gap-1.5 text-xs text-muted-foreground pt-0.5">
+                <Calendar className="h-3.5 w-3.5" />
+                <span>Fecha del documento: {String(selectedDoc.fechaDocumento).split("T")[0]}</span>
+              </DialogDescription>
+            )}
           </DialogHeader>
 
-          <div className="space-y-4 py-2">
-            <div className="grid grid-cols-2 gap-3 p-3 bg-muted/40 rounded-lg text-sm">
-              <div>
-                <p className="text-xs text-muted-foreground uppercase font-semibold">Unidad de Gestión</p>
-                <p className="font-medium mt-0.5">{selectedDoc?.unidadGestion ?? "—"}</p>
+          <div className="space-y-4 py-1">
+            {/* DESCRIPCIÓN SI EXISTE */}
+            {selectedDoc?.descripcion && (
+              <div className="p-3.5 rounded-xl bg-muted/30 border text-xs leading-relaxed text-muted-foreground flex gap-2.5 items-start">
+                <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold text-foreground mb-0.5">Descripción</p>
+                  <p>{selectedDoc.descripcion}</p>
+                </div>
               </div>
-              <div>
-                <p className="text-xs text-muted-foreground uppercase font-semibold">Área</p>
-                <p className="font-medium mt-0.5">{selectedDoc?.area?.nombre ?? "—"}</p>
+            )}
+
+            {/* GRID DE INFORMACIÓN */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 p-4 bg-muted/30 border rounded-xl text-sm">
+              <div className="flex items-start gap-2.5">
+                <Building2 className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Unidad de Gestión</p>
+                  <p className="font-medium text-foreground mt-0.5 text-xs sm:text-sm">{selectedDoc?.unidadGestion || "—"}</p>
+                </div>
               </div>
-              <div>
-                <p className="text-xs text-muted-foreground uppercase font-semibold">Proceso Relacionado</p>
-                <p className="font-medium mt-0.5 text-primary">{selectedDoc?.proceso?.nombre ?? "—"}</p>
+              <div className="flex items-start gap-2.5">
+                <Layers className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Área</p>
+                  <p className="font-medium text-foreground mt-0.5 text-xs sm:text-sm">{selectedDoc?.area?.nombre || "—"}</p>
+                </div>
               </div>
-              <div>
-                <p className="text-xs text-muted-foreground uppercase font-semibold">Responsable</p>
-                <p className="font-medium mt-0.5">
-                  {selectedDoc?.responsable?.nombres
-                    ? `${selectedDoc.responsable.nombres} ${selectedDoc.responsable.apellidoPaterno || ''}`
-                    : "—"}
-                </p>
+              <div className="flex items-start gap-2.5">
+                <GitBranch className="h-4 w-4 text-primary mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Proceso Relacionado</p>
+                  <p className="font-semibold text-primary mt-0.5 text-xs sm:text-sm">{selectedDoc?.proceso?.nombre || "—"}</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <UserCheck className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Responsable</p>
+                  <p className="font-medium text-foreground mt-0.5 text-xs sm:text-sm">
+                    {selectedDoc?.responsable?.nombres
+                      ? `${selectedDoc.responsable.nombres} ${selectedDoc.responsable.apellidoPaterno || ''}`.trim()
+                      : "—"}
+                  </p>
+                </div>
               </div>
             </div>
 
-            {/* LISTA DE ARCHIVOS ADJUNTOS EN PATHARCHIVOS */}
+            {/* LISTA DE ARCHIVOS ADJUNTOS */}
             {((selectedDoc?.pathArchivos && selectedDoc.pathArchivos.length > 0) || selectedDoc?.archivoUrl) && (
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Archivos adjuntos ({(selectedDoc?.pathArchivos?.length || 1)})
-                </p>
+              <div className="space-y-2 pt-1">
+                <div className="flex items-center justify-between">
+                  <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                    Archivos adjuntos ({(selectedDoc?.pathArchivos?.length || 1)})
+                  </p>
+                  {selectedDoc?.archivoTamaño && (
+                    <span className="text-[11px] text-muted-foreground">
+                      Tamaño: {selectedDoc.archivoTamaño}
+                    </span>
+                  )}
+                </div>
                 <div className="space-y-2">
                   {(selectedDoc?.pathArchivos && selectedDoc.pathArchivos.length > 0
                     ? selectedDoc.pathArchivos
                     : [selectedDoc!.archivoUrl!]
                   ).map((url, idx) => {
-                    const fileName = url.split("/").pop() || `Archivo ${idx + 1}`
+                    const fileConfig = getFileConfig(url, selectedDoc?.archivoNombre)
+                    const IconComponent = fileConfig.icon
+
                     return (
-                      <div key={idx} className="p-3 border rounded-lg bg-card flex items-center justify-between">
-                        <div className="flex items-center gap-3 overflow-hidden">
-                          <div className="p-2 bg-red-600 text-white rounded font-bold text-xs uppercase shrink-0">
-                            FILE
+                      <div
+                        key={idx}
+                        className="p-3 border rounded-xl bg-card hover:bg-accent/40 transition-colors flex items-center justify-between gap-3 shadow-2xs"
+                      >
+                        <div className="flex items-center gap-3 overflow-hidden min-w-0">
+                          {/* BADGE ICONO EXTENSIÓN */}
+                          <div className={`p-2 rounded-lg border flex items-center justify-center shrink-0 ${fileConfig.badgeStyle}`}>
+                            <IconComponent className={`h-4 w-4 ${fileConfig.iconColor}`} />
                           </div>
-                          <div className="truncate">
-                            <p className="text-sm font-semibold truncate">{fileName}</p>
-                            <p className="text-xs text-muted-foreground font-mono truncate">{url}</p>
+                          <div className="truncate min-w-0">
+                            <p className="text-xs font-bold text-foreground truncate" title={fileConfig.displayName}>
+                              {fileConfig.displayName}
+                            </p>
+                            <p className="text-[10px] text-muted-foreground font-mono truncate" title={url}>
+                              {url}
+                            </p>
                           </div>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => handleDownloadFileUrl(url)}
+                            className="h-8 text-xs px-3 gap-1.5 shadow-2xs hover:bg-accent"
+                            onClick={() => handleViewFileUrl(url)}
                           >
-                            <ExternalLinkIcon className="h-4 w-4 mr-1" />
-                            Ver / Descargar
+                            <EyeIcon className="h-3.5 w-3.5 text-primary" />
+                            Ver
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="default"
+                            className="h-8 text-xs px-3 gap-1.5 shadow-xs"
+                            onClick={() => handleDownloadFileUrl(url, fileConfig.displayName)}
+                          >
+                            <DownloadIcon className="h-3.5 w-3.5" />
+                            Descargar
                           </Button>
                         </div>
                       </div>
@@ -235,8 +409,8 @@ export function DocumentosTable() {
             )}
           </div>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setSelectedDoc(null)}>
+          <DialogFooter className="-mx-6 -mb-6 mt-4 px-6 py-3.5 bg-muted/40 border-t flex justify-end rounded-b-xl">
+            <Button variant="outline" className="h-8 text-xs px-4" onClick={() => setSelectedDoc(null)}>
               Cerrar
             </Button>
           </DialogFooter>
@@ -255,3 +429,4 @@ export function DocumentosTable() {
     </>
   )
 }
+

@@ -12,6 +12,7 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { RolesTable } from "@/components/roles-table"
 import { useNavigate } from "react-router-dom"
+import { PlusIcon } from "lucide-react"
 
 export function RolesPage() {
   const navigate = useNavigate();
@@ -44,7 +45,10 @@ export function RolesPage() {
         <div className="flex flex-1 flex-col gap-4 p-4 pt-8">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-2xl font-bold tracking-tight">Lista de Roles</h2>
-            <Button onClick={() => navigate('/inicio/roles/nuevo')}>Crear Rol</Button>
+            <Button onClick={() => navigate('/inicio/roles/nuevo')} className="gap-2 bg-red-700 hover:bg-red-800 text-white">
+              <PlusIcon className="h-4 w-4" />
+              Crear Rol
+            </Button>
           </div>
           <RolesTable />
         </div>

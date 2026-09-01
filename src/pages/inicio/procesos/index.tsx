@@ -12,6 +12,7 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { ProcesosTable } from "@/components/procesos-table"
 import { useNavigate } from "react-router-dom"
+import { PlusIcon } from "lucide-react"
 
 export function ProcesosPage() {
   const navigate = useNavigate()
@@ -42,7 +43,8 @@ export function ProcesosPage() {
               <h2 className="text-2xl font-bold tracking-tight">Listado de Procesos</h2>
               <p className="text-sm text-muted-foreground mt-1">Gestiona los procesos del sistema de gestión de calidad.</p>
             </div>
-            <Button onClick={() => navigate("/inicio/procesos/nuevo")}>
+            <Button onClick={() => navigate("/inicio/procesos/nuevo")} className="gap-2 bg-red-700 hover:bg-red-800 text-white">
+              <PlusIcon className="h-4 w-4" />
               Crear Proceso
             </Button>
           </div>

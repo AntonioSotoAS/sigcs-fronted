@@ -12,6 +12,7 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { UnidadesGestionTable } from "@/components/unidades-gestion-table"
 import { useNavigate } from "react-router-dom"
+import { PlusIcon } from "lucide-react"
 
 export function UnidadesGestionPage() {
   const navigate = useNavigate();
@@ -44,7 +45,10 @@ export function UnidadesGestionPage() {
         <div className="flex flex-1 flex-col gap-4 p-4 pt-8">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-2xl font-bold tracking-tight">Lista de Unidades de Gestión de Calidad</h2>
-            <Button onClick={() => navigate('/inicio/unidades-gestion/nuevo')}>Crear Unidad de Gestión</Button>
+            <Button onClick={() => navigate('/inicio/unidades-gestion/nuevo')} className="gap-2 bg-red-700 hover:bg-red-800 text-white">
+              <PlusIcon className="h-4 w-4" />
+              Crear Unidad de Gestión
+            </Button>
           </div>
           <UnidadesGestionTable />
         </div>
