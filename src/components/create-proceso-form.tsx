@@ -128,8 +128,8 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
     if (typeof paso.responsable === "object" && paso.responsable !== null) {
       return `${paso.responsable.nombres || ''} ${paso.responsable.apellidoPaterno || ''}`.trim()
     }
-    if (typeof paso.responsable === "string" && paso.responsable.trim()) {
-      return paso.responsable
+    if (typeof (paso.responsable as any) === "string" && (paso.responsable as any).trim()) {
+      return paso.responsable as any
     }
     if (paso.responsableId) {
       const u = usuarios.find((user) => user.id === paso.responsableId)
