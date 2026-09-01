@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent } from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
 import { useNavigate } from "react-router-dom"
 import {
   FileText,
@@ -26,7 +25,6 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { AreaCombobox } from "@/components/area-combobox"
 import { UserCombobox } from "@/components/user-combobox"
 import { TipoDocumentoCombobox } from "@/components/tipo-documento-combobox"
-import { UnidadGestionCombobox } from "@/components/unidad-gestion-combobox"
 import { ProcesoCombobox } from "@/components/proceso-combobox"
 import { DatePicker } from "@/components/ui/date-picker"
 import {
@@ -36,7 +34,6 @@ import {
 } from "@/modules/documento/api/documentoApi"
 import toast from "react-hot-toast"
 
-// Función para obtener la fecha local actual en formato YYYY-MM-DD
 const getTodayLocalString = () => {
   const d = new Date()
   const year = d.getFullYear()
@@ -55,19 +52,30 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
   const [uploadProgress, setUploadProgress] = useState<number>(0)
   const isSubmitting = isCreating || isUploading || !!loadingStatusText
 
-  // Wizard Step state (1 o 2)
   const [currentStep, setCurrentStep] = useState<1 | 2>(1)
 
   // Form State - Sección 1: Información del documento
   const [codigo, setCodigo] = useState("")
   const [nombre, setNombre] = useState("")
-  const [unidadGestion, setUnidadGestion] = useState("")
+  
+  // Unidad de Gestión precargada y fija de la sesión
+  const [unidadGestion] = useState(() => {
+    try {
+      const raw = localStorage.getItem("active_unidad_gestion")
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        return parsed.nombre || ""
+      }
+    } catch {}
+    return ""
+  })
+
   const [tipoDocumentoId, setTipoDocumentoId] = useState<number | undefined>()
   const [areaId, setAreaId] = useState<number | undefined>()
   const [procesoId, setProcesoId] = useState<number | undefined>()
   const [responsableId, setResponsableId] = useState<number | undefined>()
   const [descripcion, setDescripcion] = useState("")
-  const [activo, setActivo] = useState(true)
+  const [activo] = useState(true)
 
   // Form State - Sección 2: Fecha y Archivos
   const [fechaDocumento, setFechaDocumento] = useState(getTodayLocalString)
@@ -76,7 +84,6 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
     Array<{ nombre: string; tamaño: string }>
   >([])
 
-  // Helper para realizar la subida FormData reportando progreso en tiempo real
   const uploadWithProgress = (formData: FormData, onProgress: (percent: number, statusText: string) => void): Promise<any> => {
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest()
@@ -121,7 +128,6 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
     })
   }
 
-  // Manejar selección de archivos desde el input
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       const filesArray = Array.from(e.target.files)
@@ -136,7 +142,6 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
     }
   }
 
-  // Eliminar un archivo seleccionado
   const handleRemoveFile = (index: number) => {
     setSelectedFilesInfo((prev) => prev.filter((_, i) => i !== index))
     setRealFiles((prev) => prev.filter((_, i) => i !== index))
@@ -226,7 +231,6 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
       {isSubmitting && (
         <div className="fixed inset-0 bg-background/80 backdrop-blur-xs z-50 flex flex-col items-center justify-center gap-4 animate-in fade-in duration-200">
           <div className="relative flex items-center justify-center">
-            {/* SVG Circular Progress Ring */}
             <svg className="w-24 h-24 transform -rotate-90">
               <circle
                 cx="48"
@@ -264,14 +268,10 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
         </div>
       )}
 
-      {/* BARRA DE PASOS SUPERIOR (2 PASOS) */}
+      {/* BARRA DE PASOS SUPERIOR */}
       <div className="w-full bg-card border rounded-lg p-5 shadow-xs">
         <div className="flex items-center justify-between max-w-xl mx-auto relative">
-
-          {/* Línea conectora de fondo */}
           <div className="absolute top-1/2 left-8 right-8 h-1 bg-muted -translate-y-1/2 -z-0" />
-
-          {/* Línea conectora roja que se llena según el paso */}
           <div
             className="absolute top-1/2 left-8 h-1 bg-red-600 transition-all duration-500 -translate-y-1/2 -z-0"
             style={{
@@ -279,7 +279,6 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
             }}
           />
 
-          {/* PASO 1 */}
           <button
             type="button"
             onClick={() => setCurrentStep(1)}
@@ -307,7 +306,6 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
             </span>
           </button>
 
-          {/* PASO 2 */}
           <button
             type="button"
             onClick={() => {
@@ -338,7 +336,7 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
         </div>
       </div>
 
-      {/* CONTENIDO DEL PASO ACTUAL A ANCHO COMPLETO */}
+      {/* CONTENIDO DEL PASO ACTUAL */}
       <div className="w-full">
         {/* PASO 1: INFORMACIÓN DEL DOCUMENTO */}
         {currentStep === 1 && (
@@ -385,17 +383,22 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
                   </Field>
                 </div>
 
-                {/* Fila 2: Unidad de gestión + Tipo de documento */}
+                {/* Fila 2: Unidad de gestión (FIJA Y DESHABILITADA) + Tipo de documento */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Field>
-                    <FieldLabel htmlFor="unidadGestion" className="text-xs font-semibold uppercase">
-                      Unidad de Gestión de Calidad <span className="text-destructive">*</span>
+                    <FieldLabel htmlFor="unidadGestion" className="text-xs font-semibold uppercase flex items-center justify-between">
+                      <span>Unidad de Gestión de Calidad <span className="text-destructive">*</span></span>
+                      <span className="text-[10px] text-emerald-600 font-bold uppercase tracking-wider">Unidad Activa</span>
                     </FieldLabel>
-                    <UnidadGestionCombobox
-                      value={unidadGestion}
-                      onChange={(val) => setUnidadGestion(val)}
-                      disabled={isSubmitting}
+                    <Input
+                      id="unidadGestion"
+                      value={unidadGestion || "Sin Unidad Activa"}
+                      disabled={true}
+                      className="bg-muted text-foreground font-semibold cursor-not-allowed border-muted-foreground/30"
                     />
+                    <p className="text-[11px] text-muted-foreground mt-1">
+                      Fijada automáticamente según tu Unidad de Gestión seleccionada para la sesión.
+                    </p>
                   </Field>
 
                   <Field>
@@ -437,7 +440,7 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
 
                   <Field className="relative">
                     <FieldLabel htmlFor="procesoId" className="text-xs font-semibold uppercase">
-                      Proceso <span className="text-destructive">*</span>
+                      Procedimiento <span className="text-destructive">*</span>
                     </FieldLabel>
                     <ProcesoCombobox
                       value={procesoId}
@@ -448,17 +451,17 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
                     />
                     {!areaId ? (
                       <p className="text-[11px] text-amber-600 font-medium mt-1">
-                        ⚠️ Selecciona un área primero para habilitar sus procesos.
+                        Selecciona un área primero para habilitar sus procedimientos.
                       </p>
                     ) : (
                       <p className="text-[11px] text-muted-foreground mt-1">
-                        Procesos principales disponibles para el área seleccionada
+                        Procedimientos principales disponibles para el área seleccionada
                       </p>
                     )}
                   </Field>
                 </div>
 
-                {/* Fila 4: Responsable (UserCombobox) */}
+                {/* Fila 4: Responsable */}
                 <Field>
                   <FieldLabel htmlFor="responsableId" className="text-xs font-semibold uppercase">
                     Responsable <span className="text-destructive">*</span>
@@ -500,7 +503,6 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
               </div>
 
               <FieldGroup className="space-y-5">
-                {/* Fila 1: Fecha del documento */}
                 <Field>
                   <FieldLabel htmlFor="fechaDocumento" className="text-xs font-semibold uppercase">
                     Fecha del documento <span className="text-destructive">*</span>
@@ -513,7 +515,6 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
                   />
                 </Field>
 
-                {/* Subir Archivo(s) Dropzone */}
                 <Field>
                   <FieldLabel className="text-xs font-semibold uppercase flex items-center justify-between">
                     <span>Subir archivo(s) <span className="text-destructive">*</span></span>
@@ -553,7 +554,6 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
                   </div>
                 </Field>
 
-                {/* Lista de archivos seleccionados */}
                 {selectedFilesInfo.length > 0 && (
                   <div className="p-4 border rounded-lg bg-card space-y-3">
                     <div className="flex items-center justify-between">
@@ -597,12 +597,12 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
                   </div>
                 )}
 
-                {/* Resumen final */}
                 <div className="p-4 rounded-lg bg-muted/20 border space-y-2 text-xs">
                   <p className="font-bold text-muted-foreground uppercase tracking-wider">Resumen del documento</p>
                   <div className="grid grid-cols-2 gap-3 text-foreground">
                     <div><span className="text-muted-foreground block text-[10px]">CÓDIGO</span> <strong>{codigo}</strong></div>
                     <div><span className="text-muted-foreground block text-[10px]">NOMBRE</span> <strong>{nombre}</strong></div>
+                    <div><span className="text-muted-foreground block text-[10px]">UNIDAD DE GESTIÓN</span> <strong>{unidadGestion || "—"}</strong></div>
                   </div>
                 </div>
               </FieldGroup>
@@ -611,7 +611,6 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
         )}
       </div>
 
-      {/* BOTONES NAVEGACIÓN PASO A PASO */}
       <div className="flex items-center justify-between pt-4 border-t pb-8 w-full">
         <div>
           {currentStep > 1 && (

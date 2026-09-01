@@ -1,5 +1,6 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom"
 import { LoginPage } from "@/pages/auth/login"
+import SeleccionarUnidadPage from "@/pages/seleccionar-unidad/index"
 import { Dashboard } from "@/pages/inicio/index"
 import { UsuariosPage } from "@/pages/inicio/usuarios/index"
 import { UsuariosNuevoPage } from "@/pages/inicio/usuarios/nuevo"
@@ -22,6 +23,7 @@ import { DocumentosEditarPage } from "@/pages/inicio/documentos/editar"
 import { TiposDocumentoPage } from "@/pages/inicio/tipos-documento/index"
 
 import { ProtectedRoute, PublicRoute } from "@/components/protected-route"
+import { RequireUnidadGestion } from "@/components/require-unidad-gestion"
 
 function App() {
   return (
@@ -32,26 +34,30 @@ function App() {
         </Route>
 
         <Route element={<ProtectedRoute />}>
-          <Route path="/inicio" element={<Dashboard />} />
-          <Route path="/inicio/usuarios" element={<UsuariosPage />} />
-          <Route path="/inicio/usuarios/nuevo" element={<UsuariosNuevoPage />} />
-          <Route path="/inicio/usuarios/editar/:id" element={<UsuariosEditarPage />} />
-          <Route path="/inicio/roles" element={<RolesPage />} />
-          <Route path="/inicio/roles/nuevo" element={<RolesNuevoPage />} />
-          <Route path="/inicio/roles/editar/:id" element={<RolesEditarPage />} />
-          <Route path="/inicio/areas" element={<AreasPage />} />
-          <Route path="/inicio/areas/nuevo" element={<AreasNuevoPage />} />
-          <Route path="/inicio/areas/editar/:id" element={<AreasEditarPage />} />
-          <Route path="/inicio/unidades-gestion" element={<UnidadesGestionPage />} />
-          <Route path="/inicio/unidades-gestion/nuevo" element={<UnidadesGestionNuevoPage />} />
-          <Route path="/inicio/unidades-gestion/:id/editar" element={<UnidadesGestionEditarPage />} />
-          <Route path="/inicio/procesos" element={<ProcesosPage />} />
-          <Route path="/inicio/procesos/nuevo" element={<ProcesosNuevoPage />} />
-          <Route path="/inicio/procesos/editar/:id" element={<ProcesosEditarPage />} />
-          <Route path="/inicio/tipos-documento" element={<TiposDocumentoPage />} />
-          <Route path="/inicio/documentos" element={<DocumentosPage />} />
-          <Route path="/inicio/documentos/nuevo" element={<DocumentosNuevoPage />} />
-          <Route path="/inicio/documentos/editar/:id" element={<DocumentosEditarPage />} />
+          <Route path="/seleccionar-unidad" element={<SeleccionarUnidadPage />} />
+
+          <Route element={<RequireUnidadGestion />}>
+            <Route path="/inicio" element={<Dashboard />} />
+            <Route path="/inicio/usuarios" element={<UsuariosPage />} />
+            <Route path="/inicio/usuarios/nuevo" element={<UsuariosNuevoPage />} />
+            <Route path="/inicio/usuarios/editar/:id" element={<UsuariosEditarPage />} />
+            <Route path="/inicio/roles" element={<RolesPage />} />
+            <Route path="/inicio/roles/nuevo" element={<RolesNuevoPage />} />
+            <Route path="/inicio/roles/editar/:id" element={<RolesEditarPage />} />
+            <Route path="/inicio/areas" element={<AreasPage />} />
+            <Route path="/inicio/areas/nuevo" element={<AreasNuevoPage />} />
+            <Route path="/inicio/areas/editar/:id" element={<AreasEditarPage />} />
+            <Route path="/inicio/unidades-gestion" element={<UnidadesGestionPage />} />
+            <Route path="/inicio/unidades-gestion/nuevo" element={<UnidadesGestionNuevoPage />} />
+            <Route path="/inicio/unidades-gestion/:id/editar" element={<UnidadesGestionEditarPage />} />
+            <Route path="/inicio/procesos" element={<ProcesosPage />} />
+            <Route path="/inicio/procesos/nuevo" element={<ProcesosNuevoPage />} />
+            <Route path="/inicio/procesos/editar/:id" element={<ProcesosEditarPage />} />
+            <Route path="/inicio/tipos-documento" element={<TiposDocumentoPage />} />
+            <Route path="/inicio/documentos" element={<DocumentosPage />} />
+            <Route path="/inicio/documentos/nuevo" element={<DocumentosNuevoPage />} />
+            <Route path="/inicio/documentos/editar/:id" element={<DocumentosEditarPage />} />
+          </Route>
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

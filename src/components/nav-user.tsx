@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom"
 import {
   Avatar,
   AvatarFallback,
@@ -18,7 +19,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { EllipsisVerticalIcon, CircleUserRoundIcon, CreditCardIcon, BellIcon, LogOutIcon } from "lucide-react"
+import { EllipsisVerticalIcon, CircleUserRoundIcon, CreditCardIcon, BellIcon, LogOutIcon, RefreshCwIcon } from "lucide-react"
 import { useAppDispatch } from "@/store/hooks"
 import { logout } from "@/modules/auth/store/authSlice"
 
@@ -33,6 +34,18 @@ export function NavUser({
 }) {
   const { isMobile } = useSidebar()
   const dispatch = useAppDispatch()
+  const navigate = useNavigate()
+
+  const handleCambiarUnidad = () => {
+    localStorage.removeItem("active_unidad_gestion")
+    navigate("/seleccionar-unidad")
+  }
+
+  const handleLogout = () => {
+    localStorage.removeItem("active_unidad_gestion")
+    dispatch(logout())
+    navigate("/login")
+  }
 
   return (
     <SidebarMenu>
@@ -80,23 +93,24 @@ export function NavUser({
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuItem>
-                <CircleUserRoundIcon
-                />
+                <CircleUserRoundIcon />
                 Account
               </DropdownMenuItem>
               <DropdownMenuItem>
-                <CreditCardIcon
-                />
+                <CreditCardIcon />
                 Billing
               </DropdownMenuItem>
               <DropdownMenuItem>
-                <BellIcon
-                />
+                <BellIcon />
                 Notifications
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => dispatch(logout())} className="cursor-pointer">
+            <DropdownMenuItem onClick={handleCambiarUnidad} className="cursor-pointer font-semibold text-red-700 dark:text-red-400">
+              <RefreshCwIcon className="mr-2 h-4 w-4" />
+              Cambiar Unidad de Gestión
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">
               <LogOutIcon className="mr-2 h-4 w-4" />
               Cerrar Sesión
             </DropdownMenuItem>
@@ -106,4 +120,3 @@ export function NavUser({
     </SidebarMenu>
   )
 }
-
