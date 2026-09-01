@@ -19,7 +19,7 @@ export const documentoApi = baseApi.injectEndpoints({
       providesTags: (_result, _error, id) => [{ type: "Documento", id }],
     }),
 
-    createDocumento: builder.mutation<Documento, CreateDocumentoDto>({
+    createDocumento: builder.mutation<Documento, CreateDocumentoDto | FormData>({
       query: (data) => ({
         url: "/documentos",
         method: "POST",

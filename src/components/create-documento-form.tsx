@@ -1,5 +1,6 @@
 import { useState } from "react"
 import type React from "react"
+import { useDispatch } from "react-redux"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -28,6 +29,7 @@ import { TipoDocumentoCombobox } from "@/components/tipo-documento-combobox"
 import { ProcesoCombobox } from "@/components/proceso-combobox"
 import { DatePicker } from "@/components/ui/date-picker"
 import {
+  documentoApi,
   useCreateDocumentoMutation,
   useUploadMultipleMediaFilesMutation,
 } from "@/modules/documento/api/documentoApi"
@@ -44,6 +46,7 @@ const getTodayLocalString = () => {
 
 export function CreateDocumentoForm({ className, ...props }: React.ComponentProps<"form">) {
   const navigate = useNavigate()
+  const dispatch = useDispatch()
   const [createDocumento, { isLoading: isCreating }] = useCreateDocumentoMutation()
   const [uploadMultipleMediaFiles, { isLoading: isUploading }] = useUploadMultipleMediaFilesMutation()
 
@@ -73,41 +76,79 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
   >([
     {
       nombre: "L-GPJSC-04-v01.pdf",
-      tamaño: "1.24 MB",
+      tamaño: "1.2 MB",
     },
   ])
 
+  // Helper para realizar la subida FormData reportando progreso en tiempo real
+  const uploadWithProgress = (formData: FormData, onProgress: (percent: number, statusText: string) => void): Promise<any> => {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest()
+      const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000'
+      const token = localStorage.getItem("token")
+
+      xhr.open("POST", `${apiUrl}/documentos`)
+
+      if (token) {
+        xhr.setRequestHeader("Authorization", `Bearer ${token}`)
+      }
+
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) {
+          const percent = Math.round((event.loaded / event.total) * 90)
+          onProgress(percent, `Subiendo archivo(s)... ${percent}%`)
+        }
+      }
+
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          onProgress(100, "¡Procesamiento y guardado completado!")
+          try {
+            resolve(JSON.parse(xhr.responseText))
+          } catch {
+            resolve(xhr.responseText)
+          }
+        } else {
+          try {
+            reject(JSON.parse(xhr.responseText))
+          } catch {
+            reject({ message: "Error al registrar el documento" })
+          }
+        }
+      }
+
+      xhr.onerror = () => {
+        reject({ message: "Error de red al conectar con el servidor" })
+      }
+
+      xhr.send(formData)
+    })
+  }
+
+  // Manejar selección de archivos desde el input
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       const filesArray = Array.from(e.target.files)
       setRealFiles((prev) => [...prev, ...filesArray])
 
-      const newInfos = filesArray.map((file) => ({
-        nombre: file.name,
-        tamaño: `${(file.size / (1024 * 1024)).toFixed(2)} MB`,
+      const newFilesInfo = filesArray.map((f) => ({
+        nombre: f.name,
+        tamaño: `${(f.size / (1024 * 1024)).toFixed(2)} MB`,
       }))
-      setSelectedFilesInfo((prev) => [...prev, ...newInfos])
-      toast.success(`${filesArray.length} archivo(s) seleccionado(s)`)
+
+      setSelectedFilesInfo((prev) => [...prev, ...newFilesInfo])
     }
   }
 
+  // Eliminar un archivo seleccionado
   const handleRemoveFile = (index: number) => {
-    setRealFiles((prev) => prev.filter((_, i) => i !== index))
     setSelectedFilesInfo((prev) => prev.filter((_, i) => i !== index))
+    setRealFiles((prev) => prev.filter((_, i) => i !== index))
   }
 
-  // Navegación paso a paso
-  const handleNextStep1 = () => {
-    if (!codigo.trim() || !nombre.trim()) {
-      toast.error("Por favor ingresa el código y nombre del documento (*)")
-      return
-    }
-    if (!areaId) {
-      toast.error("Por favor selecciona un área (*)")
-      return
-    }
-    if (!procesoId) {
-      toast.error("Por favor selecciona un proceso (*)")
+  const handleNextStep = () => {
+    if (!codigo.trim() || !nombre.trim() || !areaId || !procesoId) {
+      toast.error("Por favor completa los campos obligatorios (*) para continuar.")
       return
     }
     setCurrentStep(2)
@@ -122,10 +163,9 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    if (currentStep !== 2) return
-
-    if (!fechaDocumento) {
-      toast.error("Por favor selecciona la fecha del documento (*)")
+    if (!codigo.trim() || !nombre.trim() || !areaId || !procesoId) {
+      toast.error("Por favor completa los campos obligatorios (*)")
+      setCurrentStep(1)
       return
     }
 
@@ -135,35 +175,8 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
     }
 
     try {
-      let uploadedUrls: string[] = []
-      let primaryUrl = ""
-      let primaryNombre = selectedFilesInfo[0]?.nombre || ""
-      let primaryTamaño = selectedFilesInfo[0]?.tamaño || ""
-
-      // 1. PRIMERO: Subir archivo(s) al endpoint de Media
-      if (realFiles.length > 0) {
-        setUploadProgress(35)
-        setLoadingStatusText(`Subiendo ${realFiles.length} archivo(s) al servidor de Media...`)
-
-        const formData = new FormData()
-        realFiles.forEach((file) => {
-          formData.append("files", file)
-        })
-        formData.append("path", "documentos")
-
-        const mediaRes = await uploadMultipleMediaFiles(formData).unwrap()
-        uploadedUrls = mediaRes.urls || mediaRes.files?.map((f) => f.url) || []
-
-        if (uploadedUrls.length > 0) {
-          primaryUrl = uploadedUrls[0]
-          primaryNombre = realFiles[0].name
-          primaryTamaño = `${(realFiles[0].size / (1024 * 1024)).toFixed(2)} MB`
-        }
-      }
-
-      // 2. SEGUNDO: Registrar el documento enviando las URLs retornadas por Media
-      setUploadProgress(75)
-      setLoadingStatusText("Registrando documento con las URLs de Media...")
+      setUploadProgress(0)
+      setLoadingStatusText("Iniciando subida de archivo(s)... 0%")
 
       let fechaIsoConHora = fechaDocumento
       if (fechaDocumento) {
@@ -174,27 +187,35 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
         fechaIsoConHora = `${fechaDocumento}T${hours}:${minutes}:${seconds}`
       }
 
-      await createDocumento({
-        codigo: codigo.trim(),
-        nombre: nombre.trim(),
-        unidadGestion,
-        tipoDocumentoId,
-        areaId: areaId!,
-        procesoId: procesoId!,
-        responsableId,
-        descripcion: descripcion.trim() || undefined,
-        fechaDocumento: fechaIsoConHora,
-        archivoUrl: primaryUrl || undefined,
-        pathArchivos: uploadedUrls,
-        activo,
-      }).unwrap()
+      const formData = new FormData()
+      formData.append("codigo", codigo.trim())
+      formData.append("nombre", nombre.trim())
+      if (unidadGestion) formData.append("unidadGestion", unidadGestion)
+      if (tipoDocumentoId) formData.append("tipoDocumentoId", String(tipoDocumentoId))
+      formData.append("areaId", String(areaId))
+      formData.append("procesoId", String(procesoId))
+      if (responsableId) formData.append("responsableId", String(responsableId))
+      if (descripcion.trim()) formData.append("descripcion", descripcion.trim())
+      if (fechaIsoConHora) formData.append("fechaDocumento", fechaIsoConHora)
+      formData.append("activo", String(activo))
+
+      realFiles.forEach((file) => {
+        formData.append("files", file)
+      })
+
+      await uploadWithProgress(formData, (percent, statusText) => {
+        setUploadProgress(percent)
+        setLoadingStatusText(statusText)
+      })
+
+      dispatch(documentoApi.util.invalidateTags([{ type: "Documento", id: "LIST" }]))
 
       setUploadProgress(100)
       toast.success("Documento y archivo(s) registrados exitosamente")
       navigate("/inicio/documentos")
     } catch (error: any) {
       console.error("Error al registrar documento:", error)
-      const message = error?.data?.message || "Ocurrió un error al registrar el documento"
+      const message = error?.message || error?.data?.message || "Ocurrió un error al registrar el documento"
       toast.error(Array.isArray(message) ? message.join(", ") : message)
     } finally {
       setLoadingStatusText("")
@@ -644,7 +665,7 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
           {currentStep === 1 && (
             <Button
               type="button"
-              onClick={handleNextStep1}
+              onClick={handleNextStep}
               className="gap-2 bg-red-700 hover:bg-red-800 text-white font-semibold px-5"
             >
               Siguiente
