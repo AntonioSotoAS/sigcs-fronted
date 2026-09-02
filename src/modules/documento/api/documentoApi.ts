@@ -1,14 +1,34 @@
 import { baseApi } from "@/store/api/baseApi"
 import type { Documento, CreateDocumentoDto, UpdateDocumentoDto } from "../types"
 
+export interface DocumentosQueryParams {
+  page?: number
+  limit?: number
+  fechaInicio?: string
+  fechaFin?: string
+  search?: string
+  unidadGestionId?: number
+}
+
+export interface PaginatedDocumentosResponse {
+  items: Documento[]
+  total: number
+  page: number
+  limit: number
+  totalPages: number
+}
+
 export const documentoApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getDocumentos: builder.query<Documento[], void>({
-      query: () => "/documentos",
+    getDocumentos: builder.query<PaginatedDocumentosResponse, DocumentosQueryParams | void>({
+      query: (params) => ({
+        url: "/documentos",
+        params: params || undefined,
+      }),
       providesTags: (result) =>
-        result
+        result?.items
           ? [
-            ...result.map(({ id }) => ({ type: "Documento" as const, id })),
+            ...result.items.map(({ id }) => ({ type: "Documento" as const, id })),
             { type: "Documento", id: "LIST" },
           ]
           : [{ type: "Documento", id: "LIST" }],

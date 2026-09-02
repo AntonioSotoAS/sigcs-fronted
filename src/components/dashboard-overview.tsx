@@ -8,7 +8,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import {
   FileText,
   GitBranch,
-  Building2,
   Paperclip,
   PlusIcon,
   EyeIcon,
@@ -16,7 +15,6 @@ import {
   ArrowRight,
   Sparkles,
   Search,
-  Layers,
   FolderDown,
   CheckCircle2,
   FileSpreadsheet,
@@ -30,7 +28,6 @@ import {
 } from "lucide-react"
 import { useGetDocumentosQuery } from "@/modules/documento/api/documentoApi"
 import { useGetProcesosQuery } from "@/modules/proceso/api/procesoApi"
-import { useGetUnidadesGestionQuery } from "@/modules/unidad-gestion/api/unidadGestionApi"
 import { useGetAreasQuery } from "@/modules/area/api/areaApi"
 import { AreaCombobox } from "@/components/area-combobox"
 import toast from "react-hot-toast"
@@ -39,20 +36,18 @@ export function DashboardOverview() {
   const navigate = useNavigate()
   const user = useAppSelector((state) => state.auth.user)
 
-  // Determinar si el usuario es SuperAdmin / Admin (o sin usuario registrado en testing)
+  // Determinar estrictamente si el usuario es SuperAdmin
   const isSuperAdmin = useMemo(() => {
-    if (!user || !user.rol) return true
-    const roleName = (user.rol.nombre || "").toLowerCase()
-    return roleName.includes("admin") || roleName.includes("super") || roleName.includes("gerente") || user.rol.id === 1
+    if (!user || !user.rol) return false
+    const roleName = (user.rol.nombre || "").toUpperCase().trim()
+    return roleName === "SUPERADMIN" || roleName === "SUPER ADMIN" || roleName === "SUPER_ADMIN"
   }, [user])
 
   const userAreaId = user?.area?.id
   const userAreaName = user?.area?.nombre
 
-  // Estado del filtro de área (para SuperAdmin: "all" o id; para Usuario normal: locked a su areaId)
-  const [selectedAreaId, setSelectedAreaId] = useState<string | number>(
-    isSuperAdmin ? "all" : (userAreaId ?? "all")
-  )
+  // Estado del filtro de área (para SuperAdmin: "all" o id; para Usuario normal: "all" para consumir la data filtrada de la API)
+  const [selectedAreaId, setSelectedAreaId] = useState<string | number>("all")
 
   // Estado para controlar qué acordeones de procedimientos están desplegados
   const [expandedProcesses, setExpandedProcesses] = useState<Record<number, boolean>>({})
@@ -62,24 +57,28 @@ export function DashboardOverview() {
   // Límite de procedimientos visibles (por defecto 3)
   const [showAllProcesses, setShowAllProcesses] = useState(false)
 
-  const { data: documentos = [], isLoading: isLoadingDocs } = useGetDocumentosQuery()
+  const { data: docsData, isLoading: isLoadingDocs } = useGetDocumentosQuery()
+  const documentos = useMemo(() => {
+    if (!docsData) return []
+    return Array.isArray(docsData) ? docsData : (docsData.items || [])
+  }, [docsData])
+
   const { data: procesos = [], isLoading: isLoadingProcesos } = useGetProcesosQuery()
-  const { data: unidades = [] } = useGetUnidadesGestionQuery()
   const { data: areas = [] } = useGetAreasQuery()
 
   const [searchTerm, setSearchTerm] = useState("")
 
-  // Filtrar Documentos según el Área activa
+  // Filtrar Documentos según el Área activa si es SuperAdmin
   const filteredDocs = useMemo(() => {
-    if (selectedAreaId === "all") return documentos
+    if (!isSuperAdmin || selectedAreaId === "all") return documentos
     return documentos.filter((doc) => doc.area?.id === Number(selectedAreaId))
-  }, [documentos, selectedAreaId])
+  }, [documentos, selectedAreaId, isSuperAdmin])
 
-  // Filtrar Procedimientos según el Área activa
+  // Filtrar Procedimientos según el Área activa si es SuperAdmin
   const filteredProcesos = useMemo(() => {
-    if (selectedAreaId === "all") return procesos
+    if (!isSuperAdmin || selectedAreaId === "all") return procesos
     return procesos.filter((proc) => proc.area?.id === Number(selectedAreaId))
-  }, [procesos, selectedAreaId])
+  }, [procesos, selectedAreaId, isSuperAdmin])
 
   // Procedimientos que tienen formatos adjuntos y cumplen con el término de búsqueda
   const procesosConFormatosFiltrados = useMemo(() => {
@@ -183,12 +182,15 @@ export function DashboardOverview() {
       (doc.area?.nombre && doc.area.nombre.toLowerCase().includes(searchTerm.toLowerCase()))
   )
 
-  // Nombre del área seleccionada
+  // Nombre del área activa
   const activeAreaLabel = useMemo(() => {
+    if (!isSuperAdmin) {
+      return userAreaName || "Mi Área"
+    }
     if (selectedAreaId === "all") return "Todas las Áreas"
     const a = areas.find((item) => item.id === Number(selectedAreaId))
-    return a ? a.nombre : userAreaName || "Mi Área"
-  }, [selectedAreaId, areas, userAreaName])
+    return a ? a.nombre : "Área Seleccionada"
+  }, [isSuperAdmin, selectedAreaId, areas, userAreaName])
 
   return (
     <div className="space-y-6 pb-8">
@@ -265,7 +267,7 @@ export function DashboardOverview() {
               Portal del Usuario • {activeAreaLabel}
             </h1>
             <p className="text-sm md:text-base text-red-100/90 leading-relaxed">
-              Normatividad vigente, manuales de organización y plantillas estandarizadas para el área de {activeAreaLabel}.
+              Normatividad vigente, manuales de organización y plantillas estandarizadas para {activeAreaLabel}.
             </p>
           </div>
 
@@ -290,11 +292,11 @@ export function DashboardOverview() {
       </div>
 
       {/* KPI / MÉTRICAS PRINCIPALES DE LA SELECCIÓN */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card className="hover:border-primary/50 transition-all duration-200 shadow-xs hover:shadow-md">
           <CardContent className="p-5 flex items-center justify-between">
             <div className="space-y-1">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Documentos Normativos</p>
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Documentos</p>
               <p className="text-3xl font-extrabold text-foreground">{isLoadingDocs ? "..." : filteredDocs.length}</p>
               <div className="flex items-center gap-1.5 pt-0.5">
                 <Badge variant="secondary" className="text-[10px] bg-emerald-500/10 text-emerald-600 border-emerald-500/20 font-medium">
@@ -330,24 +332,6 @@ export function DashboardOverview() {
         <Card className="hover:border-primary/50 transition-all duration-200 shadow-xs hover:shadow-md">
           <CardContent className="p-5 flex items-center justify-between">
             <div className="space-y-1">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Unidades de Gestión de Calidad</p>
-              <p className="text-3xl font-extrabold text-foreground">{unidades.length}</p>
-              <div className="flex items-center gap-1.5 pt-0.5">
-                <Badge variant="secondary" className="text-[10px] bg-purple-500/10 text-purple-600 border-purple-500/20 font-medium">
-                  <Building2 className="h-3 w-3 mr-1" />
-                  Salas & Despachos
-                </Badge>
-              </div>
-            </div>
-            <div className="p-3.5 rounded-xl bg-purple-600/10 text-purple-600 shrink-0">
-              <Building2 className="h-6 w-6" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="hover:border-primary/50 transition-all duration-200 shadow-xs hover:shadow-md">
-          <CardContent className="p-5 flex items-center justify-between">
-            <div className="space-y-1">
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Plantillas y Formatos</p>
               <p className="text-3xl font-extrabold text-foreground">{totalFormatosContador}</p>
               <div className="flex items-center gap-1.5 pt-0.5">
@@ -365,7 +349,7 @@ export function DashboardOverview() {
       </div>
 
       {/* MÓDULOS DE NAVEGACIÓN RÁPIDA */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Card
           onClick={() => navigate("/inicio/documentos")}
           className="group cursor-pointer hover:border-red-600/40 transition-all duration-300 hover:shadow-md border bg-card"
@@ -405,50 +389,6 @@ export function DashboardOverview() {
               </h3>
               <p className="text-xs text-muted-foreground mt-1 leading-relaxed line-clamp-2">
                 Revisa los procedimientos, secuencia de actividades y formatos de trabajo.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card
-          onClick={() => navigate("/inicio/unidades-gestion")}
-          className="group cursor-pointer hover:border-purple-600/40 transition-all duration-300 hover:shadow-md border bg-card"
-        >
-          <CardContent className="p-5 flex flex-col justify-between h-full space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="p-3 rounded-lg bg-purple-600/10 text-purple-600 group-hover:bg-purple-600 group-hover:text-white transition-colors">
-                <Building2 className="h-5 w-5" />
-              </div>
-              <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-purple-600 group-hover:translate-x-1 transition-all" />
-            </div>
-            <div>
-              <h3 className="font-bold text-foreground text-base group-hover:text-purple-600 transition-colors">
-                Unidades de Gestión de Calidad
-              </h3>
-              <p className="text-xs text-muted-foreground mt-1 leading-relaxed line-clamp-2">
-                Conoce las unidades organizacionales, salas judiciales y despachos asociados.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card
-          onClick={() => navigate("/inicio/areas")}
-          className="group cursor-pointer hover:border-emerald-600/40 transition-all duration-300 hover:shadow-md border bg-card"
-        >
-          <CardContent className="p-5 flex flex-col justify-between h-full space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="p-3 rounded-lg bg-emerald-600/10 text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
-                <Layers className="h-5 w-5" />
-              </div>
-              <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-emerald-600 group-hover:translate-x-1 transition-all" />
-            </div>
-            <div>
-              <h3 className="font-bold text-foreground text-base group-hover:text-emerald-600 transition-colors">
-                Estructura por Áreas
-              </h3>
-              <p className="text-xs text-muted-foreground mt-1 leading-relaxed line-clamp-2">
-                Estructura de áreas operativas y asignaciones del sistema de gestión de calidad.
               </p>
             </div>
           </CardContent>

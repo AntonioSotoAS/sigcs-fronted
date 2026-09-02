@@ -57,7 +57,7 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
   // Form State - Sección 1: Información del documento
   const [codigo, setCodigo] = useState("")
   const [nombre, setNombre] = useState("")
-  
+
   // Unidad de Gestión precargada y fija de la sesión
   const [unidadGestion] = useState(() => {
     try {
@@ -66,7 +66,7 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
         const parsed = JSON.parse(raw)
         return parsed.nombre || ""
       }
-    } catch {}
+    } catch { }
     return ""
   })
 

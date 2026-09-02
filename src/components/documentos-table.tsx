@@ -2,6 +2,8 @@ import { useState } from "react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Input } from "@/components/ui/input"
+import { DatePicker } from "@/components/ui/date-picker"
 import {
   MoreHorizontalIcon,
   PencilIcon,
@@ -10,17 +12,22 @@ import {
   FileText,
   DownloadIcon,
   Loader2,
-  ExternalLinkIcon,
   Building2,
   Layers,
   GitBranch,
   UserCheck,
   FileSpreadsheet,
   FileImage,
-  FileCode,
   File,
   Calendar,
-  Info
+  Info,
+  Search,
+  Filter,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight
 } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useNavigate } from "react-router-dom"
@@ -32,11 +39,32 @@ import toast from "react-hot-toast"
 
 export function DocumentosTable() {
   const navigate = useNavigate()
-  const { data: documentos = [], isLoading, isError } = useGetDocumentosQuery()
+
+  // Estados de filtros y paginación para el backend
+  const [page, setPage] = useState(1)
+  const [limit, setLimit] = useState(10)
+  const [search, setSearch] = useState("")
+  const [fechaInicio, setFechaInicio] = useState("")
+  const [fechaFin, setFechaFin] = useState("")
+
+  // Consulta RTK Query al Backend con parámetros de paginación y fechas
+  const { data: response, isLoading, isFetching, isError } = useGetDocumentosQuery({
+    page,
+    limit,
+    search: search.trim() || undefined,
+    fechaInicio: fechaInicio || undefined,
+    fechaFin: fechaFin || undefined,
+  })
+
   const [deleteDocumento, { isLoading: isDeleting }] = useDeleteDocumentoMutation()
 
   const [selectedDoc, setSelectedDoc] = useState<Documento | null>(null)
   const [docToDelete, setDocToDelete] = useState<number | null>(null)
+
+  // Extraer datos del response (soporta objeto paginado { items, total, totalPages } o array tradicional)
+  const documentos = Array.isArray(response) ? response : (response?.items || [])
+  const total = Array.isArray(response) ? response.length : (response?.total || 0)
+  const totalPages = Array.isArray(response) ? 1 : (response?.totalPages || 1)
 
   const activeUnidad = (() => {
     try {
@@ -46,6 +74,15 @@ export function DocumentosTable() {
       return null
     }
   })()
+
+  const handleClearFilters = () => {
+    setSearch("")
+    setFechaInicio("")
+    setFechaFin("")
+    setPage(1)
+  }
+
+  const hasActiveFilters = Boolean(search || fechaInicio || fechaFin)
 
   const confirmDelete = async () => {
     if (docToDelete === null) return
@@ -62,9 +99,11 @@ export function DocumentosTable() {
   }
 
   const getFullUrl = (url: string) => {
-    return url.startsWith("http")
-      ? url
-      : `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}${url}`
+    if (!url) return ""
+    if (url.startsWith("http://") || url.startsWith("https://")) return url
+    const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:3007/api').replace(/\/+$/, '')
+    const cleanPath = url.startsWith("/") ? url : `/${url}`
+    return `${baseUrl}${cleanPath}`
   }
 
   const handleViewFileUrl = (url: string) => {
@@ -75,8 +114,10 @@ export function DocumentosTable() {
     const fullUrl = getFullUrl(url)
     const name = fileName || url.split("/").pop() || "documento"
     try {
-      const response = await fetch(fullUrl)
-      const blob = await response.blob()
+      toast.loading("Iniciando descarga...", { id: "downloading" })
+      const res = await fetch(fullUrl)
+      if (!res.ok) throw new Error("Error en servidor")
+      const blob = await res.blob()
       const blobUrl = window.URL.createObjectURL(blob)
       const a = document.createElement("a")
       a.href = blobUrl
@@ -85,7 +126,7 @@ export function DocumentosTable() {
       a.click()
       document.body.removeChild(a)
       window.URL.revokeObjectURL(blobUrl)
-      toast.success("Descarga iniciada")
+      toast.success("Descarga iniciada", { id: "downloading" })
     } catch {
       const a = document.createElement("a")
       a.href = fullUrl
@@ -94,172 +135,225 @@ export function DocumentosTable() {
       document.body.appendChild(a)
       a.click()
       document.body.removeChild(a)
+      toast.success("Abriendo archivo", { id: "downloading" })
     }
   }
 
   const getFileConfig = (url: string, defaultName?: string) => {
-    const rawFileName = url.split("/").pop() || defaultName || "archivo"
-    const ext = rawFileName.includes(".") ? rawFileName.split(".").pop()?.toLowerCase() || "" : ""
-    const displayName = defaultName && defaultName.trim() !== "" ? defaultName : rawFileName
+    const ext = url.split(".").pop()?.toLowerCase() || ""
+    const fileName = defaultName || url.split("/").pop() || "Archivo adjunto"
 
     if (ext === "pdf") {
-      return {
-        extLabel: "PDF",
-        icon: FileText,
-        badgeStyle: "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-200/50 dark:border-rose-900/50",
-        iconColor: "text-rose-600 dark:text-rose-400",
-        displayName,
-      }
+      return { icon: FileText, iconColor: "text-red-600", badgeStyle: "bg-red-50 text-red-700 border-red-200", displayName: fileName }
     }
     if (["doc", "docx"].includes(ext)) {
-      return {
-        extLabel: ext.toUpperCase(),
-        icon: FileText,
-        badgeStyle: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-200/50 dark:border-blue-900/50",
-        iconColor: "text-blue-600 dark:text-blue-400",
-        displayName,
-      }
+      return { icon: FileText, iconColor: "text-blue-600", badgeStyle: "bg-blue-50 text-blue-700 border-blue-200", displayName: fileName }
     }
-    if (["xls", "xlsx", "csv"].includes(ext)) {
-      return {
-        extLabel: ext.toUpperCase(),
-        icon: FileSpreadsheet,
-        badgeStyle: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-200/50 dark:border-emerald-900/50",
-        iconColor: "text-emerald-600 dark:text-emerald-400",
-        displayName,
-      }
+    if (["xls", "xlsx"].includes(ext)) {
+      return { icon: FileSpreadsheet, iconColor: "text-emerald-600", badgeStyle: "bg-emerald-50 text-emerald-700 border-emerald-200", displayName: fileName }
     }
-    if (["png", "jpg", "jpeg", "webp", "gif", "svg"].includes(ext)) {
-      return {
-        extLabel: ext.toUpperCase(),
-        icon: FileImage,
-        badgeStyle: "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-200/50 dark:border-purple-900/50",
-        iconColor: "text-purple-600 dark:text-purple-400",
-        displayName,
-      }
+    if (["png", "jpg", "jpeg", "webp"].includes(ext)) {
+      return { icon: FileImage, iconColor: "text-purple-600", badgeStyle: "bg-purple-50 text-purple-700 border-purple-200", displayName: fileName }
     }
-    if (["json", "xml", "html", "js", "ts"].includes(ext)) {
-      return {
-        extLabel: ext.toUpperCase(),
-        icon: FileCode,
-        badgeStyle: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-200/50 dark:border-amber-900/50",
-        iconColor: "text-amber-600 dark:text-amber-400",
-        displayName,
-      }
-    }
-    return {
-      extLabel: ext ? ext.toUpperCase() : "FILE",
-      icon: File,
-      badgeStyle: "bg-primary/10 text-primary border-primary/20",
-      iconColor: "text-primary",
-      displayName,
-    }
+    return { icon: File, iconColor: "text-slate-600", badgeStyle: "bg-slate-50 text-slate-700 border-slate-200", displayName: fileName }
   }
 
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center h-64 border rounded-md bg-card">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div className="flex flex-col items-center justify-center py-16 gap-3 border rounded-xl bg-card shadow-2xs">
+        <Loader2 className="h-8 w-8 animate-spin text-red-700" />
+        <p className="text-sm font-medium text-muted-foreground">Cargando documentos normativos...</p>
       </div>
     )
   }
 
   if (isError) {
     return (
-      <div className="flex justify-center items-center h-64 border rounded-md bg-card">
-        <p className="text-destructive">Error al cargar los documentos. Intenta nuevamente.</p>
+      <div className="p-8 text-center border rounded-xl bg-destructive/10 text-destructive space-y-2">
+        <p className="font-bold text-base">Error al cargar documentos</p>
+        <p className="text-xs text-muted-foreground">Ocurrió un inconveniente al conectar con el servidor.</p>
+        <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
+          Reintentar
+        </Button>
       </div>
     )
   }
 
   return (
     <>
-      <div className="rounded-md border bg-card">
+      {/* BARRA SUPERIOR DE FILTROS Y BÚSQUEDA */}
+      <div className="p-4 border rounded-xl bg-card shadow-2xs space-y-3 mb-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          {/* BUSCADOR GENERAL */}
+          <div className="relative flex-1 min-w-[240px]">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              type="text"
+              placeholder="Buscar por código o nombre del documento..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value)
+                setPage(1)
+              }}
+              className="pl-9 h-9 text-xs"
+            />
+            {search && (
+              <button
+                onClick={() => setSearch("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* FILTRO POR RANGO DE FECHAS USANDO DatePicker DE LA APLICACIÓN */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-bold text-muted-foreground uppercase">Desde:</span>
+              <DatePicker
+                value={fechaInicio}
+                onChange={(val) => {
+                  setFechaInicio(val)
+                  setPage(1)
+                }}
+                placeholder="Fecha inicio"
+                className="h-9 w-40 text-xs bg-background"
+              />
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-bold text-muted-foreground uppercase">Hasta:</span>
+              <DatePicker
+                value={fechaFin}
+                onChange={(val) => {
+                  setFechaFin(val)
+                  setPage(1)
+                }}
+                placeholder="Fecha fin"
+                className="h-9 w-40 text-xs bg-background"
+              />
+            </div>
+
+            {hasActiveFilters && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleClearFilters}
+                className="h-9 text-xs px-2.5 text-red-700 hover:bg-red-50 hover:text-red-800 gap-1"
+              >
+                <X className="h-3.5 w-3.5" />
+                Limpiar
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* INDICADOR DE FECHAS ACTIVAS */}
+        {(fechaInicio || fechaFin) && (
+          <div className="flex items-center gap-2 text-xs text-muted-foreground pt-1 border-t">
+            <Filter className="h-3.5 w-3.5 text-red-700" />
+            <span>Filtro de fecha aplicado:</span>
+            <Badge variant="outline" className="text-[11px] bg-red-50 text-red-700 border-red-200 font-semibold">
+              {fechaInicio ? `Desde: ${fechaInicio}` : "Inicio libre"} → {fechaFin ? `Hasta: ${fechaFin}` : "Hoy"}
+            </Badge>
+          </div>
+        )}
+      </div>
+
+      {/* TABLA DE DOCUMENTOS */}
+      <div className="border rounded-xl bg-card overflow-hidden shadow-2xs relative">
+        {isFetching && (
+          <div className="absolute inset-0 bg-background/50 backdrop-blur-2xs z-10 flex items-center justify-center">
+            <Loader2 className="h-6 w-6 animate-spin text-red-700" />
+          </div>
+        )}
+
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead>Código</TableHead>
-              <TableHead>Nombre del Documento</TableHead>
-              <TableHead>Unidad de Gestión</TableHead>
-              <TableHead>Tipo</TableHead>
-              <TableHead>Área</TableHead>
-              <TableHead>Proceso</TableHead>
-              <TableHead>Responsable</TableHead>
-              <TableHead className="text-right">Acciones</TableHead>
+            <TableRow className="bg-muted/40 hover:bg-muted/40">
+              <TableHead className="w-[110px] font-bold text-xs">Código</TableHead>
+              <TableHead className="font-bold text-xs">Nombre del Documento</TableHead>
+              <TableHead className="font-bold text-xs">Área</TableHead>
+              <TableHead className="font-bold text-xs">Fecha Emisión</TableHead>
+              <TableHead className="font-bold text-xs">Responsable</TableHead>
+              <TableHead className="w-[100px] text-right font-bold text-xs">Acciones</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {documentos.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
-                  No hay documentos registrados para esta unidad de gestión.
+                <TableCell colSpan={6} className="h-32 text-center text-muted-foreground text-xs">
+                  {hasActiveFilters
+                    ? "No se encontraron documentos con los filtros seleccionados."
+                    : "No hay documentos normativos registrados."}
                 </TableCell>
               </TableRow>
             ) : (
               documentos.map((doc) => {
-                const respName = doc.responsable
-                  ? `${doc.responsable.nombres} ${doc.responsable.apellidoPaterno || ''}`.trim()
-                  : "—"
-
-                const fileCount = doc.pathArchivos?.length || (doc.archivoUrl ? 1 : 0)
+                const firstUrl = doc.pathArchivos?.[0] || doc.archivoUrl
 
                 return (
-                  <TableRow key={doc.id} className="group">
-                    <TableCell className="font-mono text-sm font-medium">{doc.codigo}</TableCell>
-                    <TableCell className="font-medium">
-                      <div className="flex items-center gap-2">
-                        <FileText className="h-4 w-4 text-primary shrink-0" />
-                        <div>
-                          <span>{doc.nombre}</span>
-                          {fileCount > 0 && (
-                            <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-muted text-muted-foreground">
-                              {fileCount} {fileCount === 1 ? 'adjunto' : 'adjuntos'}
-                            </span>
-                          )}
-                        </div>
-                      </div>
+                  <TableRow key={doc.id} className="hover:bg-muted/30 transition-colors">
+                    <TableCell className="font-mono font-bold text-xs text-red-700">
+                      {doc.codigo}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="font-mono text-xs bg-red-50 text-red-700 border-red-200">
-                        <Building2 className="h-3 w-3 mr-1 shrink-0" />
-                        {doc.unidadGestion || activeUnidad?.nombre || "Gestión de Calidad"}
-                      </Badge>
+                      <div className="font-semibold text-xs text-foreground line-clamp-1">
+                        {doc.nombre}
+                      </div>
+                      {doc.tipoDocumento?.nombre && (
+                        <span className="text-[10px] text-muted-foreground font-medium">
+                          {doc.tipoDocumento.nombre}
+                        </span>
+                      )}
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {doc.tipoDocumento?.nombre ?? "—"}
+                    <TableCell className="text-xs text-muted-foreground">
+                      {doc.area?.nombre ? (
+                        <Badge variant="outline" className="text-[10px] bg-slate-50 font-normal">
+                          {doc.area.nombre}
+                        </Badge>
+                      ) : (
+                        "—"
+                      )}
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {doc.area?.nombre ?? "—"}
+                    <TableCell className="text-xs text-muted-foreground font-mono">
+                      {doc.fechaDocumento ? String(doc.fechaDocumento).split("T")[0] : "—"}
                     </TableCell>
-                    <TableCell className="text-sm font-medium text-primary">
-                      {doc.procedimiento?.nombre || doc.proceso?.nombre || "—"}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {respName}
+                    <TableCell className="text-xs text-muted-foreground">
+                      {doc.responsable?.nombres
+                        ? `${doc.responsable.nombres} ${doc.responsable.apellidoPaterno || ''}`.trim()
+                        : "—"}
                     </TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger
-                          className="h-8 w-8 p-0 border rounded-md flex items-center justify-center hover:bg-muted"
-                          disabled={isDeleting}
-                        >
-                          <span className="sr-only">Abrir menú</span>
-                          <MoreHorizontalIcon className="h-4 w-4" />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => setSelectedDoc(doc)}>
-                            <EyeIcon className="mr-2 h-4 w-4 text-primary" />
+                          render={
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground">
+                              <MoreHorizontalIcon className="h-4 w-4" />
+                            </Button>
+                          }
+                        />
+                        <DropdownMenuContent align="end" className="w-44">
+                          <DropdownMenuItem onClick={() => setSelectedDoc(doc)} className="cursor-pointer gap-2">
+                            <EyeIcon className="h-4 w-4 text-muted-foreground" />
                             Ver Detalle
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => navigate(`/inicio/documentos/editar/${doc.id}`)}>
-                            <PencilIcon className="mr-2 h-4 w-4" />
+                          {firstUrl && (
+                            <DropdownMenuItem onClick={() => handleViewFileUrl(firstUrl)} className="cursor-pointer gap-2">
+                              <FileText className="h-4 w-4 text-red-700" />
+                              Ver Archivo
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem onClick={() => navigate(`/inicio/documentos/${doc.id}/editar`)} className="cursor-pointer gap-2">
+                            <PencilIcon className="h-4 w-4 text-muted-foreground" />
                             Editar
                           </DropdownMenuItem>
                           <DropdownMenuItem
-                            className="text-destructive focus:bg-destructive/10 focus:text-destructive"
                             onClick={() => setDocToDelete(doc.id)}
+                            className="cursor-pointer gap-2 text-destructive focus:text-destructive"
                           >
-                            <Trash2Icon className="mr-2 h-4 w-4" />
+                            <Trash2Icon className="h-4 w-4" />
                             Eliminar
                           </DropdownMenuItem>
                         </DropdownMenuContent>
@@ -271,6 +365,76 @@ export function DocumentosTable() {
             )}
           </TableBody>
         </Table>
+
+        {/* PIE DE TABLA CON CONTROLES DE PAGINACIÓN DESDE EL BACKEND */}
+        <div className="p-3 border-t bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <span>Registros por página:</span>
+            <select
+              value={limit}
+              onChange={(e) => {
+                setLimit(Number(e.target.value))
+                setPage(1)
+              }}
+              className="h-7 border rounded px-2 bg-background text-xs font-semibold focus:outline-hidden"
+            >
+              <option value={10}>10</option>
+              <option value={20}>20</option>
+              <option value={50}>50</option>
+            </select>
+            <span className="ml-2 font-medium">Total: <strong>{total}</strong> documentos</span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <span className="text-muted-foreground font-medium mr-2">
+              Página <strong>{page}</strong> de <strong>{totalPages}</strong>
+            </span>
+
+            <Button
+              variant="outline"
+              size="icon-xs"
+              className="h-7 w-7"
+              onClick={() => setPage(1)}
+              disabled={page <= 1 || isFetching}
+              title="Primera página"
+            >
+              <ChevronsLeft className="h-3.5 w-3.5" />
+            </Button>
+
+            <Button
+              variant="outline"
+              size="icon-xs"
+              className="h-7 w-7"
+              onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
+              disabled={page <= 1 || isFetching}
+              title="Página anterior"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </Button>
+
+            <Button
+              variant="outline"
+              size="icon-xs"
+              className="h-7 w-7"
+              onClick={() => setPage((prev) => Math.min(prev + 1, totalPages))}
+              disabled={page >= totalPages || isFetching}
+              title="Página siguiente"
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+            </Button>
+
+            <Button
+              variant="outline"
+              size="icon-xs"
+              className="h-7 w-7"
+              onClick={() => setPage(totalPages)}
+              disabled={page >= totalPages || isFetching}
+              title="Última página"
+            >
+              <ChevronsRight className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        </div>
       </div>
 
       {/* MODAL DE DETALLE COMPLETO DEL DOCUMENTO */}

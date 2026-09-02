@@ -59,6 +59,15 @@ export function NavUser({
 
   const activeUser = freshUser || cachedUser
 
+  const isSuperAdmin = (() => {
+    const rolNombre = activeUser?.rol?.nombre?.toUpperCase() || "";
+    return (
+      rolNombre === "SUPERADMIN" ||
+      rolNombre === "SUPER ADMIN" ||
+      rolNombre === "SUPER_ADMIN"
+    );
+  })();
+
   const getFullFileUrl = (path?: string) => {
     if (!path) return ""
     if (path.startsWith("http://") || path.startsWith("https://")) return path
@@ -153,10 +162,12 @@ export function NavUser({
               </DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleCambiarUnidad} className="cursor-pointer font-semibold text-red-700 dark:text-red-400">
-              <RefreshCwIcon className="mr-2 h-4 w-4" />
-              Cambiar Unidad de Gestión
-            </DropdownMenuItem>
+            {isSuperAdmin && (
+              <DropdownMenuItem onClick={handleCambiarUnidad} className="cursor-pointer font-semibold text-red-700 dark:text-red-400">
+                <RefreshCwIcon className="mr-2 h-4 w-4" />
+                Cambiar Unidad de Gestión
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">
               <LogOutIcon className="mr-2 h-4 w-4" />
               Cerrar Sesión
