@@ -1,109 +1,104 @@
-import { useState, useEffect } from "react"
-import { useNavigate } from "react-router-dom"
-import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Loader2, Camera, Trash2, User } from "lucide-react"
-import { useUpdateUsuarioMutation, useGetUsuarioQuery } from "@/modules/usuario/api/usuarioApi"
-import { useUploadMediaMutation } from "@/modules/media/api/mediaApi"
-import { useGetRolesQuery } from "@/modules/rol/api/rolApi"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { AreaCombobox } from "@/components/area-combobox"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import toast from "react-hot-toast"
+import { useState, useEffect } from "react";
+import type React from "react";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useGetRolesQuery } from "@/modules/rol/api/rolApi";
+import { useGetUsuarioQuery, useUpdateUsuarioMutation } from "@/modules/usuario/api/usuarioApi";
+import { useUploadMediaFileMutation } from "@/modules/documento/api/documentoApi";
+import { AreaCombobox } from "@/components/area-combobox";
+import { useNavigate, useParams } from "react-router-dom";
+import { Camera, Loader2, Trash2, User } from "lucide-react";
+import toast from "react-hot-toast";
 
 interface EditUsuarioFormProps extends React.ComponentProps<"div"> {
-  usuarioId: number;
+  usuarioId?: number;
 }
 
-export function EditUsuarioForm({
-  usuarioId,
-  className,
-  ...props
-}: EditUsuarioFormProps) {
+export function EditUsuarioForm({ usuarioId: propUsuarioId, className, ...props }: EditUsuarioFormProps) {
+  const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { data: usuario, isLoading: isFetching, isError } = useGetUsuarioQuery(usuarioId);
-  const [updateUsuario, { isLoading: isUpdating }] = useUpdateUsuarioMutation();
-  const [uploadMedia, { isLoading: isUploading }] = useUploadMediaMutation();
+  const usuarioId = propUsuarioId || (id ? parseInt(id, 10) : 0);
+
+  const { data: usuario, isLoading: isFetching, isError } = useGetUsuarioQuery(usuarioId, {
+    skip: !usuarioId,
+  });
+
   const { data: roles = [], isLoading: isLoadingRoles } = useGetRolesQuery();
+  const [updateUsuario, { isLoading: isUpdating }] = useUpdateUsuarioMutation();
+  const [uploadMedia, { isLoading: isUploadingMedia }] = useUploadMediaFileMutation();
 
-  const isLoading = isUpdating || isUploading;
-
-  const [activo, setActivo] = useState(true);
   const [rolId, setRolId] = useState<string>("");
   const [areaId, setAreaId] = useState<number | undefined>();
+  const [activo, setActivo] = useState(true);
 
-  // Foto de perfil
-  const [fotoUrl, setFotoUrl] = useState<string>("");
+  // Foto state
   const [fotoFile, setFotoFile] = useState<File | null>(null);
   const [fotoPreview, setFotoPreview] = useState<string | null>(null);
-
-  const getFullFileUrl = (path: string) => {
-    if (!path) return ""
-    if (path.startsWith("http://") || path.startsWith("https://")) return path
-    let envUrl = import.meta.env.VITE_API_URL
-    if (!envUrl) {
-      const protocol = window.location.protocol
-      const hostname = window.location.hostname
-      envUrl = `${protocol}//${hostname}:3000`
-    }
-    const baseUrl = envUrl.replace(/\/api\/?$/, "").replace(/\/+$/, "")
-    const cleanPath = path.startsWith("/") ? path : `/${path}`
-    return `${baseUrl}${cleanPath}`
-  }
+  const [fotoUrl, setFotoUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (usuario) {
-      setActivo(usuario.activo);
-      setRolId(usuario.rol?.id?.toString() || "");
-      if (usuario.area?.id) setAreaId(usuario.area.id);
-      setFotoUrl(usuario.fotoUrl || "");
+      setRolId(usuario.rol?.id ? usuario.rol.id.toString() : "");
+      setAreaId(usuario.area?.id || undefined);
+      setActivo(usuario.activo ?? true);
+      setFotoUrl(usuario.fotoUrl || null);
     }
   }, [usuario]);
 
+  const isLoading = isUpdating || isUploadingMedia;
+
+  const getFullFileUrl = (path: string) => {
+    if (!path) return "";
+    if (path.startsWith("http://") || path.startsWith("https://")) return path;
+    const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
+    const cleanPath = path.startsWith("/") ? path : `/${path}`;
+    return `${baseUrl}${cleanPath}`;
+  };
+
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (!file.type.startsWith("image/")) {
-        toast.error("Por favor selecciona una imagen válida (.jpg, .png, .webp)");
-        return;
-      }
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
       setFotoFile(file);
-      setFotoPreview(URL.createObjectURL(file));
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setFotoPreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
     }
   };
 
   const handleRemovePhoto = () => {
     setFotoFile(null);
-    if (fotoPreview) {
-      URL.revokeObjectURL(fotoPreview);
-      setFotoPreview(null);
-    }
-    setFotoUrl("");
+    setFotoPreview(null);
+    setFotoUrl(null);
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const formData = new FormData(e.currentTarget);
+    if (!usuario) return;
 
+    const formData = new FormData(e.currentTarget);
     const dni = formData.get("dni") as string;
-    const username = (formData.get("username") as string)?.trim();
-    const nombres = formData.get("nombres") as string;
-    const apellidoPaterno = formData.get("apellidoPaterno") as string;
-    const apellidoMaterno = formData.get("apellidoMaterno") as string;
+    const username = formData.get("username") as string;
+    const nombres = (formData.get("nombres") as string || "").toUpperCase().trim();
+    const apellidoPaterno = (formData.get("apellidoPaterno") as string || "").toUpperCase().trim();
+    const apellidoMaterno = (formData.get("apellidoMaterno") as string || "").toUpperCase().trim();
     const correoInstitucional = formData.get("correoInstitucional") as string;
     const telefono = formData.get("telefono") as string;
 
-    if (!username) {
-      toast.error("El nombre de usuario (Username) es obligatorio (*)");
+    if (!dni || dni.length !== 8) {
+      toast.error("El DNI debe tener 8 dígitos válidos");
       return;
     }
 
-    if (!rolId) {
-      toast.error("Por favor selecciona un rol");
+    if (!username || !username.trim()) {
+      toast.error("El nombre de usuario (Username) es obligatorio (*)");
       return;
     }
 
@@ -116,23 +111,32 @@ export function EditUsuarioForm({
         const fileNameWithDni = `perfil-${dni}.${ext}`;
         const renamedFotoFile = new File([fotoFile], fileNameWithDni, { type: fotoFile.type });
 
-        const mediaRes = await uploadMedia({
-          file: renamedFotoFile,
-          targetPath: "usuarios/fotos"
-        }).unwrap();
+        const mediaFormData = new FormData();
+        mediaFormData.append("file", renamedFotoFile);
+        mediaFormData.append("path", "usuarios/fotos");
+
+        const mediaRes = await uploadMedia(mediaFormData).unwrap();
         finalFotoUrl = mediaRes.url;
-        toast.success("Foto de perfil subida con éxito", { id: "upload-foto-edit" });
+        toast.success("Foto actualizada con éxito", { id: "upload-foto-edit" });
       }
 
-      const updateData: any = {
-        dni,
-        username,
-        nombres, apellidoPaterno, apellidoMaterno,
-        correoInstitucional, telefono,
-        fotoUrl: finalFotoUrl || undefined,
-        rolId: parseInt(rolId, 10), areaId: areaId ?? null, activo
-      };
-      await updateUsuario({ id: usuarioId, data: updateData }).unwrap();
+      await updateUsuario({
+        id: usuario.id,
+        data: {
+          dni,
+          username,
+          nombres,
+          apellidoPaterno,
+          apellidoMaterno,
+          correoInstitucional,
+          telefono,
+          fotoUrl: finalFotoUrl || undefined,
+          rolId: rolId ? parseInt(rolId, 10) : undefined,
+          areaId: areaId ?? null,
+          activo,
+        }
+      }).unwrap();
+
       toast.success("Usuario actualizado exitosamente");
       navigate("/inicio/usuarios");
     } catch (error: any) {
@@ -237,16 +241,17 @@ export function EditUsuarioForm({
 
               <Field>
                 <FieldLabel htmlFor="nombres">Nombres</FieldLabel>
-                <Input id="nombres" name="nombres" defaultValue={usuario.nombres} placeholder="Nombres completos" required disabled={isLoading} />
+                <Input id="nombres" name="nombres" defaultValue={usuario.nombres} placeholder="NOMBRES COMPLETOS" className="uppercase" required disabled={isLoading} />
               </Field>
 
               <Field>
                 <FieldLabel htmlFor="apellidoPaterno">Apellido Paterno</FieldLabel>
-                <Input id="apellidoPaterno" name="apellidoPaterno" defaultValue={usuario.apellidoPaterno} required disabled={isLoading} />
+                <Input id="apellidoPaterno" name="apellidoPaterno" defaultValue={usuario.apellidoPaterno} placeholder="APELLIDO PATERNO" className="uppercase" required disabled={isLoading} />
               </Field>
+
               <Field>
                 <FieldLabel htmlFor="apellidoMaterno">Apellido Materno</FieldLabel>
-                <Input id="apellidoMaterno" name="apellidoMaterno" defaultValue={usuario.apellidoMaterno} required disabled={isLoading} />
+                <Input id="apellidoMaterno" name="apellidoMaterno" defaultValue={usuario.apellidoMaterno} placeholder="APELLIDO MATERNO" className="uppercase" required disabled={isLoading} />
               </Field>
 
               <Field>

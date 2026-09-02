@@ -1,57 +1,52 @@
-import { useState } from "react"
-import { useNavigate } from "react-router-dom"
-import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Loader2, Trash2, Camera, User } from "lucide-react"
-import { useCreateUsuarioMutation } from "@/modules/usuario/api/usuarioApi"
-import { useUploadMediaMutation } from "@/modules/media/api/mediaApi"
-import { useGetRolesQuery } from "@/modules/rol/api/rolApi"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { AreaCombobox } from "@/components/area-combobox"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import toast from "react-hot-toast"
+import { useState } from "react";
+import type React from "react";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useGetRolesQuery } from "@/modules/rol/api/rolApi";
+import { useCreateUsuarioMutation } from "@/modules/usuario/api/usuarioApi";
+import { useUploadMediaFileMutation } from "@/modules/documento/api/documentoApi";
+import { AreaCombobox } from "@/components/area-combobox";
+import { useNavigate } from "react-router-dom";
+import { Camera, Loader2, Trash2, User } from "lucide-react";
+import toast from "react-hot-toast";
 
-export function CreateUsuarioForm({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
+export function CreateUsuarioForm({ className, ...props }: React.ComponentProps<"div">) {
   const navigate = useNavigate();
-  const [createUsuario, { isLoading: isCreating }] = useCreateUsuarioMutation();
-  const [uploadMedia, { isLoading: isUploading }] = useUploadMediaMutation();
   const { data: roles = [], isLoading: isLoadingRoles } = useGetRolesQuery();
+  const [createUsuario, { isLoading: isCreating }] = useCreateUsuarioMutation();
+  const [uploadMedia, { isLoading: isUploadingMedia }] = useUploadMediaFileMutation();
 
-  const isLoading = isCreating || isUploading;
-
-  const [activo, setActivo] = useState(true);
-  const [rolId, setRolId] = useState<string>("");
+  const [rolId, setRolId] = useState<string>("4"); // 4: Usuario por defecto
   const [areaId, setAreaId] = useState<number | undefined>();
+  const [activo, setActivo] = useState(true);
 
   // Estado para la foto de perfil
   const [fotoFile, setFotoFile] = useState<File | null>(null);
   const [fotoPreview, setFotoPreview] = useState<string | null>(null);
 
+  const isLoading = isCreating || isUploadingMedia;
+
   const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (!file.type.startsWith("image/")) {
-        toast.error("Por favor selecciona una imagen válida (.jpg, .png, .webp)");
-        return;
-      }
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
       setFotoFile(file);
-      setFotoPreview(URL.createObjectURL(file));
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setFotoPreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
     }
   };
 
   const handleRemovePhoto = () => {
     setFotoFile(null);
-    if (fotoPreview) {
-      URL.revokeObjectURL(fotoPreview);
-      setFotoPreview(null);
-    }
+    setFotoPreview(null);
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -59,15 +54,20 @@ export function CreateUsuarioForm({
     const formData = new FormData(e.currentTarget);
 
     const dni = formData.get("dni") as string;
-    const username = (formData.get("username") as string)?.trim();
-    const nombres = formData.get("nombres") as string;
-    const apellidoPaterno = formData.get("apellidoPaterno") as string;
-    const apellidoMaterno = formData.get("apellidoMaterno") as string;
+    const username = formData.get("username") as string;
+    const nombres = (formData.get("nombres") as string || "").toUpperCase().trim();
+    const apellidoPaterno = (formData.get("apellidoPaterno") as string || "").toUpperCase().trim();
+    const apellidoMaterno = (formData.get("apellidoMaterno") as string || "").toUpperCase().trim();
     const correoInstitucional = formData.get("correoInstitucional") as string;
     const telefono = formData.get("telefono") as string;
     const password = formData.get("password") as string;
 
-    if (!username) {
+    if (!dni || dni.length !== 8) {
+      toast.error("El DNI debe tener 8 dígitos válidos");
+      return;
+    }
+
+    if (!username || !username.trim()) {
       toast.error("El nombre de usuario (Username) es obligatorio (*)");
       return;
     }
@@ -86,10 +86,11 @@ export function CreateUsuarioForm({
         const fileNameWithDni = `perfil-${dni}.${ext}`;
         const renamedFotoFile = new File([fotoFile], fileNameWithDni, { type: fotoFile.type });
 
-        const mediaRes = await uploadMedia({
-          file: renamedFotoFile,
-          targetPath: "usuarios/fotos"
-        }).unwrap();
+        const mediaFormData = new FormData();
+        mediaFormData.append("file", renamedFotoFile);
+        mediaFormData.append("path", "usuarios/fotos");
+
+        const mediaRes = await uploadMedia(mediaFormData).unwrap();
         uploadedFotoUrl = mediaRes.url;
         toast.success("Foto de perfil subida con éxito", { id: "upload-foto" });
       }
@@ -97,10 +98,16 @@ export function CreateUsuarioForm({
       await createUsuario({
         dni,
         username,
-        nombres, apellidoPaterno, apellidoMaterno,
-        correoInstitucional, telefono, password,
+        nombres,
+        apellidoPaterno,
+        apellidoMaterno,
+        correoInstitucional,
+        telefono,
+        password,
         fotoUrl: uploadedFotoUrl || undefined,
-        rolId: parseInt(rolId, 10), areaId: areaId ?? null, activo
+        rolId: parseInt(rolId, 10),
+        areaId: areaId ?? null,
+        activo
       }).unwrap();
 
       toast.success("Usuario creado exitosamente");
@@ -188,16 +195,16 @@ export function CreateUsuarioForm({
 
               <Field>
                 <FieldLabel htmlFor="nombres">Nombres <span className="text-destructive">*</span></FieldLabel>
-                <Input id="nombres" name="nombres" placeholder="Nombres completos" required disabled={isLoading} />
+                <Input id="nombres" name="nombres" placeholder="NOMBRES COMPLETOS" className="uppercase" required disabled={isLoading} />
               </Field>
 
               <Field>
                 <FieldLabel htmlFor="apellidoPaterno">Apellido Paterno <span className="text-destructive">*</span></FieldLabel>
-                <Input id="apellidoPaterno" name="apellidoPaterno" required disabled={isLoading} />
+                <Input id="apellidoPaterno" name="apellidoPaterno" placeholder="APELLIDO PATERNO" className="uppercase" required disabled={isLoading} />
               </Field>
               <Field>
                 <FieldLabel htmlFor="apellidoMaterno">Apellido Materno <span className="text-destructive">*</span></FieldLabel>
-                <Input id="apellidoMaterno" name="apellidoMaterno" required disabled={isLoading} />
+                <Input id="apellidoMaterno" name="apellidoMaterno" placeholder="APELLIDO MATERNO" className="uppercase" required disabled={isLoading} />
               </Field>
 
               <Field>

@@ -7,15 +7,18 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Building2, ArrowRight, Calendar, ShieldCheck, LogOut, Sparkles } from "lucide-react"
 import toast from "react-hot-toast"
+import { useAppDispatch } from "@/store/hooks"
+import { logout } from "@/modules/auth/store/authSlice"
 
 export default function SeleccionarUnidadPage() {
   const navigate = useNavigate()
+  const dispatch = useAppDispatch()
   const { data: unidades = [], isLoading } = useGetMisUnidadesGestionQuery()
   const [selectedId, setSelectedId] = useState<number | null>(null)
 
   const currentUser = (() => {
     try {
-      const raw = localStorage.getItem("usuario")
+      const raw = localStorage.getItem("user") || localStorage.getItem("usuario")
       return raw ? JSON.parse(raw) : null
     } catch {
       return null
@@ -43,9 +46,10 @@ export default function SeleccionarUnidadPage() {
   }
 
   const handleLogout = () => {
-    localStorage.removeItem("token")
     localStorage.removeItem("active_unidad_gestion")
-    navigate("/login")
+    dispatch(logout())
+    toast.success("Sesión cerrada correctamente")
+    navigate("/", { replace: true })
   }
 
   return (

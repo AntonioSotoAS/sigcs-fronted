@@ -35,15 +35,15 @@ export function CreateUserForm({
               </Field>
               <Field>
                 <FieldLabel htmlFor="nombres">Nombres</FieldLabel>
-                <Input id="nombres" placeholder="Nombres" required />
+                <Input id="nombres" placeholder="NOMBRES COMPLETOS" className="uppercase" required />
               </Field>
               <Field>
                 <FieldLabel htmlFor="apellidoPaterno">Apellido Paterno</FieldLabel>
-                <Input id="apellidoPaterno" placeholder="Apellido Paterno" required />
+                <Input id="apellidoPaterno" placeholder="APELLIDO PATERNO" className="uppercase" required />
               </Field>
               <Field>
                 <FieldLabel htmlFor="apellidoMaterno">Apellido Materno</FieldLabel>
-                <Input id="apellidoMaterno" placeholder="Apellido Materno" required />
+                <Input id="apellidoMaterno" placeholder="APELLIDO MATERNO" className="uppercase" required />
               </Field>
               <Field>
                 <FieldLabel htmlFor="telefono">Teléfono (Opcional)</FieldLabel>
@@ -88,4 +88,3 @@ export function CreateUserForm({
     </Card>
   )
 }
-

@@ -5,11 +5,11 @@ export function ProtectedRoute() {
   const { token } = useAppSelector((state) => state.auth);
 
   if (!token) {
-    // If not authenticated, redirect to the login page
+    // Si no está autenticado, redirigir a la página de login
     return <Navigate to="/" replace />;
   }
 
-  // If authenticated, render the child routes
+  // Si está autenticado, renderizar las rutas protegidas
   return <Outlet />;
 }
 
@@ -17,11 +17,10 @@ export function PublicRoute() {
   const { token } = useAppSelector((state) => state.auth);
 
   if (token) {
-    // If authenticated, redirect to the dashboard
-    return <Navigate to="/inicio" replace />;
+    // Al autenticarse, la primera pantalla SIEMPRE debe ser /seleccionar-unidad
+    return <Navigate to="/seleccionar-unidad" replace />;
   }
 
-  // If not authenticated, render the login page
+  // Si no está autenticado, renderizar la página de login
   return <Outlet />;
 }
-

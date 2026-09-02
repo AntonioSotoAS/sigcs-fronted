@@ -2,8 +2,16 @@ import { createApi, fetchBaseQuery, type BaseQueryFn, type FetchArgs, type Fetch
 import type { RootState } from '..';
 import { logout } from '../../modules/auth/store/authSlice';
 
+const getApiBaseUrl = () => {
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    return `http://${host}:3007/api`;
+  }
+  return import.meta.env.VITE_API_URL || 'http://localhost:3007/api';
+};
+
 const baseQuery = fetchBaseQuery({
-  baseUrl: import.meta.env.VITE_API_URL || 'http://localhost:3000/api',
+  baseUrl: getApiBaseUrl(),
   prepareHeaders: (headers, { getState }) => {
     const token = (getState() as RootState).auth?.token || localStorage.getItem('token');
     if (token) {

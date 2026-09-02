@@ -99,7 +99,7 @@ export function NavUser({
   const handleLogout = () => {
     localStorage.removeItem("active_unidad_gestion")
     dispatch(logout())
-    navigate("/login")
+    navigate("/", { replace: true })
   }
 
   return (
