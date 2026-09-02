@@ -1,10 +1,11 @@
-import { useState } from "react"
+import { useState, useMemo } from "react"
 import type React from "react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import { useNavigate } from "react-router-dom"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -30,7 +31,12 @@ import toast from "react-hot-toast"
 
 export function CreateProcesoForm({ className, ...props }: React.ComponentProps<"form">) {
   const navigate = useNavigate()
-  const { data: procesos = [] } = useGetProcesosQuery()
+  const { data: rawProcesos = [] } = useGetProcesosQuery()
+  const procesos = useMemo(() => {
+    if (!rawProcesos) return []
+    return Array.isArray(rawProcesos) ? rawProcesos : ((rawProcesos as any).items || [])
+  }, [rawProcesos])
+
   const { data: usuarios = [] } = useGetUsuariosQuery()
   const [createProceso, { isLoading: isCreating }] = useCreateProcesoMutation()
   const [uploadMultipleMediaFiles, { isLoading: isUploadingMedia }] = useUploadMultipleMediaFilesMutation()
@@ -69,188 +75,175 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
     Array<{ nombre: string; tamaño: string }>
   >([])
 
-  // Modales
-  const [isPasoModalOpen, setIsPasoModalOpen] = useState(false)
+  // Modal para agregar/editar paso
+  const [isPasoModalOpen, setPasoModalOpen] = useState(false)
   const [editingPasoIndex, setEditingPasoIndex] = useState<number | null>(null)
+  const [editingPasoData, setEditingPasoData] = useState<PasoProceso | undefined>()
 
   const handleFormatFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       const filesArray = Array.from(e.target.files)
       setRealFormatFiles((prev) => [...prev, ...filesArray])
 
-      const newInfos = filesArray.map((file) => ({
-        nombre: file.name,
-        tamaño: `${(file.size / (1024 * 1024)).toFixed(2)} MB`,
+      const newFilesInfo = filesArray.map((f) => ({
+        nombre: f.name,
+        tamaño: `${(f.size / (1024 * 1024)).toFixed(2)} MB`,
       }))
-      setSelectedFormatFilesInfo((prev) => [...prev, ...newInfos])
-      toast.success(`${filesArray.length} formato(s) seleccionado(s)`)
+
+      setSelectedFormatFilesInfo((prev) => [...prev, ...newFilesInfo])
     }
   }
 
   const handleRemoveFormatFile = (index: number) => {
-    setRealFormatFiles((prev) => prev.filter((_, i) => i !== index))
     setSelectedFormatFilesInfo((prev) => prev.filter((_, i) => i !== index))
+    setRealFormatFiles((prev) => prev.filter((_, i) => i !== index))
   }
 
   const handleOpenAddPaso = () => {
     setEditingPasoIndex(null)
-    setIsPasoModalOpen(true)
+    setEditingPasoData(undefined)
+    setPasoModalOpen(true)
   }
 
   const handleOpenEditPaso = (index: number) => {
     setEditingPasoIndex(index)
-    setIsPasoModalOpen(true)
+    setEditingPasoData(pasos[index])
+    setPasoModalOpen(true)
   }
 
-  const handleSavePaso = (pasoData: { nombre: string; responsableId?: number; descripcion?: string }) => {
+  const handleSavePaso = (pasoData: any) => {
     if (editingPasoIndex !== null) {
-      setPasos((prev) =>
-        prev.map((p, idx) => (idx === editingPasoIndex ? { ...p, ...pasoData } : p))
-      )
+      const updated = [...pasos]
+      updated[editingPasoIndex] = { ...pasoData, orden: editingPasoIndex + 1 }
+      setPasos(updated)
     } else {
-      const nuevoOrden = pasos.length + 1
-      setPasos((prev) => [...prev, { ...pasoData, orden: nuevoOrden }])
+      setPasos((prev) => [...prev, { ...pasoData, orden: prev.length + 1 }])
     }
   }
 
   const handleRemovePaso = (index: number) => {
-    setPasos((prev) => {
-      const filtered = prev.filter((_, i) => i !== index)
-      return filtered.map((p, idx) => ({ ...p, orden: idx + 1 }))
-    })
+    const updated = pasos.filter((_, i) => i !== index).map((p, i) => ({ ...p, orden: i + 1 }))
+    setPasos(updated)
   }
 
-  const getPasoResponsableName = (paso: PasoProceso) => {
-    if (paso.responsable) {
-      return `${paso.responsable.nombres} ${paso.responsable.apellidoPaterno}`
-    }
-    if (paso.responsableId) {
-      const found = usuarios.find((u) => u.id === paso.responsableId)
-      if (found) return `${found.nombres} ${found.apellidoPaterno}`
-    }
-    return ""
-  }
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    if (!nombre.trim()) {
-      toast.error("Por favor ingrese el nombre del procedimiento")
-      return
-    }
-
-    if (!areaId) {
-      toast.error("Por favor seleccione un área perteneciente")
+    if (!nombre.trim() || !areaId) {
+      toast.error("Por favor completa los campos obligatorios (*)")
       return
     }
 
     try {
-      let uploadedFormatUrls: string[] = []
+      let pathFormatosUrls: string[] = []
 
       if (realFormatFiles.length > 0) {
-        toast.loading("Subiendo formatos...", { id: "upload-formats" })
+        toast.loading("Subiendo archivos de formato...", { id: "uploading-formatos" })
         const formData = new FormData()
         realFormatFiles.forEach((file) => formData.append("files", file))
-        formData.append("path", "procedimientos/formatos")
+        formData.append("folder", "formatos")
 
-        const mediaResponse = await uploadMultipleMediaFiles(formData).unwrap()
-        uploadedFormatUrls = mediaResponse.urls
-        toast.success("Formatos subidos con éxito", { id: "upload-formats" })
+        const uploadResults = await uploadMultipleMediaFiles(formData).unwrap()
+        pathFormatosUrls = uploadResults.urls || []
+        toast.success("Archivos de formato subidos con éxito", { id: "uploading-formatos" })
       }
 
       await createProceso({
-        codigo: autoCodigo,
-        nombre,
+        nombre: nombre.trim(),
         areaId,
         responsableId,
-        objetivo,
-        descripcion,
+        objetivo: objetivo.trim() || undefined,
+        descripcion: descripcion.trim() || undefined,
         activo,
-        pasos,
-        pathFormatos: uploadedFormatUrls,
-        unidadGestionId: activeUnidad?.id,
-      } as any).unwrap()
+        pathFormatos: pathFormatosUrls,
+        pasos: pasos.map((p, index) => ({
+          orden: index + 1,
+          nombre: p.nombre,
+          descripcion: p.descripcion,
+          responsableId: p.responsableId,
+        })),
+      }).unwrap()
 
-      toast.success("Procedimiento creado exitosamente")
+      toast.success("Procedimiento registrado exitosamente")
       navigate("/inicio/procesos")
     } catch (error: any) {
       console.error("Error al crear procedimiento:", error)
-      const errorMessage = error?.data?.message || "Hubo un error al guardar el procedimiento"
-      toast.error(errorMessage, { id: "upload-formats" })
+      const message = error?.data?.message || "Ocurrió un error al registrar el procedimiento."
+      toast.error(message)
     }
   }
 
+  const isSubmitting = isCreating || isUploadingMedia
+
   return (
-    <form className={cn("w-full flex flex-col gap-6", className)} onSubmit={handleSubmit} {...props}>
-      {/* SECCIÓN 1: INFORMACIÓN GENERAL */}
-      <Card className="w-full">
-        <CardHeader className="pb-2">
-          <div className="flex items-center gap-2">
-            <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">1</div>
-            <CardTitle className="text-base">Información general</CardTitle>
-          </div>
+    <form onSubmit={handleSubmit} className={cn("space-y-6 w-full ", className)} {...props}>
+      <Card className="shadow-xs border bg-card">
+        <CardHeader className="border-b bg-muted/20">
+          <CardTitle className="text-base font-bold flex items-center justify-between">
+            <span>Información General del Procedimiento</span>
+            <Badge variant="outline" className="font-mono text-xs bg-red-50 text-red-700 border-red-200">
+              <Sparkles className="h-3 w-3 mr-1" />
+              Código: {autoCodigo}
+            </Badge>
+          </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4 pt-2">
-          <FieldGroup>
+        <CardContent className="p-6 space-y-4">
+          <FieldGroup className="space-y-4">
+            <Field>
+              <FieldLabel htmlFor="nombre" className="text-xs font-semibold uppercase">
+                Nombre del procedimiento <span className="text-destructive">*</span>
+              </FieldLabel>
+              <Input
+                id="nombre"
+                value={nombre}
+                onChange={(e) => setNombre(e.target.value)}
+                placeholder="Ej. Procedimiento de Control de Documentos"
+                required
+                disabled={isSubmitting}
+              />
+            </Field>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field>
-                <FieldLabel htmlFor="codigo">Código del Sistema</FieldLabel>
-                <div className="relative flex items-center">
-                  <Input
-                    id="codigo"
-                    value={autoCodigo}
-                    readOnly
-                    disabled
-                    className="bg-muted font-mono font-bold text-red-700 cursor-not-allowed pr-28"
-                  />
-                  <div className="absolute right-2 flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full pointer-events-none">
-                    <Sparkles className="h-3 w-3" />
-                    Autogenerado
-                  </div>
-                </div>
+                <FieldLabel htmlFor="areaId" className="text-xs font-semibold uppercase">
+                  Área perteneciente <span className="text-destructive">*</span>
+                </FieldLabel>
+                <AreaCombobox value={areaId} onChange={setAreaId} disabled={isSubmitting} />
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="nombre">Nombre del procedimiento <span className="text-destructive">*</span></FieldLabel>
-                <Input
-                  id="nombre"
-                  placeholder="Ingrese el nombre del procedimiento"
-                  value={nombre}
-                  onChange={(e) => setNombre(e.target.value)}
-                  required
-                />
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="area">Área perteneciente <span className="text-destructive">*</span></FieldLabel>
-                <AreaCombobox value={areaId} onChange={setAreaId} />
-              </Field>
-
-              <Field>
-                <FieldLabel htmlFor="responsable">Responsable del procedimiento</FieldLabel>
-                <UserCombobox value={responsableId} onChange={setResponsableId} />
+                <FieldLabel htmlFor="responsableId" className="text-xs font-semibold uppercase">
+                  Responsable del procedimiento
+                </FieldLabel>
+                <UserCombobox value={responsableId} onChange={setResponsableId} disabled={isSubmitting} />
               </Field>
             </div>
 
             <Field>
-              <FieldLabel htmlFor="objetivo">Objetivo del procedimiento</FieldLabel>
+              <FieldLabel htmlFor="objetivo" className="text-xs font-semibold uppercase">
+                Objetivo
+              </FieldLabel>
               <Textarea
                 id="objetivo"
-                placeholder="Describa el objetivo del procedimiento"
                 value={objetivo}
                 onChange={(e) => setObjetivo(e.target.value)}
-                className="min-h-[70px]"
+                placeholder="Describa el objetivo principal del procedimiento..."
+                rows={2}
+                disabled={isSubmitting}
               />
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="descripcion">Descripción</FieldLabel>
+              <FieldLabel htmlFor="descripcion" className="text-xs font-semibold uppercase">
+                Descripción / Alcance
+              </FieldLabel>
               <Textarea
                 id="descripcion"
-                placeholder="Describa el procedimiento"
                 value={descripcion}
                 onChange={(e) => setDescripcion(e.target.value)}
-                className="min-h-[70px]"
+                placeholder="Detalle el alcance, áreas aplicables o resumen del procedimiento..."
+                rows={3}
+                disabled={isSubmitting}
               />
             </Field>
 
@@ -258,156 +251,165 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
               <Checkbox
                 id="activo"
                 checked={activo}
-                onCheckedChange={(checked) => setActivo(checked as boolean)}
+                onCheckedChange={(checked) => setActivo(Boolean(checked))}
+                disabled={isSubmitting}
               />
-              <label htmlFor="activo" className="text-sm font-medium leading-none cursor-pointer">
-                Procedimiento activo
+              <label htmlFor="activo" className="text-xs font-medium cursor-pointer">
+                Procedimiento activo en la Unidad de Gestión
               </label>
             </div>
           </FieldGroup>
         </CardContent>
       </Card>
 
-      {/* SECCIÓN 2: ACTIVIDADES / PASOS */}
-      <Card className="w-full">
-        <CardHeader className="flex flex-row items-center justify-between pb-2">
-          <div>
-            <div className="flex items-center gap-2">
-              <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">2</div>
-              <CardTitle className="text-base">Actividades del procedimiento (Pasos)</CardTitle>
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Las actividades agregadas se mantendrán en estado borrador hasta pulsar <strong>"Guardar procedimiento"</strong>.
-            </p>
-          </div>
-          <Button type="button" onClick={handleOpenAddPaso} size="sm" className="gap-1.5 bg-red-700 hover:bg-red-800 text-white">
-            <Plus className="h-4 w-4" />
-            Agregar actividad
-          </Button>
+      <Card className="shadow-xs border bg-card">
+        <CardHeader className="border-b bg-muted/20 flex flex-row items-center justify-between">
+          <CardTitle className="text-base font-bold">Plantillas y Formatos Adjuntos</CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="border rounded-lg overflow-hidden w-full">
-            <Table className="w-full">
-              <TableHeader>
-                <TableRow className="bg-muted/50">
-                  <TableHead className="w-16 text-center">Orden</TableHead>
-                  <TableHead>Nombre de la actividad</TableHead>
-                  <TableHead>Responsable</TableHead>
-                  <TableHead>Descripción breve</TableHead>
-                  <TableHead className="w-24 text-center">Acciones</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {pasos.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="h-20 text-center text-muted-foreground text-sm">
-                      No hay actividades añadidas. Haz clic en "Agregar actividad".
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  pasos.map((paso, index) => {
-                    const respName = getPasoResponsableName(paso)
-                    return (
-                      <TableRow key={index}>
-                        <TableCell className="text-center font-semibold text-sm">{paso.orden}</TableCell>
-                        <TableCell className="font-medium text-sm">{paso.nombre}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{respName || "-"}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground max-w-[260px] truncate">{paso.descripcion || "-"}</TableCell>
-                        <TableCell>
-                          <div className="flex items-center justify-center gap-1">
-                            <Button type="button" variant="ghost" size="icon-xs" onClick={() => handleOpenEditPaso(index)}>
-                              <Pencil className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button type="button" variant="ghost" size="icon-xs" onClick={() => handleRemovePaso(index)} className="text-destructive">
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* SECCIÓN 3: FORMATOS ADJUNTOS */}
-      <Card className="w-full">
-        <CardHeader className="pb-2">
-          <div className="flex items-center gap-2">
-            <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">3</div>
-            <CardTitle className="text-base">Formatos y Plantillas de Trabajo (Opcional)</CardTitle>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4 pt-2">
-          <div className="border-2 border-dashed rounded-lg p-6 text-center hover:bg-muted/50 transition-colors cursor-pointer relative">
-            <input
-              type="file"
-              multiple
-              onChange={handleFormatFileChange}
-              className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-            />
-            <div className="flex flex-col items-center gap-2">
-              <div className="p-3 bg-muted rounded-full">
-                <UploadCloud className="h-6 w-6 text-muted-foreground" />
-              </div>
-              <div>
-                <p className="text-sm font-medium">Haz clic o arrastra formatos y plantillas adjuntas</p>
-                <p className="text-xs text-muted-foreground mt-1">Soporta PDF, Word, Excel, ZIP u otros documentos</p>
-              </div>
+        <CardContent className="p-6 space-y-4">
+          <Field>
+            <div className="relative border-2 border-dashed rounded-lg p-6 flex flex-col items-center justify-center text-center bg-muted/10 hover:bg-muted/20 transition-colors">
+              <input
+                type="file"
+                multiple
+                accept=".pdf,.docx,.xlsx,.doc,.xls"
+                onChange={handleFormatFileChange}
+                disabled={isSubmitting}
+                className="absolute inset-0 opacity-0 cursor-pointer w-full h-full disabled:cursor-not-allowed"
+              />
+              <UploadCloud className="h-8 w-8 text-muted-foreground mb-2" />
+              <p className="text-sm font-semibold text-foreground">
+                Seleccione formatos o plantillas de trabajo para este procedimiento
+              </p>
+              <p className="text-xs text-muted-foreground mt-0.5">Formatos permitidos: PDF, DOCX, XLSX</p>
             </div>
-          </div>
+          </Field>
 
           {selectedFormatFilesInfo.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Formatos seleccionados ({selectedFormatFilesInfo.length})</p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                {selectedFormatFilesInfo.map((file, idx) => (
-                  <div key={idx} className="flex items-center justify-between p-3 border rounded-lg bg-card text-sm">
-                    <div className="flex items-center gap-2.5 truncate">
-                      <Paperclip className="h-4 w-4 text-primary shrink-0" />
-                      <div className="truncate">
-                        <p className="font-medium text-foreground truncate">{file.nombre}</p>
-                        <p className="text-xs text-muted-foreground">{file.tamaño}</p>
-                      </div>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 text-destructive hover:bg-destructive/10 shrink-0"
-                      onClick={() => handleRemoveFormatFile(idx)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+            <div className="space-y-2 pt-2">
+              {selectedFormatFilesInfo.map((info, idx) => (
+                <div key={idx} className="flex items-center justify-between p-3 rounded-md bg-muted/30 border text-xs">
+                  <div className="flex items-center gap-2">
+                    <Paperclip className="h-4 w-4 text-primary" />
+                    <span className="font-semibold text-foreground">{info.nombre}</span>
+                    <span className="text-muted-foreground">({info.tamaño})</span>
                   </div>
-                ))}
-              </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={() => handleRemoveFormatFile(idx)}
+                    disabled={isSubmitting}
+                    className="text-destructive hover:bg-destructive/10"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              ))}
             </div>
           )}
         </CardContent>
       </Card>
 
-      {/* MODAL PASOS */}
-      <PasoFormModal
-        open={isPasoModalOpen}
-        onOpenChange={setIsPasoModalOpen}
-        initialData={editingPasoIndex !== null ? pasos[editingPasoIndex] : null}
-        onSave={handleSavePaso}
-      />
+      <Card className="shadow-xs border bg-card">
+        <CardHeader className="border-b bg-muted/20 flex flex-row items-center justify-between">
+          <CardTitle className="text-base font-bold">Actividades / Pasos Secuenciales ({pasos.length})</CardTitle>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleOpenAddPaso}
+            disabled={isSubmitting}
+            className="gap-1.5 font-semibold text-xs border-red-700 text-red-700 hover:bg-red-50"
+          >
+            <Plus className="h-4 w-4" />
+            Agregar Paso
+          </Button>
+        </CardHeader>
+        <CardContent className="p-0">
+          {pasos.length === 0 ? (
+            <div className="p-8 text-center text-muted-foreground text-xs">
+              No se han agregado actividades secuenciales. Haz clic en "Agregar Paso" para estructurar el procedimiento.
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/30">
+                  <TableHead className="w-16 text-center">Orden</TableHead>
+                  <TableHead>Nombre del Paso</TableHead>
+                  <TableHead>Responsable</TableHead>
+                  <TableHead>Descripción</TableHead>
+                  <TableHead className="w-24 text-right">Acciones</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {pasos.map((paso, index) => {
+                  const respUser = usuarios.find((u) => u.id === paso.responsableId)
+                  return (
+                    <TableRow key={index}>
+                      <TableCell className="text-center font-bold text-xs">{paso.orden}</TableCell>
+                      <TableCell className="font-semibold text-xs">{paso.nombre}</TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
+                        {respUser ? `${respUser.nombres} ${respUser.apellidoPaterno || ''}` : "—"}
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground line-clamp-1">{paso.descripcion || "—"}</TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            onClick={() => handleOpenEditPaso(index)}
+                            disabled={isSubmitting}
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            onClick={() => handleRemovePaso(index)}
+                            disabled={isSubmitting}
+                            className="text-destructive hover:bg-destructive/10"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
 
-      {/* BOTONES */}
-      <div className="flex justify-end gap-3 pb-8">
-        <Button type="button" variant="outline" onClick={() => navigate("/inicio/procesos")} disabled={isCreating || isUploadingMedia}>
+      <div className="flex items-center justify-end gap-3 pt-4 border-t">
+        <Button type="button" variant="outline" onClick={() => navigate("/inicio/procesos")} disabled={isSubmitting}>
           Cancelar
         </Button>
-        <Button type="submit" className="gap-2 bg-red-700 hover:bg-red-800 text-white font-semibold" disabled={isCreating || isUploadingMedia}>
-          {isCreating || isUploadingMedia ? <Loader2 className="h-4 w-4 animate-spin" /> : <SaveIcon className="h-4 w-4" />}
-          Guardar procedimiento
+        <Button type="submit" disabled={isSubmitting} className="bg-red-700 hover:bg-red-800 text-white gap-2 font-semibold px-6">
+          {isSubmitting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <span>Guardando...</span>
+            </>
+          ) : (
+            <>
+              <SaveIcon className="h-4 w-4" />
+              <span>Guardar Procedimiento</span>
+            </>
+          )}
         </Button>
       </div>
+
+      <PasoFormModal
+        open={isPasoModalOpen}
+        onOpenChange={setPasoModalOpen}
+        onSave={handleSavePaso}
+        initialData={editingPasoData}
+      />
     </form>
   )
 }

@@ -20,6 +20,7 @@ import {
   ArrowRight,
   ArrowLeft,
   Paperclip,
+  Sparkles,
 } from "lucide-react"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { AreaCombobox } from "@/components/area-combobox"
@@ -54,10 +55,9 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
 
   const [currentStep, setCurrentStep] = useState<1 | 2>(1)
 
-  // Form State - Sección 1: Información del documento
-  const [codigo, setCodigo] = useState("")
+  // Form State - Sección 1: Información del documento (Código se genera automáticamente en Backend)
   const [nombre, setNombre] = useState("")
-
+  
   // Unidad de Gestión precargada y fija de la sesión
   const [unidadGestion] = useState(() => {
     try {
@@ -66,7 +66,7 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
         const parsed = JSON.parse(raw)
         return parsed.nombre || ""
       }
-    } catch { }
+    } catch {}
     return ""
   })
 
@@ -148,7 +148,7 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
   }
 
   const handleNextStep = () => {
-    if (!codigo.trim() || !nombre.trim() || !areaId || !procesoId) {
+    if (!nombre.trim() || !areaId || !procesoId) {
       toast.error("Por favor completa los campos obligatorios (*) para continuar.")
       return
     }
@@ -164,7 +164,7 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    if (!codigo.trim() || !nombre.trim() || !areaId || !procesoId) {
+    if (!nombre.trim() || !areaId || !procesoId) {
       toast.error("Por favor completa los campos obligatorios (*)")
       setCurrentStep(1)
       return
@@ -189,7 +189,6 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
       }
 
       const formData = new FormData()
-      formData.append("codigo", codigo.trim())
       formData.append("nombre", nombre.trim())
       if (unidadGestion) formData.append("unidadGestion", unidadGestion)
       if (tipoDocumentoId) formData.append("tipoDocumentoId", String(tipoDocumentoId))
@@ -309,7 +308,7 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
           <button
             type="button"
             onClick={() => {
-              if (codigo && nombre && areaId && procesoId) setCurrentStep(2)
+              if (nombre && areaId && procesoId) setCurrentStep(2)
             }}
             className="flex flex-col items-center gap-1.5 z-10 focus:outline-none group cursor-pointer"
           >
@@ -353,35 +352,20 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
               </div>
 
               <FieldGroup className="space-y-5">
-                {/* Fila 1: Código + Nombre */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Field>
-                    <FieldLabel htmlFor="codigo" className="text-xs font-semibold uppercase">
-                      Código del documento <span className="text-destructive">*</span>
-                    </FieldLabel>
-                    <Input
-                      id="codigo"
-                      value={codigo}
-                      onChange={(e) => setCodigo(e.target.value)}
-                      placeholder="DOC-001"
-                      required
-                      disabled={isSubmitting}
-                    />
-                  </Field>
-                  <Field>
-                    <FieldLabel htmlFor="nombre" className="text-xs font-semibold uppercase">
-                      Nombre del documento <span className="text-destructive">*</span>
-                    </FieldLabel>
-                    <Input
-                      id="nombre"
-                      value={nombre}
-                      onChange={(e) => setNombre(e.target.value)}
-                      placeholder="Ingrese el nombre del documento"
-                      required
-                      disabled={isSubmitting}
-                    />
-                  </Field>
-                </div>
+                {/* Nombre del Documento */}
+                <Field>
+                  <FieldLabel htmlFor="nombre" className="text-xs font-semibold uppercase">
+                    Nombre del documento <span className="text-destructive">*</span>
+                  </FieldLabel>
+                  <Input
+                    id="nombre"
+                    value={nombre}
+                    onChange={(e) => setNombre(e.target.value)}
+                    placeholder="Ingrese el nombre del documento"
+                    required
+                    disabled={isSubmitting}
+                  />
+                </Field>
 
                 {/* Fila 2: Unidad de gestión (FIJA Y DESHABILITADA) + Tipo de documento */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -600,7 +584,7 @@ export function CreateDocumentoForm({ className, ...props }: React.ComponentProp
                 <div className="p-4 rounded-lg bg-muted/20 border space-y-2 text-xs">
                   <p className="font-bold text-muted-foreground uppercase tracking-wider">Resumen del documento</p>
                   <div className="grid grid-cols-2 gap-3 text-foreground">
-                    <div><span className="text-muted-foreground block text-[10px]">CÓDIGO</span> <strong>{codigo}</strong></div>
+                    <div><span className="text-muted-foreground block text-[10px]">CÓDIGO</span> <span className="font-mono text-red-700 font-bold inline-flex items-center gap-1"><Sparkles className="h-3 w-3" /> Autogenerado en BD</span></div>
                     <div><span className="text-muted-foreground block text-[10px]">NOMBRE</span> <strong>{nombre}</strong></div>
                     <div><span className="text-muted-foreground block text-[10px]">UNIDAD DE GESTIÓN</span> <strong>{unidadGestion || "—"}</strong></div>
                   </div>

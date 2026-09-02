@@ -11,17 +11,72 @@ import type {
   TareaProcedimiento
 } from "../types";
 
+export interface ProcedimientoQueryParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  areaId?: number;
+  unidadGestionId?: number;
+  fechaInicio?: string;
+  fechaFin?: string;
+}
+
+export interface PaginatedProcedimientosResponse {
+  items: Procedimiento[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface TareasQueryParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  semaforo?: string;
+  areaId?: number;
+  unidadGestionId?: number;
+  fechaInicio?: string;
+  fechaFin?: string;
+}
+
+export interface PaginatedTareasResponse {
+  items: TareaProcedimiento[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  countVerde: number;
+  countAmarillo: number;
+  countRojo: number;
+}
+
 export const procedimientoApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getProcedimientos: builder.query<Procedimiento[], void>({
-      query: () => "/procedimiento",
+    getProcedimientos: builder.query<any, ProcedimientoQueryParams | void>({
+      query: (params) => ({
+        url: "/procedimiento",
+        params: params || undefined,
+      }),
       providesTags: (result) =>
-        result
+        Array.isArray(result)
           ? [
             ...result.map(({ id }) => ({ type: "Proceso" as const, id })),
             { type: "Proceso", id: "LIST" },
           ]
-          : [{ type: "Proceso", id: "LIST" }],
+          : result?.items
+            ? [
+              ...result.items.map(({ id }: any) => ({ type: "Proceso" as const, id })),
+              { type: "Proceso", id: "LIST" },
+            ]
+            : [{ type: "Proceso", id: "LIST" }],
+    }),
+    getTareasList: builder.query<PaginatedTareasResponse, TareasQueryParams | void>({
+      query: (params) => ({
+        url: "/procedimiento/tareas-list",
+        params: params || undefined,
+      }),
+      providesTags: [{ type: "Proceso", id: "LIST" }],
     }),
     getProcedimiento: builder.query<Procedimiento, number>({
       query: (id) => `/procedimiento/${id}`,
@@ -89,6 +144,7 @@ export const procedimientoApi = baseApi.injectEndpoints({
 
 export const {
   useGetProcedimientosQuery,
+  useGetTareasListQuery,
   useGetProcedimientoQuery,
   useCreateProcedimientoMutation,
   useUpdateProcedimientoMutation,

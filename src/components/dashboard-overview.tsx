@@ -30,6 +30,7 @@ import { useGetDocumentosQuery } from "@/modules/documento/api/documentoApi"
 import { useGetProcesosQuery } from "@/modules/proceso/api/procesoApi"
 import { useGetAreasQuery } from "@/modules/area/api/areaApi"
 import { AreaCombobox } from "@/components/area-combobox"
+import type { Procedimiento } from "@/modules/procedimiento/types"
 import toast from "react-hot-toast"
 
 export function DashboardOverview() {
@@ -63,7 +64,12 @@ export function DashboardOverview() {
     return Array.isArray(docsData) ? docsData : (docsData.items || [])
   }, [docsData])
 
-  const { data: procesos = [], isLoading: isLoadingProcesos } = useGetProcesosQuery()
+  const { data: rawProcesos = [], isLoading: isLoadingProcesos } = useGetProcesosQuery()
+  const procesos: Procedimiento[] = useMemo(() => {
+    if (!rawProcesos) return []
+    return Array.isArray(rawProcesos) ? rawProcesos : ((rawProcesos as any).items || [])
+  }, [rawProcesos])
+
   const { data: areas = [] } = useGetAreasQuery()
 
   const [searchTerm, setSearchTerm] = useState("")
@@ -77,12 +83,12 @@ export function DashboardOverview() {
   // Filtrar Procedimientos según el Área activa si es SuperAdmin
   const filteredProcesos = useMemo(() => {
     if (!isSuperAdmin || selectedAreaId === "all") return procesos
-    return procesos.filter((proc) => proc.area?.id === Number(selectedAreaId))
+    return procesos.filter((proc: Procedimiento) => proc.area?.id === Number(selectedAreaId))
   }, [procesos, selectedAreaId, isSuperAdmin])
 
   // Procedimientos que tienen formatos adjuntos y cumplen con el término de búsqueda
   const procesosConFormatosFiltrados = useMemo(() => {
-    return filteredProcesos.filter((proc) => {
+    return filteredProcesos.filter((proc: Procedimiento) => {
       const hasFormats = proc.pathFormatos && proc.pathFormatos.length > 0
       if (!hasFormats) return false
 
@@ -107,7 +113,7 @@ export function DashboardOverview() {
   // Total de formatos en el área activa
   const totalFormatosContador = useMemo(() => {
     const docsFormatCount = filteredDocs.reduce((acc, doc) => acc + (doc.pathArchivos?.length || 0), 0)
-    const procFormatCount = filteredProcesos.reduce((acc, proc) => acc + (proc.pathFormatos?.length || 0), 0)
+    const procFormatCount = filteredProcesos.reduce((acc: number, proc: Procedimiento) => acc + (proc.pathFormatos?.length || 0), 0)
     return docsFormatCount + procFormatCount
   }, [filteredDocs, filteredProcesos])
 
@@ -319,7 +325,7 @@ export function DashboardOverview() {
               <div className="flex items-center gap-1.5 pt-0.5">
                 <Badge variant="secondary" className="text-[10px] bg-blue-500/10 text-blue-600 border-blue-500/20 font-medium">
                   <GitBranch className="h-3 w-3 mr-1" />
-                  {filteredProcesos.filter(p => p.esPrincipal).length} Principales
+                  {filteredProcesos.filter((p: Procedimiento) => p.esPrincipal).length} Principales
                 </Badge>
               </div>
             </div>
@@ -547,7 +553,7 @@ export function DashboardOverview() {
                     : `No hay procedimientos con formatos adjuntos en ${activeAreaLabel}.`}
                 </div>
               ) : (
-                procesosVisibles.map((proc) => {
+                procesosVisibles.map((proc: Procedimiento) => {
                   const isOpen = expandedProcesses[proc.id] ?? true
                   const count = proc.pathFormatos?.length || 0
 
@@ -581,7 +587,7 @@ export function DashboardOverview() {
                       {/* Formatos desplegados dentro del procedimiento */}
                       {isOpen && (
                         <div className="p-2 space-y-1.5 bg-background">
-                          {proc.pathFormatos?.map((url, idx) => {
+                          {proc.pathFormatos?.map((url: string, idx: number) => {
                             const filename = url.split("/").pop() || `Formato ${idx + 1}`
                             return (
                               <div

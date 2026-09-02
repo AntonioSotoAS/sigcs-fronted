@@ -17,13 +17,14 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import {
-  useGetProcesosQuery,
+  useGetTareasListQuery,
   useAddTareaProcedimientoMutation
-} from "@/modules/proceso/api/procesoApi"
+} from "@/modules/procedimiento/api/procedimientoApi"
 import { TareaSemaforoBadge } from "@/components/tarea-semaforo-badge"
 import { TareaEvidenciaModal } from "@/components/tarea-evidencia-modal"
 import { ProcedimientoCombobox } from "@/components/procedimiento-combobox"
 import { AreaCombobox } from "@/components/area-combobox"
+import { DatePicker } from "@/components/ui/date-picker"
 import { TareaFormModal, type TareaFormData } from "@/components/tarea-form-modal"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -37,28 +38,49 @@ import {
   Search,
   Filter,
   Plus,
-  ExternalLink
+  ExternalLink,
+  Loader2,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  X
 } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import toast from "react-hot-toast"
 
 export function TareasPage() {
   const navigate = useNavigate()
-  const { data: procedimientos = [], isLoading, refetch } = useGetProcesosQuery()
-  const [addTarea] = useAddTareaProcedimientoMutation()
 
+  // Estados de filtros y paginación para el Backend
+  const [page, setPage] = useState(1)
+  const [limit, setLimit] = useState(10)
   const [searchQuery, setSearchQuery] = useState("")
+  const [fechaInicio, setFechaInicio] = useState("")
+  const [fechaFin, setFechaFin] = useState("")
   const [filterSemaf, setFilterSemaf] = useState<"TODAS" | "ROJO" | "AMARILLO" | "VERDE">("TODAS")
+  const [selectedAreaId, setSelectedAreaId] = useState<number | undefined>()
+
+  const { data: response, isLoading, isFetching, refetch } = useGetTareasListQuery({
+    page,
+    limit,
+    search: searchQuery.trim() || undefined,
+    semaforo: filterSemaf,
+    areaId: selectedAreaId,
+    fechaInicio: fechaInicio || undefined,
+    fechaFin: fechaFin || undefined,
+  })
+
+  const [addTarea] = useAddTareaProcedimientoMutation()
 
   // Modales
   const [isEvidenciaModalOpen, setEvidenciaModalOpen] = useState(false)
   const [selectedTareaId, setSelectedTareaId] = useState<number | null>(null)
   const [selectedTareaNombre, setSelectedTareaNombre] = useState<string>("")
 
-  // Modal para crear una nueva tarea directa
+  // Modal para crear tarea directa
   const [isCreateTareaModalOpen, setCreateTareaModalOpen] = useState(false)
   const [selectedProcId, setSelectedProcId] = useState<number | undefined>()
-  const [selectedAreaId, setSelectedAreaId] = useState<number | undefined>()
 
   const activeUnidad = (() => {
     try {
@@ -69,59 +91,12 @@ export function TareasPage() {
     }
   })()
 
-  // Filtrar procedimientos de la Unidad activa
-  const procedimientosDeUnidad = procedimientos.filter((p: any) => {
-    if (!activeUnidad) return true
-    return p.unidadGestion?.id === activeUnidad.id || p.unidadGestionId === activeUnidad.id
-  })
-
-  // Extraer únicamente las tareas específicas directas del procedimiento
-  const tareasEspecificas = procedimientosDeUnidad.flatMap((proc) => {
-    const tareas = proc.tareas || []
-    return tareas.map((tarea: any) => ({
-      ...tarea,
-      procedimientoId: proc.id,
-      procedimientoCodigo: proc.codigo,
-      procedimientoNombre: proc.nombre,
-      areaNombre: proc.area?.nombre || "Sin área",
-    }))
-  })
-
-  // Lógica de Semáforo para tareas
-  const getSemaforoCategory = (t: any): "VERDE" | "AMARILLO" | "ROJO" => {
-    if (t.estado === "COMPLETADO" || (t.pathEvidencias && t.pathEvidencias.length > 0)) {
-      return "VERDE"
-    }
-    if (!t.fechaLimite) return "VERDE"
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    const limit = new Date(t.fechaLimite)
-    limit.setHours(0, 0, 0, 0)
-
-    const diffDays = Math.ceil((limit.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
-    if (diffDays < 0) return "ROJO"
-    if (diffDays <= 3) return "AMARILLO"
-    return "VERDE"
-  }
-
-  const countRojo = tareasEspecificas.filter((t) => getSemaforoCategory(t) === "ROJO").length
-  const countAmarillo = tareasEspecificas.filter((t) => getSemaforoCategory(t) === "AMARILLO").length
-  const countVerde = tareasEspecificas.filter((t) => getSemaforoCategory(t) === "VERDE").length
-
-  // Filtrado de Tareas Específicas
-  const filteredTareasEspecificas = tareasEspecificas.filter((t) => {
-    const sem = getSemaforoCategory(t)
-    if (filterSemaf !== "TODAS" && sem !== filterSemaf) return false
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim()
-      return (
-        t.nombre.toLowerCase().includes(q) ||
-        t.procedimientoNombre.toLowerCase().includes(q) ||
-        t.procedimientoCodigo.toLowerCase().includes(q)
-      )
-    }
-    return true
-  })
+  const tareas = response?.items || []
+  const total = response?.total || 0
+  const totalPages = response?.totalPages || 1
+  const countVerde = response?.countVerde || 0
+  const countAmarillo = response?.countAmarillo || 0
+  const countRojo = response?.countRojo || 0
 
   const handleOpenEvidenciaModal = (tareaId: number, tareaNombre: string) => {
     setSelectedTareaId(tareaId)
@@ -129,34 +104,51 @@ export function TareasPage() {
     setEvidenciaModalOpen(true)
   }
 
-  const handleDirectCreateTarea = async (tareaData: TareaFormData) => {
+  const handleDirectCreateTarea = async (data: TareaFormData) => {
     if (!selectedProcId) {
-      toast.error("Por favor selecciona un procedimiento (*)")
+      toast.error("Por favor selecciona un procedimiento primero.")
       return
     }
 
     try {
       await addTarea({
         procedimientoId: selectedProcId,
-        data: tareaData,
+        data: {
+          nombre: data.nombre,
+          descripcion: data.descripcion,
+          fechaInicio: data.fechaInicio,
+          fechaLimite: data.fechaLimite,
+          responsableId: data.responsableId,
+        },
       }).unwrap()
 
-      toast.success("¡Tarea Específica creada y asignada al procedimiento exitosamente!")
+      toast.success("Tarea registrada exitosamente")
       setCreateTareaModalOpen(false)
       setSelectedProcId(undefined)
-      setSelectedAreaId(undefined)
       refetch()
     } catch (error: any) {
-      console.error(error)
-      toast.error("Error al crear la tarea")
+      console.error("Error al crear tarea:", error)
+      toast.error(error?.data?.message || "Ocurrió un error al crear la tarea.")
     }
   }
+
+  const handleClearFilters = () => {
+    setSearchQuery("")
+    setFechaInicio("")
+    setFechaFin("")
+    setFilterSemaf("TODAS")
+    setSelectedAreaId(undefined)
+    setPage(1)
+  }
+
+  const hasActiveFilters = Boolean(searchQuery || fechaInicio || fechaFin || filterSemaf !== "TODAS" || selectedAreaId)
 
   return (
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset>
-        <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b px-4 bg-background">
+        {/* Header Breadcrumbs */}
+        <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b px-4">
           <div className="flex items-center gap-2">
             <SidebarTrigger className="-ml-1" />
             <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
@@ -172,69 +164,78 @@ export function TareasPage() {
               </BreadcrumbList>
             </Breadcrumb>
           </div>
+
+          <Button
+            onClick={() => setCreateTareaModalOpen(true)}
+            className="gap-2 bg-red-700 hover:bg-red-800 text-white font-semibold shadow-xs"
+          >
+            <Plus className="h-4 w-4" />
+            Nueva Tarea Directa
+          </Button>
         </header>
 
-        <div className="flex flex-1 flex-col gap-6 p-6 pt-8 w-full">
-          {/* HEADER PRINCIPAL */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-4">
-            <div>
-              <div className="flex items-center gap-2.5">
-                <div className="p-2.5 bg-slate-100 text-slate-800 rounded-xl">
-                  <CheckSquare className="h-6 w-6" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-2xl font-bold tracking-tight text-foreground">Tareas Específicas / Órdenes Directas</h2>
-                    {activeUnidad && (
-                      <Badge variant="outline" className="font-mono text-xs border-red-300 text-red-700 bg-red-50">
-                        {activeUnidad.nombre}
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Seguimiento individual de órdenes de trabajo con control de semáforo de fechas límite y carga de evidencias.
-                  </p>
-                </div>
+        <div className="flex flex-1 flex-col gap-6 p-6 pt-6 w-full">
+          {/* BANNER INFORMATIVO / HEADER DE SECCIÓN */}
+          <div className="bg-card border rounded-2xl p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <Badge className="bg-slate-800 text-white font-bold text-xs px-2.5 py-0.5">
+                  Órdenes Directas & Evidencias
+                </Badge>
+                <span className="text-xs text-muted-foreground">
+                  Unidad: <strong>{activeUnidad?.nombre || "Gestión de Calidad"}</strong>
+                </span>
               </div>
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                Tareas Específicas del Procedimiento
+              </h1>
+              <p className="text-xs text-muted-foreground max-w-2xl">
+                Lista global de tareas directas independientes asignadas a procedimientos. Supervise el estado de cumplimiento, filtro por rango de fechas desde el backend y adjunte comprobantes de prueba.
+              </p>
             </div>
-
-            <Button onClick={() => setCreateTareaModalOpen(true)} className="gap-2 bg-red-700 hover:bg-red-800 text-white font-semibold">
-              <Plus className="h-4 w-4" />
-              Crear Tarea Específica
-            </Button>
           </div>
 
-          {/* TARJETAS DE MÉTRICAS */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-            <Card className="border-slate-200 bg-muted/20">
+          {/* TARJETAS DE RESUMEN KPI - SEMÁFORO GLOBAL DE TAREAS */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <Card
+              className={cn(
+                "cursor-pointer transition-all border-emerald-600/30 bg-emerald-50/20 hover:border-emerald-600",
+                filterSemaf === "VERDE" && "ring-2 ring-emerald-600"
+              )}
+              onClick={() => {
+                setFilterSemaf(filterSemaf === "VERDE" ? "TODAS" : "VERDE")
+                setPage(1)
+              }}
+            >
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Total Tareas</p>
-                  <p className="text-3xl font-extrabold text-foreground mt-1">{tareasEspecificas.length}</p>
+                  <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase">
+                    Completadas / Al Día (Verde)
+                  </p>
+                  <p className="text-2xl font-extrabold text-emerald-700 mt-1">{countVerde}</p>
                 </div>
-                <div className="p-3 bg-muted rounded-xl text-muted-foreground">
-                  <CheckSquare className="h-6 w-6" />
+                <div className="p-3 bg-emerald-100 text-emerald-700 rounded-xl">
+                  <CheckCircle2 className="h-6 w-6" />
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="border-red-500/30 bg-red-50/30">
+            <Card
+              className={cn(
+                "cursor-pointer transition-all border-amber-500/30 bg-amber-50/20 hover:border-amber-500",
+                filterSemaf === "AMARILLO" && "ring-2 ring-amber-500"
+              )}
+              onClick={() => {
+                setFilterSemaf(filterSemaf === "AMARILLO" ? "TODAS" : "AMARILLO")
+                setPage(1)
+              }}
+            >
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-[11px] font-bold text-red-700 dark:text-red-400 uppercase tracking-wider">● Vencidas</p>
-                  <p className="text-3xl font-extrabold text-red-700 mt-1">{countRojo}</p>
-                </div>
-                <div className="p-3 bg-red-100 text-red-700 rounded-xl">
-                  <AlertTriangle className="h-6 w-6" />
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="border-amber-500/30 bg-amber-50/30">
-              <CardContent className="p-4 flex items-center justify-between">
-                <div>
-                  <p className="text-[11px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">● Por Vencer (≤3d)</p>
-                  <p className="text-3xl font-extrabold text-amber-700 mt-1">{countAmarillo}</p>
+                  <p className="text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase">
+                    Por Vencer ≤ 3 días (Amarillo)
+                  </p>
+                  <p className="text-2xl font-extrabold text-amber-700 mt-1">{countAmarillo}</p>
                 </div>
                 <div className="p-3 bg-amber-100 text-amber-700 rounded-xl">
                   <Clock className="h-6 w-6" />
@@ -242,92 +243,193 @@ export function TareasPage() {
               </CardContent>
             </Card>
 
-            <Card className="border-emerald-500/30 bg-emerald-50/30">
+            <Card
+              className={cn(
+                "cursor-pointer transition-all border-red-600/30 bg-red-50/20 hover:border-red-600",
+                filterSemaf === "ROJO" && "ring-2 ring-red-600"
+              )}
+              onClick={() => {
+                setFilterSemaf(filterSemaf === "ROJO" ? "TODAS" : "ROJO")
+                setPage(1)
+              }}
+            >
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">● Cumplidas / En Tiempo</p>
-                  <p className="text-3xl font-extrabold text-emerald-700 mt-1">{countVerde}</p>
+                  <p className="text-xs font-semibold text-red-700 dark:text-red-400 uppercase">
+                    Vencidas (Rojo)
+                  </p>
+                  <p className="text-2xl font-extrabold text-red-700 mt-1">{countRojo}</p>
                 </div>
-                <div className="p-3 bg-emerald-100 text-emerald-700 rounded-xl">
-                  <CheckCircle2 className="h-6 w-6" />
+                <div className="p-3 bg-red-100 text-red-700 rounded-xl">
+                  <AlertTriangle className="h-6 w-6" />
                 </div>
               </CardContent>
             </Card>
           </div>
 
-          {/* FILTROS Y BÚSQUEDA */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 border rounded-xl bg-card shadow-2xs">
-            <div className="relative w-full sm:w-80">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Buscar tarea o procedimiento..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 text-xs"
-              />
-            </div>
+          {/* BARRA DE BÚSQUEDA Y FILTROS DEL SERVIDOR */}
+          <Card className="border shadow-xs">
+            <CardContent className="p-4 space-y-3">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                {/* BUSCADOR */}
+                <div className="relative flex-1 min-w-[220px]">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Buscar por nombre de tarea, descripción o código de procedimiento..."
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value)
+                      setPage(1)
+                    }}
+                    className="pl-9 text-xs"
+                  />
+                  {searchQuery && (
+                    <button
+                      onClick={() => setSearchQuery("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
 
-            <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-              <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
-                <Filter className="h-3.5 w-3.5" /> Semáforo:
-              </span>
-              <div className="flex items-center gap-1 bg-muted p-1 rounded-lg">
-                <Button
-                  size="sm"
-                  variant={filterSemaf === "TODAS" ? "default" : "ghost"}
-                  onClick={() => setFilterSemaf("TODAS")}
-                  className={cn("h-7 text-xs px-2.5", filterSemaf === "TODAS" && "bg-red-700 hover:bg-red-800 text-white")}
-                >
-                  Todas
-                </Button>
-                <Button
-                  size="sm"
-                  variant={filterSemaf === "ROJO" ? "default" : "ghost"}
-                  onClick={() => setFilterSemaf("ROJO")}
-                  className={cn("h-7 text-xs px-2.5 text-red-700 hover:bg-red-100", filterSemaf === "ROJO" && "bg-red-600 text-white hover:bg-red-700")}
-                >
-                  Rojo
-                </Button>
-                <Button
-                  size="sm"
-                  variant={filterSemaf === "AMARILLO" ? "default" : "ghost"}
-                  onClick={() => setFilterSemaf("AMARILLO")}
-                  className={cn("h-7 text-xs px-2.5 text-amber-700 hover:bg-amber-100", filterSemaf === "AMARILLO" && "bg-amber-500 text-white hover:bg-amber-600")}
-                >
-                  Amarillo
-                </Button>
-                <Button
-                  size="sm"
-                  variant={filterSemaf === "VERDE" ? "default" : "ghost"}
-                  onClick={() => setFilterSemaf("VERDE")}
-                  className={cn("h-7 text-xs px-2.5 text-emerald-700 hover:bg-emerald-100", filterSemaf === "VERDE" && "bg-emerald-600 text-white hover:bg-emerald-700")}
-                >
-                  Verde
-                </Button>
+                {/* FILTRO POR ÁREA */}
+                <div className="w-full md:w-64">
+                  <AreaCombobox
+                    value={selectedAreaId}
+                    onChange={(val) => {
+                      setSelectedAreaId(val)
+                      setPage(1)
+                    }}
+                  />
+                </div>
               </div>
-            </div>
-          </div>
 
-          {/* TABLA PRINCIPAL DE TAREAS ESPECÍFICAS */}
-          <Card>
+              {/* FILTROS POR RANGO DE FECHA Y SEMÁFORO */}
+              <div className="flex items-center justify-between gap-3 border-t pt-3 flex-wrap">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
+                    <Filter className="h-3.5 w-3.5" /> Fechas:
+                  </span>
+                  <div className="w-full sm:w-36">
+                    <DatePicker
+                      value={fechaInicio}
+                      onChange={(val) => {
+                        setFechaInicio(val)
+                        setPage(1)
+                      }}
+                      placeholder="Fecha Desde"
+                    />
+                  </div>
+                  <span className="text-xs text-muted-foreground hidden sm:inline">-</span>
+                  <div className="w-full sm:w-36">
+                    <DatePicker
+                      value={fechaFin}
+                      onChange={(val) => {
+                        setFechaFin(val)
+                        setPage(1)
+                      }}
+                      placeholder="Fecha Hasta"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-xs font-semibold text-muted-foreground">Semáforo:</span>
+                  <Button
+                    size="sm"
+                    variant={filterSemaf === "TODAS" ? "default" : "outline"}
+                    onClick={() => {
+                      setFilterSemaf("TODAS")
+                      setPage(1)
+                    }}
+                    className="h-8 text-xs font-semibold"
+                  >
+                    Todas ({countVerde + countAmarillo + countRojo})
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant={filterSemaf === "VERDE" ? "default" : "outline"}
+                    onClick={() => {
+                      setFilterSemaf("VERDE")
+                      setPage(1)
+                    }}
+                    className={cn("h-8 text-xs font-semibold", filterSemaf === "VERDE" && "bg-emerald-700 text-white")}
+                  >
+                    Al Día ({countVerde})
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant={filterSemaf === "AMARILLO" ? "default" : "outline"}
+                    onClick={() => {
+                      setFilterSemaf("AMARILLO")
+                      setPage(1)
+                    }}
+                    className={cn("h-8 text-xs font-semibold", filterSemaf === "AMARILLO" && "bg-amber-600 text-white")}
+                  >
+                    Por vencer ({countAmarillo})
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant={filterSemaf === "ROJO" ? "default" : "outline"}
+                    onClick={() => {
+                      setFilterSemaf("ROJO")
+                      setPage(1)
+                    }}
+                    className={cn("h-8 text-xs font-semibold", filterSemaf === "ROJO" && "bg-red-700 text-white")}
+                  >
+                    Vencidas ({countRojo})
+                  </Button>
+
+                  {hasActiveFilters && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleClearFilters}
+                      className="h-8 text-xs px-2.5 text-red-700 hover:bg-red-50 hover:text-red-800 gap-1 shrink-0"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      Limpiar
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* TABLA PRINCIPAL DE TAREAS ESPECÍFICAS CON PAGINACIÓN DESDE EL BACKEND */}
+          <Card className="border shadow-xs overflow-hidden relative">
+            {isFetching && (
+              <div className="absolute inset-0 bg-background/50 backdrop-blur-2xs z-10 flex items-center justify-center">
+                <Loader2 className="h-6 w-6 animate-spin text-red-700" />
+              </div>
+            )}
+
             <CardHeader className="pb-3 border-b bg-muted/20">
               <CardTitle className="text-base font-bold flex items-center gap-2">
                 <CheckSquare className="h-5 w-5 text-slate-800" />
-                Listado de Tareas Específicas ({filteredTareasEspecificas.length})
+                Listado de Tareas Específicas ({total})
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
-              {filteredTareasEspecificas.length === 0 ? (
-                <div className="p-8 text-center text-muted-foreground text-xs">
-                  No hay tareas específicas independientes registradas para esta unidad de gestión.
+              {isLoading ? (
+                <div className="p-12 text-center text-xs text-muted-foreground flex flex-col items-center justify-center gap-2">
+                  <Loader2 className="h-6 w-6 animate-spin text-red-700" />
+                  <span>Cargando tareas específicas del servidor...</span>
+                </div>
+              ) : tareas.length === 0 ? (
+                <div className="p-12 text-center text-xs text-muted-foreground">
+                  {hasActiveFilters
+                    ? "No se encontraron tareas específicas que coincidan con los filtros seleccionados."
+                    : "No hay tareas específicas independientes registradas para esta unidad de gestión."}
                 </div>
               ) : (
                 <Table>
                   <TableHeader>
-                    <TableRow className="bg-muted/10 text-xs">
+                    <TableRow className="bg-muted/30">
                       <TableHead className="w-12 text-center">#</TableHead>
                       <TableHead>Tarea / Orden Directa</TableHead>
-                      <TableHead>Procedimiento Asignado</TableHead>
+                      <TableHead>Procedimiento Perteneciente</TableHead>
                       <TableHead>Área</TableHead>
                       <TableHead>Fecha Límite</TableHead>
                       <TableHead>Semáforo / Estado</TableHead>
@@ -336,14 +438,15 @@ export function TareasPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredTareasEspecificas.map((tarea: any, tIdx: number) => {
+                    {tareas.map((tarea: any, tIdx: number) => {
                       const evidencias = tarea.pathEvidencias || []
                       const isCompletada = tarea.estado === "COMPLETADO" || evidencias.length > 0
+                      const proc = tarea.procedimiento || {}
 
                       return (
-                        <TableRow key={tIdx} className="hover:bg-muted/30 transition-colors">
+                        <TableRow key={tarea.id || tIdx} className="hover:bg-muted/30 transition-colors">
                           <TableCell className="text-center font-bold text-xs text-muted-foreground">
-                            {tIdx + 1}
+                            {(page - 1) * limit + tIdx + 1}
                           </TableCell>
                           <TableCell>
                             <p className="font-bold text-xs text-foreground">{tarea.nombre}</p>
@@ -356,16 +459,16 @@ export function TareasPage() {
                           <TableCell>
                             <div className="flex items-center gap-1.5">
                               <Badge variant="outline" className="font-mono text-[10px] bg-red-50 text-red-700 border-red-200">
-                                {tarea.procedimientoCodigo}
+                                {proc.codigo || "—"}
                               </Badge>
                               <span className="text-xs text-foreground font-medium truncate max-w-[180px]">
-                                {tarea.procedimientoNombre}
+                                {proc.nombre || "—"}
                               </span>
                             </div>
                           </TableCell>
                           <TableCell>
                             <Badge variant="secondary" className="text-[10px]">
-                              {tarea.areaNombre}
+                              {proc.area?.nombre || "—"}
                             </Badge>
                           </TableCell>
                           <TableCell className="text-xs font-medium">
@@ -421,14 +524,16 @@ export function TareasPage() {
                                 <UploadCloud className="h-3.5 w-3.5" />
                                 {isCompletada ? "Subir más evidencia" : "Subir evidencia"}
                               </Button>
-                              <Button
-                                size="icon-xs"
-                                variant="ghost"
-                                onClick={() => navigate(`/inicio/procesos/detalle/${tarea.procedimientoId}`)}
-                                title="Ir al procedimiento"
-                              >
-                                <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
-                              </Button>
+                              {proc.id && (
+                                <Button
+                                  size="icon-xs"
+                                  variant="ghost"
+                                  onClick={() => navigate(`/inicio/procesos/detalle/${proc.id}`)}
+                                  title="Ir al procedimiento"
+                                >
+                                  <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
+                                </Button>
+                              )}
                             </div>
                           </TableCell>
                         </TableRow>
@@ -438,6 +543,76 @@ export function TareasPage() {
                 </Table>
               )}
             </CardContent>
+
+            {/* PIE DE TABLA CON CONTROLES DE PAGINACIÓN DESDE EL BACKEND */}
+            <div className="p-3 border-t bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-2 text-muted-foreground">
+                <span>Registros por página:</span>
+                <select
+                  value={limit}
+                  onChange={(e) => {
+                    setLimit(Number(e.target.value))
+                    setPage(1)
+                  }}
+                  className="h-7 border rounded px-2 bg-background text-xs font-semibold focus:outline-hidden"
+                >
+                  <option value={10}>10</option>
+                  <option value={20}>20</option>
+                  <option value={50}>50</option>
+                </select>
+                <span className="ml-2 font-medium">Total: <strong>{total}</strong> tareas</span>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <span className="text-muted-foreground font-medium mr-2">
+                  Página <strong>{page}</strong> de <strong>{totalPages}</strong>
+                </span>
+
+                <Button
+                  variant="outline"
+                  size="icon-xs"
+                  className="h-7 w-7"
+                  onClick={() => setPage(1)}
+                  disabled={page <= 1 || isFetching}
+                  title="Primera página"
+                >
+                  <ChevronsLeft className="h-3.5 w-3.5" />
+                </Button>
+
+                <Button
+                  variant="outline"
+                  size="icon-xs"
+                  className="h-7 w-7"
+                  onClick={() => setPage((prev) => Math.max(prev - 1, 1))}
+                  disabled={page <= 1 || isFetching}
+                  title="Página anterior"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </Button>
+
+                <Button
+                  variant="outline"
+                  size="icon-xs"
+                  className="h-7 w-7"
+                  onClick={() => setPage((prev) => Math.min(prev + 1, totalPages))}
+                  disabled={page >= totalPages || isFetching}
+                  title="Página siguiente"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </Button>
+
+                <Button
+                  variant="outline"
+                  size="icon-xs"
+                  className="h-7 w-7"
+                  onClick={() => setPage(totalPages)}
+                  disabled={page >= totalPages || isFetching}
+                  title="Última página"
+                >
+                  <ChevronsRight className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </div>
           </Card>
         </div>
       </SidebarInset>

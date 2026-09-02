@@ -1,6 +1,7 @@
-import { useState } from "react"
+import * as React from "react"
 import { Check, ChevronsUpDown, GitBranch } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
 import {
   Command,
   CommandEmpty,
@@ -15,79 +16,118 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { useGetProcedimientosQuery } from "@/modules/procedimiento/api/procedimientoApi"
+import type { Procedimiento } from "@/modules/procedimiento/types"
 
-export interface ProcedimientoComboboxProps {
+interface ProcedimientoComboboxProps {
   value?: number
-  onChange: (value?: number) => void
+  onChange?: (value?: number) => void
   disabled?: boolean
+  className?: string
+  placeholder?: string
   areaId?: number
   onlyPrincipal?: boolean
 }
 
-export function ProcedimientoCombobox({ value, onChange, disabled, areaId, onlyPrincipal }: ProcedimientoComboboxProps) {
-  const [open, setOpen] = useState(false)
-  const { data: allProcedimientos = [], isLoading } = useGetProcedimientosQuery()
+export function ProcedimientoCombobox({
+  value,
+  onChange,
+  disabled = false,
+  className,
+  placeholder = "Seleccionar procedimiento...",
+  areaId,
+  onlyPrincipal = false,
+}: ProcedimientoComboboxProps) {
+  const [open, setOpen] = React.useState(false)
+  const { data: rawProcedimientos = [], isLoading } = useGetProcedimientosQuery()
 
-  const procedimientos = allProcedimientos.filter((p) => {
-    if (areaId && p.area?.id !== areaId) return false
-    if (onlyPrincipal && !p.esPrincipal) return false
-    return true
-  })
+  const allProcedimientos: Procedimiento[] = React.useMemo(() => {
+    if (!rawProcedimientos) return []
+    return Array.isArray(rawProcedimientos) ? rawProcedimientos : ((rawProcedimientos as any).items || [])
+  }, [rawProcedimientos])
 
-  const selectedProc = allProcedimientos.find((p) => p.id === value)
+  const filteredProcedimientos = React.useMemo(() => {
+    let result = allProcedimientos
+    if (areaId) {
+      result = result.filter((p) => p.area?.id === areaId)
+    }
+    if (onlyPrincipal) {
+      result = result.filter((p) => p.esPrincipal)
+    }
+    return result
+  }, [allProcedimientos, areaId, onlyPrincipal])
+
+  const selectedProcedimiento = React.useMemo(() => {
+    return allProcedimientos.find((p) => p.id === value)
+  }, [allProcedimientos, value])
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
-        disabled={disabled || isLoading}
-        className="w-full justify-between font-normal text-left h-10 border rounded-md px-3 py-2 flex items-center bg-background text-sm cursor-pointer hover:bg-accent/40"
-      >
-        {selectedProc ? (
-          <span className="truncate flex items-center gap-2">
-            <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-red-100 text-red-700 font-bold">
-              {selectedProc.codigo}
-            </span>
-            <span className="truncate">{selectedProc.nombre}</span>
-          </span>
-        ) : (
-          <span className="text-muted-foreground flex items-center gap-2">
-            <GitBranch className="h-4 w-4" />
-            Seleccionar procedimiento...
-          </span>
-        )}
-        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-      </PopoverTrigger>
-      <PopoverContent className="w-[350px] p-0" align="start">
+        render={
+          <Button
+            variant="outline"
+            role="combobox"
+            aria-expanded={open}
+            className={cn(
+              "w-full justify-between font-normal h-9 bg-card text-xs",
+              !selectedProcedimiento && "text-muted-foreground",
+              className
+            )}
+            disabled={disabled || isLoading}
+          >
+            <div className="flex items-center gap-2 truncate pr-2">
+              <GitBranch className="h-3.5 w-3.5 shrink-0 text-red-700" />
+              <span className="truncate">
+                {selectedProcedimiento
+                  ? `${selectedProcedimiento.codigo} - ${selectedProcedimiento.nombre}`
+                  : isLoading
+                  ? "Cargando procedimientos..."
+                  : placeholder}
+              </span>
+            </div>
+            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          </Button>
+        }
+      />
+      <PopoverContent className="w-full min-w-[320px] p-0" align="start">
         <Command>
-          <CommandInput placeholder="Buscar procedimiento..." />
-          <CommandList>
-            <CommandEmpty>No se encontraron procedimientos.</CommandEmpty>
+          <CommandInput placeholder="Buscar procedimiento por código o nombre..." className="h-9 text-xs" />
+          <CommandList className="max-h-[220px]">
+            <CommandEmpty className="py-4 text-center text-xs text-muted-foreground">
+              {areaId && filteredProcedimientos.length === 0
+                ? "No hay procedimientos registrados para esta área."
+                : "No se encontraron procedimientos."}
+            </CommandEmpty>
             <CommandGroup>
-              {procedimientos.map((proc) => (
+              {filteredProcedimientos.map((procedimiento) => (
                 <CommandItem
-                  key={proc.id}
-                  value={`${proc.codigo} ${proc.nombre}`}
+                  key={procedimiento.id}
+                  value={`${procedimiento.codigo} ${procedimiento.nombre}`}
                   onSelect={() => {
-                    onChange(proc.id === value ? undefined : proc.id)
+                    onChange?.(procedimiento.id === value ? undefined : procedimiento.id)
                     setOpen(false)
                   }}
-                  className="flex items-center gap-2 py-2"
+                  className="text-xs flex items-center justify-between cursor-pointer py-2"
                 >
-                  <Check
-                    className={cn(
-                      "h-4 w-4 shrink-0",
-                      value === proc.id ? "opacity-100" : "opacity-0"
-                    )}
-                  />
-                  <span className="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-red-100 text-red-700">
-                    {proc.codigo}
-                  </span>
-                  <div className="flex flex-col truncate">
-                    <span className="font-semibold text-xs truncate">{proc.nombre}</span>
-                    {proc.area?.nombre && (
-                      <span className="text-[10px] text-muted-foreground">Área: {proc.area.nombre}</span>
+                  <div className="flex flex-col min-w-0 pr-2">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono text-[11px] font-bold text-red-700 bg-red-50 px-1.5 py-0.5 rounded border border-red-200">
+                        {procedimiento.codigo}
+                      </span>
+                      <span className="font-semibold text-foreground truncate">{procedimiento.nombre}</span>
+                    </div>
+                    {procedimiento.area?.nombre && (
+                      <span className="text-[10px] text-muted-foreground mt-0.5">
+                        Área: {procedimiento.area.nombre}
+                      </span>
                     )}
                   </div>
+                  <Check
+                    className={cn(
+                      "h-4 w-4 shrink-0 text-red-700",
+                      value === procedimiento.id ? "opacity-100" : "opacity-0"
+                    )}
+                  />
                 </CommandItem>
               ))}
             </CommandGroup>
@@ -98,4 +138,4 @@ export function ProcedimientoCombobox({ value, onChange, disabled, areaId, onlyP
   )
 }
 
-export const ProcesoCombobox = ProcedimientoCombobox;
+export const ProcesoCombobox = ProcedimientoCombobox
