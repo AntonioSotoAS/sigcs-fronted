@@ -2,18 +2,28 @@ import { useState } from "react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { MoreHorizontalIcon, PencilIcon, Trash2Icon, Loader2 } from "lucide-react"
+import { MoreHorizontalIcon, PencilIcon, Trash2Icon, EyeIcon, Loader2 } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useGetAreasQuery, useDeleteAreaMutation } from "@/modules/area/api/areaApi"
 import { useNavigate } from "react-router-dom"
 import toast from "react-hot-toast"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
+import { AreaDetalleModal } from "@/components/area-detalle-modal"
+import type { Area } from "@/modules/area/types"
 
 export function AreasTable() {
   const navigate = useNavigate();
   const { data: areas = [], isLoading, isError } = useGetAreasQuery();
   const [deleteArea, { isLoading: isDeleting }] = useDeleteAreaMutation();
   const [areaToDelete, setAreaToDelete] = useState<number | null>(null);
+
+  const [selectedAreaForDetail, setSelectedAreaForDetail] = useState<Area | null>(null);
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
+
+  const handleOpenDetail = (area: Area) => {
+    setSelectedAreaForDetail(area);
+    setIsDetailOpen(true);
+  }
 
   const confirmDelete = async () => {
     if (areaToDelete === null) return;
@@ -67,13 +77,27 @@ export function AreasTable() {
             </TableRow>
           ) : (
             areas.map((area) => (
-              <TableRow key={area.id}>
-                <TableCell className="font-medium">{area.id}</TableCell>
-                <TableCell>{area.tipo}</TableCell>
-                <TableCell>{area.nombre}</TableCell>
-                <TableCell>{area.descripcion || "-"}</TableCell>
+              <TableRow key={area.id} className="hover:bg-muted/40 transition-colors">
+                <TableCell className="font-medium font-mono">#{area.id}</TableCell>
                 <TableCell>
-                  <Badge variant={area.activo ? "default" : "secondary"}>
+                  <Badge variant="outline" className="font-normal text-xs">
+                    {area.tipo || "General"}
+                  </Badge>
+                </TableCell>
+                <TableCell
+                  className="font-semibold cursor-pointer hover:text-red-700 transition-colors"
+                  onClick={() => handleOpenDetail(area)}
+                >
+                  {area.nombre}
+                </TableCell>
+                <TableCell className="max-w-xs truncate text-muted-foreground">
+                  {area.descripcion || "-"}
+                </TableCell>
+                <TableCell>
+                  <Badge
+                    variant={area.activo ? "default" : "secondary"}
+                    className={area.activo ? "bg-emerald-600 hover:bg-emerald-700" : ""}
+                  >
                     {area.activo ? "Activo" : "Inactivo"}
                   </Badge>
                 </TableCell>
@@ -86,6 +110,10 @@ export function AreasTable() {
                       </Button>
                     } />
                     <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => handleOpenDetail(area)}>
+                        <EyeIcon className="mr-2 h-4 w-4 text-blue-600" />
+                        Ver detalle
+                      </DropdownMenuItem>
                       <DropdownMenuItem onClick={() => navigate(`/inicio/areas/editar/${area.id}`)}>
                         <PencilIcon className="mr-2 h-4 w-4" />
                         Editar
@@ -105,6 +133,13 @@ export function AreasTable() {
           )}
         </TableBody>
       </Table>
+
+      {/* MODAL DETALLE DE ÁREA */}
+      <AreaDetalleModal
+        open={isDetailOpen}
+        onOpenChange={setIsDetailOpen}
+        area={selectedAreaForDetail}
+      />
 
       <ConfirmDialog
         open={areaToDelete !== null}

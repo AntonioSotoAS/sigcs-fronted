@@ -18,7 +18,8 @@ import {
   FileTypeIcon,
   CalendarClock,
   CheckSquare,
-  Building2
+  Building2,
+  HistoryIcon,
 } from "lucide-react"
 import { useAppSelector } from "@/store/hooks"
 
@@ -79,6 +80,11 @@ const navGroups: NavGroup[] = [
         title: "Tipos de Documento",
         url: "/inicio/tipos-documento",
         icon: <FileTypeIcon className="h-4 w-4 shrink-0 text-slate-600" />,
+      },
+      {
+        title: "Auditoría de Logins",
+        url: "/inicio/auditoria-login",
+        icon: <HistoryIcon className="h-4 w-4 shrink-0 text-purple-600" />,
       },
     ],
   },

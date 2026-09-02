@@ -24,6 +24,7 @@ import { DocumentosPage } from "@/pages/inicio/documentos/index"
 import { DocumentosNuevoPage } from "@/pages/inicio/documentos/nuevo"
 import { DocumentosEditarPage } from "@/pages/inicio/documentos/editar"
 import { TiposDocumentoPage } from "@/pages/inicio/tipos-documento/index"
+import { AuditoriaLoginPage } from "@/pages/inicio/auditoria-login/index"
 
 import { ProtectedRoute, PublicRoute } from "@/components/protected-route"
 import { RequireUnidadGestion } from "@/components/require-unidad-gestion"
@@ -64,6 +65,7 @@ function App() {
             <Route path="/inicio/documentos" element={<DocumentosPage />} />
             <Route path="/inicio/documentos/nuevo" element={<DocumentosNuevoPage />} />
             <Route path="/inicio/documentos/editar/:id" element={<DocumentosEditarPage />} />
+            <Route path="/inicio/auditoria-login" element={<AuditoriaLoginPage />} />
           </Route>
         </Route>
 
