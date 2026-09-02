@@ -12,18 +12,20 @@ export interface Area {
 export interface Usuario {
   id: number;
   dni: string;
+  username: string;
   correoInstitucional: string;
   telefono: string;
   nombres: string;
   apellidoPaterno: string;
   apellidoMaterno: string;
+  fotoUrl?: string;
   rol: Rol;
   area?: Area;
   activo: boolean;
 }
 
 export interface LoginRequest {
-  correoInstitucional: string;
+  username: string;
   password?: string;
 }
 

@@ -20,21 +20,7 @@ import {
   CheckSquare,
   Building2
 } from "lucide-react"
-
-const currentUser = (() => {
-  try {
-    const raw = localStorage.getItem("usuario")
-    return raw ? JSON.parse(raw) : null
-  } catch {
-    return null
-  }
-})()
-
-const defaultUser = {
-  name: currentUser?.nombres ? `${currentUser.nombres} ${currentUser.apellidoPaterno || ''}`.trim() : "Usuario SIGCS",
-  email: currentUser?.email || "usuario@pj.gob.pe",
-  avatar: "/avatars/shadcn.jpg",
-}
+import { useAppSelector } from "@/store/hooks"
 
 const navGroups: NavGroup[] = [
   {
@@ -99,16 +85,46 @@ const navGroups: NavGroup[] = [
 ]
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const reduxUser = useAppSelector((state) => state.auth.user)
+
+  const currentUser = React.useMemo(() => {
+    if (reduxUser) return reduxUser
+    try {
+      const raw = localStorage.getItem("user") || localStorage.getItem("usuario")
+      return raw ? JSON.parse(raw) : null
+    } catch {
+      return null
+    }
+  }, [reduxUser])
+
+  const isSuperAdmin = React.useMemo(() => {
+    const rolName = typeof currentUser?.rol === "object" ? currentUser?.rol?.nombre : currentUser?.rol
+    return (
+      rolName?.toUpperCase() === "SUPERADMIN" ||
+      rolName?.toUpperCase() === "SUPER ADMIN" ||
+      currentUser?.rol?.id === 1 ||
+      currentUser?.rolId === 1
+    )
+  }, [currentUser])
+
+  const visibleNavGroups = React.useMemo(() => {
+    if (isSuperAdmin) {
+      return navGroups
+    }
+    // Si no es SuperAdmin, ocultar la sección de "Configuraciones"
+    return navGroups.filter((group) => group.label !== "Configuraciones")
+  }, [isSuperAdmin])
+
   return (
     <Sidebar collapsible="offcanvas" {...props}>
       <SidebarHeader>
         <UnidadGestionSwitcher />
       </SidebarHeader>
       <SidebarContent>
-        <NavMain groups={navGroups} />
+        <NavMain groups={visibleNavGroups} />
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={defaultUser} />
+        <NavUser />
       </SidebarFooter>
     </Sidebar>
   )

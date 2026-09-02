@@ -13,11 +13,13 @@ export interface Usuario extends Omit<BaseUsuario, 'rol'> {
 
 export interface CreateUsuarioDto {
   dni: string;
+  username?: string;
   correoInstitucional: string;
   telefono: string;
   nombres: string;
   apellidoPaterno: string;
   apellidoMaterno: string;
+  fotoUrl?: string;
   password?: string;
   rolId: number;
   areaId?: number | null;
@@ -26,14 +28,15 @@ export interface CreateUsuarioDto {
 
 export interface UpdateUsuarioDto {
   dni?: string;
+  username?: string;
   correoInstitucional?: string;
   telefono?: string;
   nombres?: string;
   apellidoPaterno?: string;
   apellidoMaterno?: string;
+  fotoUrl?: string;
   password?: string;
   rolId?: number;
   areaId?: number | null;
   activo?: boolean;
 }
-

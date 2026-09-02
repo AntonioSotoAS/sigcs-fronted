@@ -12,23 +12,25 @@ import {
   Users,
   Calendar,
   ShieldCheck,
-  FileText,
   DownloadIcon,
   BookOpen
 } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useNavigate } from "react-router-dom"
-import { useGetUnidadesGestionQuery } from "@/modules/unidad-gestion/api/unidadGestionApi"
+import { useGetUnidadesGestionQuery, useDeleteUnidadGestionMutation } from "@/modules/unidad-gestion/api/unidadGestionApi"
 import { TipoGestion, type UnidadGestion } from "@/modules/unidad-gestion/types"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import toast from "react-hot-toast"
 
 export function UnidadesGestionTable() {
   const navigate = useNavigate();
   const { data: unidades = [], isLoading } = useGetUnidadesGestionQuery();
+  const [deleteUnidadGestion, { isLoading: isDeleting }] = useDeleteUnidadGestionMutation();
 
   const [selectedUnidad, setSelectedUnidad] = useState<UnidadGestion | null>(null);
+  const [unidadToDelete, setUnidadToDelete] = useState<number | null>(null);
 
   const getFullFileUrl = (rawUrl: string) => {
     if (!rawUrl) return ""
@@ -71,6 +73,20 @@ export function UnidadesGestionTable() {
     }
   }
 
+  const confirmDelete = async () => {
+    if (unidadToDelete === null) return;
+    try {
+      await deleteUnidadGestion(unidadToDelete).unwrap();
+      toast.success("Unidad de Gestión desactivada (eliminación lógica) exitosamente");
+    } catch (error: any) {
+      console.error("Error al eliminar la unidad de gestión:", error);
+      const errorMessage = error?.data?.message || "Hubo un error al eliminar la unidad de gestión";
+      toast.error(errorMessage);
+    } finally {
+      setUnidadToDelete(null);
+    }
+  }
+
   if (isLoading) {
     return (
       <div className="space-y-2">
@@ -104,7 +120,7 @@ export function UnidadesGestionTable() {
               const apoyo = areas.filter(a => a.tipo === TipoGestion.APOYO).length;
 
               return (
-                <TableRow key={ug.id}>
+                <TableRow key={ug.id} className="hover:bg-muted/40 transition-colors">
                   <TableCell className="font-mono text-xs font-bold text-red-700 whitespace-nowrap">
                     {ug.codigo}
                   </TableCell>
@@ -162,28 +178,31 @@ export function UnidadesGestionTable() {
                     )}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={ug.activo ? "default" : "secondary"}>
+                    <Badge variant={ug.activo ? "default" : "secondary"} className={ug.activo ? "bg-emerald-600 hover:bg-emerald-700" : ""}>
                       {ug.activo ? "Activo" : "Inactivo"}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
                     <DropdownMenu>
-                      <DropdownMenuTrigger>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
+                      <DropdownMenuTrigger render={
+                        <Button variant="ghost" className="h-8 w-8 p-0" disabled={isDeleting}>
                           <span className="sr-only">Abrir menú</span>
                           <MoreHorizontalIcon className="h-4 w-4" />
                         </Button>
-                      </DropdownMenuTrigger>
+                      } />
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onClick={() => setSelectedUnidad(ug)}>
-                          <EyeIcon className="mr-2 h-4 w-4" />
+                          <EyeIcon className="mr-2 h-4 w-4 text-blue-600" />
                           Ver Detalle
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => navigate(`/inicio/unidades-gestion/${ug.id}/editar`)}>
                           <PencilIcon className="mr-2 h-4 w-4" />
                           Editar
                         </DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive">
+                        <DropdownMenuItem
+                          className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                          onClick={() => setUnidadToDelete(ug.id)}
+                        >
                           <Trash2Icon className="mr-2 h-4 w-4" />
                           Eliminar
                         </DropdownMenuItem>
@@ -205,7 +224,18 @@ export function UnidadesGestionTable() {
         </Table>
       </div>
 
-      {/* Modal de Detalle */}
+      {/* CONFIRM DIALOG PARA ELIMINACIÓN LÓGICA */}
+      <ConfirmDialog
+        open={unidadToDelete !== null}
+        onOpenChange={(open) => !open && setUnidadToDelete(null)}
+        title="¿Estás seguro de eliminar esta Unidad?"
+        description="Esta acción realizará una eliminación lógica marcando la Unidad de Gestión como inactiva (activo = false). ¿Deseas continuar?"
+        onConfirm={confirmDelete}
+        isDangerous={true}
+        isLoading={isDeleting}
+      />
+
+      {/* MODAL DETALLE DE UNIDAD DE GESTIÓN */}
       <Dialog open={!!selectedUnidad} onOpenChange={(open) => !open && setSelectedUnidad(null)}>
         <DialogContent className="sm:max-w-[700px]">
           <DialogHeader>

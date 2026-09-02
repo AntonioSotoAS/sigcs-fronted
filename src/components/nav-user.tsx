@@ -19,22 +19,77 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { EllipsisVerticalIcon, CircleUserRoundIcon, CreditCardIcon, BellIcon, LogOutIcon, RefreshCwIcon } from "lucide-react"
-import { useAppDispatch } from "@/store/hooks"
+import { EllipsisVerticalIcon, LogOutIcon, RefreshCwIcon } from "lucide-react"
+import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import { logout } from "@/modules/auth/store/authSlice"
+import { useGetUsuarioQuery } from "@/modules/usuario/api/usuarioApi"
 
 export function NavUser({
-  user,
+  user: initialUser,
 }: {
-  user: {
+  user?: {
     name: string
     email: string
     avatar: string
+    username?: string
   }
 }) {
   const { isMobile } = useSidebar()
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
+
+  // Obtener usuario desde Redux o LocalStorage
+  const reduxUser = useAppSelector((state) => state.auth.user)
+
+  const cachedUser = (() => {
+    if (reduxUser) return reduxUser
+    try {
+      const raw = localStorage.getItem("user") || localStorage.getItem("usuario")
+      return raw ? JSON.parse(raw) : null
+    } catch {
+      return null
+    }
+  })()
+
+  // Obtener información en tiempo real del backend si se conoce el ID
+  const userId = cachedUser?.id ? Number(cachedUser.id) : 0
+  const { data: freshUser } = useGetUsuarioQuery(userId, {
+    skip: !userId,
+  })
+
+  const activeUser = freshUser || cachedUser
+
+  const getFullFileUrl = (path?: string) => {
+    if (!path) return ""
+    if (path.startsWith("http://") || path.startsWith("https://")) return path
+
+    let envUrl = import.meta.env.VITE_API_URL
+    if (!envUrl) {
+      const protocol = window.location.protocol
+      const hostname = window.location.hostname
+      envUrl = `${protocol}//${hostname}:3000`
+    }
+
+    const baseUrl = envUrl.replace(/\/api\/?$/, "").replace(/\/+$/, "")
+    const cleanPath = path.startsWith("/") ? path : `/${path}`
+    return `${baseUrl}${cleanPath}`
+  }
+
+  const name = activeUser?.nombres
+    ? `${activeUser.nombres} ${activeUser.apellidoPaterno || ''}`.trim()
+    : initialUser?.name || "Usuario SIGCS"
+
+  const email = activeUser?.correoInstitucional || initialUser?.email || "usuario@pj.gob.pe"
+  const username = activeUser?.username ? `@${activeUser.username}` : (email ? `@${email.split("@")[0]}` : "@usuario")
+  const avatarUrl = activeUser?.fotoUrl ? getFullFileUrl(activeUser.fotoUrl) : (initialUser?.avatar || "")
+
+  const getInitials = (str: string) => {
+    const parts = str.trim().split(" ")
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[1][0]).toUpperCase()
+    }
+    return str.slice(0, 2).toUpperCase() || "US"
+  }
 
   const handleCambiarUnidad = () => {
     localStorage.removeItem("active_unidad_gestion")
@@ -56,17 +111,19 @@ export function NavUser({
               <SidebarMenuButton size="lg" className="aria-expanded:bg-muted" />
             }
           >
-            <Avatar className="size-8 rounded-lg grayscale">
-              <AvatarImage src={user.avatar} alt={user.name} />
-              <AvatarFallback className="rounded-lg">CN</AvatarFallback>
+            <Avatar className="size-8 rounded-lg border shrink-0">
+              <AvatarImage src={avatarUrl} alt={name} className="object-cover" />
+              <AvatarFallback className="rounded-lg bg-red-100 text-red-700 font-bold text-xs">
+                {getInitials(name)}
+              </AvatarFallback>
             </Avatar>
-            <div className="grid flex-1 text-left text-sm leading-tight">
-              <span className="truncate font-medium">{user.name}</span>
-              <span className="truncate text-xs text-foreground/70">
-                {user.email}
+            <div className="grid flex-1 text-left text-sm leading-tight min-w-0">
+              <span className="truncate font-bold text-foreground">{name}</span>
+              <span className="truncate text-xs text-muted-foreground font-mono">
+                {username}
               </span>
             </div>
-            <EllipsisVerticalIcon className="ml-auto size-4" />
+            <EllipsisVerticalIcon className="ml-auto size-4 shrink-0 text-muted-foreground" />
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="min-w-56"
@@ -76,34 +133,24 @@ export function NavUser({
           >
             <DropdownMenuGroup>
               <DropdownMenuLabel className="p-0 font-normal">
-                <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                  <Avatar className="size-8">
-                    <AvatarImage src={user.avatar} alt={user.name} />
-                    <AvatarFallback className="rounded-lg">CN</AvatarFallback>
+                <div className="flex items-center gap-2 px-1.5 py-2 text-left text-sm">
+                  <Avatar className="size-9 rounded-lg border shrink-0">
+                    <AvatarImage src={avatarUrl} alt={name} className="object-cover" />
+                    <AvatarFallback className="rounded-lg bg-red-100 text-red-700 font-bold text-xs">
+                      {getInitials(name)}
+                    </AvatarFallback>
                   </Avatar>
-                  <div className="grid flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-medium">{user.name}</span>
-                    <span className="truncate text-xs text-muted-foreground">
-                      {user.email}
+                  <div className="grid flex-1 text-left text-sm leading-tight min-w-0">
+                    <span className="truncate font-bold text-foreground">{name}</span>
+                    <span className="truncate text-xs text-muted-foreground font-mono">
+                      {username}
+                    </span>
+                    <span className="truncate text-[11px] text-slate-500">
+                      {email}
                     </span>
                   </div>
                 </div>
               </DropdownMenuLabel>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem>
-                <CircleUserRoundIcon />
-                Account
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <CreditCardIcon />
-                Billing
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <BellIcon />
-                Notifications
-              </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleCambiarUnidad} className="cursor-pointer font-semibold text-red-700 dark:text-red-400">

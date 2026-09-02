@@ -16,11 +16,16 @@ export function LoginPage() {
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    const correoInstitucional = formData.get('email') as string;
+    const username = (formData.get('username') || formData.get('email')) as string;
     const password = formData.get('password') as string;
 
+    if (!username) {
+      toast.error('Por favor ingresa tu nombre de usuario');
+      return;
+    }
+
     try {
-      const result = await login({ correoInstitucional, password }).unwrap();
+      const result = await login({ username, password }).unwrap();
       dispatch(setCredentials({ user: result.usuario, token: result.access_token }));
       toast.success('¡Bienvenido!');
       navigate('/seleccionar-unidad');
@@ -35,11 +40,11 @@ export function LoginPage() {
     <div className="grid min-h-svh lg:grid-cols-2">
       <div className="flex flex-col gap-4 p-6 md:p-10">
         <div className="flex justify-center gap-2 md:justify-start">
-          <a href="#" className="flex items-center gap-2 font-medium">
-            <div className="flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
+          <a href="#" className="flex items-center gap-2 font-medium text-lg">
+            <div className="flex size-7 items-center justify-center rounded-md bg-red-700 text-white font-bold">
               <GalleryVerticalEnd className="size-4" />
             </div>
-            SIGCS
+            <span className="font-bold tracking-wider text-red-700">SIGCS</span>
           </a>
         </div>
         <div className="flex flex-1 items-center justify-center">
