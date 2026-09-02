@@ -226,7 +226,7 @@ export function CronogramasPage() {
           </div>
         </header>
 
-        <div className="flex flex-1 flex-col gap-6 p-6 pt-8 max-w-7xl mx-auto w-full">
+        <div className="flex flex-1 flex-col gap-6 p-6 pt-8 w-full">
           {/* HEADER PRINCIPAL */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-4">
             <div>

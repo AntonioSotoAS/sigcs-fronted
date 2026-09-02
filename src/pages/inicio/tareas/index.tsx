@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { cn } from "@/lib/utils"
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar"
@@ -25,25 +25,21 @@ import { TareaEvidenciaModal } from "@/components/tarea-evidencia-modal"
 import { ProcedimientoCombobox } from "@/components/procedimiento-combobox"
 import { AreaCombobox } from "@/components/area-combobox"
 import { TareaFormModal, type TareaFormData } from "@/components/tarea-form-modal"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import {
-  Calendar,
+  CheckSquare,
   CheckCircle2,
   Clock,
   AlertTriangle,
   UploadCloud,
   FileText,
-  Building2,
-  UserCheck,
   Search,
   Filter,
-  CheckSquare,
   Plus,
   ExternalLink
 } from "lucide-react"
 import { Input } from "@/components/ui/input"
-import type { TareaProcedimiento } from "@/modules/procedimiento/types"
 import toast from "react-hot-toast"
 
 export function TareasPage() {
@@ -54,44 +50,16 @@ export function TareasPage() {
   const [searchQuery, setSearchQuery] = useState("")
   const [filterSemaf, setFilterSemaf] = useState<"TODAS" | "ROJO" | "AMARILLO" | "VERDE">("TODAS")
 
-  // Modal para evidencia
-  const [evidenciaModalOpen, setEvidenciaModalOpen] = useState(false)
+  // Modales
+  const [isEvidenciaModalOpen, setEvidenciaModalOpen] = useState(false)
   const [selectedTareaId, setSelectedTareaId] = useState<number | null>(null)
-  const [selectedTareaNombre, setSelectedTareaNombre] = useState("")
+  const [selectedTareaNombre, setSelectedTareaNombre] = useState<string>("")
 
-  // Modales de creación directa
-  const [createTareaModalOpen, setCreateTareaModalOpen] = useState(false)
-  const [selectedAreaId, setSelectedAreaId] = useState<number | undefined>()
+  // Modal para crear una nueva tarea directa
+  const [isCreateTareaModalOpen, setCreateTareaModalOpen] = useState(false)
   const [selectedProcId, setSelectedProcId] = useState<number | undefined>()
+  const [selectedAreaId, setSelectedAreaId] = useState<number | undefined>()
 
-  // Obtener usuario actual y rol
-  const currentUser = (() => {
-    try {
-      const raw = localStorage.getItem("usuario")
-      return raw ? JSON.parse(raw) : null
-    } catch {
-      return null
-    }
-  })()
-
-  const isSuperAdmin =
-    currentUser?.rol?.nombre?.toUpperCase() === "SUPERADMIN" ||
-    currentUser?.rol?.nombre?.toUpperCase() === "SUPER ADMIN" ||
-    currentUser?.rol?.nombre?.toUpperCase() === "SUPER_ADMIN" ||
-    currentUser?.rol?.nombre?.toUpperCase() === "ADMINISTRADOR" ||
-    currentUser?.rol?.nombre?.toUpperCase() === "ADMIN" ||
-    !currentUser?.area?.id
-
-  const userAreaId = currentUser?.area?.id
-
-  // Pre-seleccionar área al abrir modal si no es superadmin
-  useEffect(() => {
-    if (createTareaModalOpen && !isSuperAdmin && userAreaId) {
-      setSelectedAreaId(userAreaId)
-    }
-  }, [createTareaModalOpen, isSuperAdmin, userAreaId])
-
-  // Obtener la Unidad de Gestión activa
   const activeUnidad = (() => {
     try {
       const raw = localStorage.getItem("active_unidad_gestion")
@@ -101,40 +69,36 @@ export function TareasPage() {
     }
   })()
 
-  const getFullFileUrl = (path: string) => {
-    if (!path) return ""
-    if (path.startsWith("http://") || path.startsWith("https://")) return path
-    const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:3000"
-    const cleanPath = path.startsWith("/") ? path : `/${path}`
-    return `${baseUrl}${cleanPath}`
-  }
+  // Filtrar procedimientos de la Unidad activa
+  const procedimientosDeUnidad = procedimientos.filter((p: any) => {
+    if (!activeUnidad) return true
+    return p.unidadGestion?.id === activeUnidad.id || p.unidadGestionId === activeUnidad.id
+  })
 
-  // Extraer Tareas Específicas
-  const tareasEspecificas = procedimientos.flatMap((proc) => {
-    const procTareas: TareaProcedimiento[] = proc.tareas || []
-    return procTareas.map((t) => ({
-      ...t,
+  // Extraer únicamente las tareas específicas directas del procedimiento
+  const tareasEspecificas = procedimientosDeUnidad.flatMap((proc) => {
+    const tareas = proc.tareas || []
+    return tareas.map((tarea: any) => ({
+      ...tarea,
       procedimientoId: proc.id,
       procedimientoCodigo: proc.codigo,
       procedimientoNombre: proc.nombre,
-      areaNombre: proc.area?.nombre || "General",
+      areaNombre: proc.area?.nombre || "Sin área",
     }))
   })
 
-  // Helper para determinar color del Semáforo
+  // Lógica de Semáforo para tareas
   const getSemaforoCategory = (t: any): "VERDE" | "AMARILLO" | "ROJO" => {
     if (t.estado === "COMPLETADO" || (t.pathEvidencias && t.pathEvidencias.length > 0)) {
       return "VERDE"
     }
     if (!t.fechaLimite) return "VERDE"
-
     const today = new Date()
     today.setHours(0, 0, 0, 0)
     const limit = new Date(t.fechaLimite)
     limit.setHours(0, 0, 0, 0)
 
     const diffDays = Math.ceil((limit.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
-
     if (diffDays < 0) return "ROJO"
     if (diffDays <= 3) return "AMARILLO"
     return "VERDE"
@@ -210,7 +174,7 @@ export function TareasPage() {
           </div>
         </header>
 
-        <div className="flex flex-1 flex-col gap-6 p-6 pt-8 max-w-7xl mx-auto w-full">
+        <div className="flex flex-1 flex-col gap-6 p-6 pt-8 w-full">
           {/* HEADER PRINCIPAL */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-4">
             <div>
@@ -220,236 +184,199 @@ export function TareasPage() {
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h2 className="text-2xl font-bold tracking-tight text-foreground">Tareas Específicas y Órdenes Directas</h2>
+                    <h2 className="text-2xl font-bold tracking-tight text-foreground">Tareas Específicas / Órdenes Directas</h2>
                     {activeUnidad && (
-                      <Badge variant="outline" className="font-mono bg-red-50 text-red-700 border-red-200">
-                        <Building2 className="h-3 w-3 mr-1" />
+                      <Badge variant="outline" className="font-mono text-xs border-red-300 text-red-700 bg-red-50">
                         {activeUnidad.nombre}
                       </Badge>
                     )}
                   </div>
-                  <p className="text-sm text-muted-foreground mt-0.5">
-                    Monitoreo individual de tareas y órdenes de trabajo asignadas directamente a procedimientos.
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Seguimiento individual de órdenes de trabajo con control de semáforo de fechas límite y carga de evidencias.
                   </p>
                 </div>
               </div>
             </div>
 
-            <Button
-              onClick={() => {
-                setSelectedProcId(undefined)
-                setSelectedAreaId(isSuperAdmin ? undefined : userAreaId)
-                setCreateTareaModalOpen(true)
-              }}
-              className="gap-2 bg-red-700 hover:bg-red-800 text-white font-semibold text-xs h-10 px-4 shadow-sm shrink-0"
-            >
+            <Button onClick={() => setCreateTareaModalOpen(true)} className="gap-2 bg-red-700 hover:bg-red-800 text-white font-semibold">
               <Plus className="h-4 w-4" />
-              Agregar Tarea Específica
+              Crear Tarea Específica
             </Button>
           </div>
 
-          {/* TARJETAS DE MÉTRICAS Y SEMÁFORO */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card
-              onClick={() => setFilterSemaf("TODAS")}
-              className={cn(
-                "cursor-pointer transition-all border shadow-xs hover:shadow-md",
-                filterSemaf === "TODAS" ? "ring-2 ring-slate-400 bg-slate-50 dark:bg-slate-900/40" : "hover:bg-accent/20"
-              )}
-            >
+          {/* TARJETAS DE MÉTRICAS */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+            <Card className="border-slate-200 bg-muted/20">
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Total Tareas</p>
-                  <p className="text-2xl font-extrabold text-foreground mt-1">{tareasEspecificas.length}</p>
+                  <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Total Tareas</p>
+                  <p className="text-3xl font-extrabold text-foreground mt-1">{tareasEspecificas.length}</p>
                 </div>
-                <div className="p-3 bg-slate-100 dark:bg-slate-800 rounded-xl text-slate-700 dark:text-slate-300">
-                  <Calendar className="h-6 w-6" />
+                <div className="p-3 bg-muted rounded-xl text-muted-foreground">
+                  <CheckSquare className="h-6 w-6" />
                 </div>
               </CardContent>
             </Card>
 
-            <Card
-              onClick={() => setFilterSemaf("ROJO")}
-              className={cn(
-                "cursor-pointer transition-all border shadow-xs hover:shadow-md",
-                filterSemaf === "ROJO" ? "ring-2 ring-red-600 bg-red-50/50 dark:bg-red-950/20" : "hover:bg-red-50/20"
-              )}
-            >
+            <Card className="border-red-500/30 bg-red-50/30">
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-bold text-red-600 dark:text-red-400 uppercase tracking-wider">🔴 Vencidas</p>
-                  <p className="text-2xl font-extrabold text-red-600 dark:text-red-400 mt-1">{countRojo}</p>
+                  <p className="text-[11px] font-bold text-red-700 dark:text-red-400 uppercase tracking-wider">● Vencidas</p>
+                  <p className="text-3xl font-extrabold text-red-700 mt-1">{countRojo}</p>
                 </div>
-                <div className="p-3 bg-red-100 dark:bg-red-950 text-red-600 rounded-xl">
+                <div className="p-3 bg-red-100 text-red-700 rounded-xl">
                   <AlertTriangle className="h-6 w-6" />
                 </div>
               </CardContent>
             </Card>
 
-            <Card
-              onClick={() => setFilterSemaf("AMARILLO")}
-              className={cn(
-                "cursor-pointer transition-all border shadow-xs hover:shadow-md",
-                filterSemaf === "AMARILLO" ? "ring-2 ring-amber-500 bg-amber-50/50 dark:bg-amber-950/20" : "hover:bg-amber-50/20"
-              )}
-            >
+            <Card className="border-amber-500/30 bg-amber-50/30">
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">🟡 Por Vencer (≤3d)</p>
-                  <p className="text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">{countAmarillo}</p>
+                  <p className="text-[11px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">● Por Vencer (≤3d)</p>
+                  <p className="text-3xl font-extrabold text-amber-700 mt-1">{countAmarillo}</p>
                 </div>
-                <div className="p-3 bg-amber-100 dark:bg-amber-950 text-amber-600 rounded-xl">
+                <div className="p-3 bg-amber-100 text-amber-700 rounded-xl">
                   <Clock className="h-6 w-6" />
                 </div>
               </CardContent>
             </Card>
 
-            <Card
-              onClick={() => setFilterSemaf("VERDE")}
-              className={cn(
-                "cursor-pointer transition-all border shadow-xs hover:shadow-md",
-                filterSemaf === "VERDE" ? "ring-2 ring-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20" : "hover:bg-emerald-50/20"
-              )}
-            >
+            <Card className="border-emerald-500/30 bg-emerald-50/30">
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">🟢 Cumplidas / En Tiempo</p>
-                  <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">{countVerde}</p>
+                  <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">● Cumplidas / En Tiempo</p>
+                  <p className="text-3xl font-extrabold text-emerald-700 mt-1">{countVerde}</p>
                 </div>
-                <div className="p-3 bg-emerald-100 dark:bg-emerald-950 text-emerald-600 rounded-xl">
+                <div className="p-3 bg-emerald-100 text-emerald-700 rounded-xl">
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
               </CardContent>
             </Card>
           </div>
 
-          {/* BUSQUEDA Y FILTRADO */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-card p-4 border rounded-xl shadow-xs">
-            <div className="relative flex-1 w-full max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          {/* FILTROS Y BÚSQUEDA */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 border rounded-xl bg-card shadow-2xs">
+            <div className="relative w-full sm:w-80">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Buscar por tarea o procedimiento..."
+                placeholder="Buscar tarea o procedimiento..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 h-10"
+                className="pl-9 text-xs"
               />
             </div>
 
             <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-              <Filter className="h-4 w-4 text-muted-foreground shrink-0" />
-              <span className="text-xs text-muted-foreground font-bold uppercase tracking-wider shrink-0">Semáforo:</span>
-              {(["TODAS", "ROJO", "AMARILLO", "VERDE"] as const).map((cat) => (
+              <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
+                <Filter className="h-3.5 w-3.5" /> Semáforo:
+              </span>
+              <div className="flex items-center gap-1 bg-muted p-1 rounded-lg">
                 <Button
-                  key={cat}
-                  variant={filterSemaf === cat ? "default" : "outline"}
-                  size="xs"
-                  onClick={() => setFilterSemaf(cat)}
-                  className={cn(
-                    "font-semibold text-xs h-8",
-                    filterSemaf === cat && cat === "ROJO"
-                      ? "bg-red-600 hover:bg-red-700 text-white"
-                      : filterSemaf === cat && cat === "AMARILLO"
-                        ? "bg-amber-500 hover:bg-amber-600 text-white"
-                        : filterSemaf === cat && cat === "VERDE"
-                          ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                          : ""
-                  )}
+                  size="sm"
+                  variant={filterSemaf === "TODAS" ? "default" : "ghost"}
+                  onClick={() => setFilterSemaf("TODAS")}
+                  className={cn("h-7 text-xs px-2.5", filterSemaf === "TODAS" && "bg-red-700 hover:bg-red-800 text-white")}
                 >
-                  {cat}
+                  Todas
                 </Button>
-              ))}
+                <Button
+                  size="sm"
+                  variant={filterSemaf === "ROJO" ? "default" : "ghost"}
+                  onClick={() => setFilterSemaf("ROJO")}
+                  className={cn("h-7 text-xs px-2.5 text-red-700 hover:bg-red-100", filterSemaf === "ROJO" && "bg-red-600 text-white hover:bg-red-700")}
+                >
+                  Rojo
+                </Button>
+                <Button
+                  size="sm"
+                  variant={filterSemaf === "AMARILLO" ? "default" : "ghost"}
+                  onClick={() => setFilterSemaf("AMARILLO")}
+                  className={cn("h-7 text-xs px-2.5 text-amber-700 hover:bg-amber-100", filterSemaf === "AMARILLO" && "bg-amber-500 text-white hover:bg-amber-600")}
+                >
+                  Amarillo
+                </Button>
+                <Button
+                  size="sm"
+                  variant={filterSemaf === "VERDE" ? "default" : "ghost"}
+                  onClick={() => setFilterSemaf("VERDE")}
+                  className={cn("h-7 text-xs px-2.5 text-emerald-700 hover:bg-emerald-100", filterSemaf === "VERDE" && "bg-emerald-600 text-white hover:bg-emerald-700")}
+                >
+                  Verde
+                </Button>
+              </div>
             </div>
           </div>
 
-          {/* TABLA DE TAREAS ESPECÍFICAS */}
-          <Card className="border shadow-xs">
-            <CardHeader className="pb-3 border-b bg-muted/10">
-              <CardTitle className="text-base flex items-center gap-2 font-bold">
-                <CheckSquare className="h-5 w-5 text-slate-700" />
-                Tareas Registradas ({filteredTareasEspecificas.length})
+          {/* TABLA PRINCIPAL DE TAREAS ESPECÍFICAS */}
+          <Card>
+            <CardHeader className="pb-3 border-b bg-muted/20">
+              <CardTitle className="text-base font-bold flex items-center gap-2">
+                <CheckSquare className="h-5 w-5 text-slate-800" />
+                Listado de Tareas Específicas ({filteredTareasEspecificas.length})
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
-              {isLoading ? (
-                <div className="py-12 text-center text-muted-foreground text-sm font-medium">Cargando tareas...</div>
-              ) : filteredTareasEspecificas.length === 0 ? (
-                <div className="py-12 text-center text-muted-foreground text-sm font-medium">
-                  No hay tareas específicas registradas para esta unidad de gestión.
+              {filteredTareasEspecificas.length === 0 ? (
+                <div className="p-8 text-center text-muted-foreground text-xs">
+                  No hay tareas específicas independientes registradas para esta unidad de gestión.
                 </div>
               ) : (
                 <Table>
                   <TableHeader>
-                    <TableRow className="bg-muted/30">
-                      <TableHead className="w-[140px]">Procedimiento</TableHead>
+                    <TableRow className="bg-muted/10 text-xs">
+                      <TableHead className="w-12 text-center">#</TableHead>
                       <TableHead>Tarea / Orden Directa</TableHead>
-                      <TableHead>Unidad de Gestión</TableHead>
+                      <TableHead>Procedimiento Asignado</TableHead>
+                      <TableHead>Área</TableHead>
                       <TableHead>Fecha Límite</TableHead>
                       <TableHead>Semáforo / Estado</TableHead>
-                      <TableHead>Responsable</TableHead>
                       <TableHead>Evidencia / Prueba</TableHead>
-                      <TableHead className="text-right">Acción</TableHead>
+                      <TableHead className="text-right">Acciones</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {filteredTareasEspecificas.map((tarea) => {
+                    {filteredTareasEspecificas.map((tarea: any, tIdx: number) => {
                       const evidencias = tarea.pathEvidencias || []
-                      const hasEvidencia = evidencias.length > 0
+                      const isCompletada = tarea.estado === "COMPLETADO" || evidencias.length > 0
 
                       return (
-                        <TableRow key={tarea.id} className="hover:bg-muted/40 transition-colors">
+                        <TableRow key={tIdx} className="hover:bg-muted/30 transition-colors">
+                          <TableCell className="text-center font-bold text-xs text-muted-foreground">
+                            {tIdx + 1}
+                          </TableCell>
                           <TableCell>
-                            <div>
-                              <Badge
-                                onClick={() => navigate(`/inicio/procesos/detalle/${tarea.procedimientoId}`)}
-                                className="font-mono text-[10px] bg-red-700 hover:bg-red-800 text-white border-0 cursor-pointer gap-1 px-2 py-0.5"
-                                title="Ver detalle completo del procedimiento"
-                              >
-                                {tarea.procedimientoCodigo}
-                                <ExternalLink className="h-2.5 w-2.5" />
-                              </Badge>
-                              <p
-                                onClick={() => navigate(`/inicio/procesos/detalle/${tarea.procedimientoId}`)}
-                                className="text-xs font-semibold text-foreground hover:text-red-700 cursor-pointer truncate max-w-[140px] mt-0.5"
-                                title={tarea.procedimientoNombre}
-                              >
-                                {tarea.procedimientoNombre}
+                            <p className="font-bold text-xs text-foreground">{tarea.nombre}</p>
+                            {tarea.descripcion && (
+                              <p className="text-[11px] text-muted-foreground max-w-md line-clamp-1">
+                                {tarea.descripcion}
                               </p>
-                            </div>
-                          </TableCell>
-
-                          <TableCell>
-                            <div>
-                              <p className="font-bold text-sm text-foreground">{tarea.nombre}</p>
-                              {tarea.descripcion && (
-                                <p className="text-xs text-muted-foreground line-clamp-1">{tarea.descripcion}</p>
-                              )}
-                            </div>
-                          </TableCell>
-
-                          <TableCell>
-                            <Badge variant="outline" className="font-mono text-xs bg-red-50 text-red-700 border-red-200">
-                              <Building2 className="h-3 w-3 mr-1 shrink-0" />
-                              {activeUnidad?.nombre || "Gestión de Calidad"}
-                            </Badge>
-                          </TableCell>
-
-                          <TableCell className="text-xs font-medium text-foreground">
-                            {tarea.fechaLimite ? (
-                              <div className="flex items-center gap-1.5 font-mono">
-                                <Calendar className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                                <span>
-                                  {new Date(tarea.fechaLimite).toLocaleDateString("es-PE", {
-                                    day: "2-digit",
-                                    month: "short",
-                                    year: "numeric",
-                                  })}
-                                </span>
-                              </div>
-                            ) : (
-                              <span className="text-muted-foreground italic font-sans">—</span>
                             )}
                           </TableCell>
-
+                          <TableCell>
+                            <div className="flex items-center gap-1.5">
+                              <Badge variant="outline" className="font-mono text-[10px] bg-red-50 text-red-700 border-red-200">
+                                {tarea.procedimientoCodigo}
+                              </Badge>
+                              <span className="text-xs text-foreground font-medium truncate max-w-[180px]">
+                                {tarea.procedimientoNombre}
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="secondary" className="text-[10px]">
+                              {tarea.areaNombre}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-xs font-medium">
+                            {tarea.fechaLimite
+                              ? new Date(tarea.fechaLimite).toLocaleDateString("es-PE", {
+                                day: "2-digit",
+                                month: "short",
+                                year: "numeric",
+                              })
+                              : "—"}
+                          </TableCell>
                           <TableCell>
                             <TareaSemaforoBadge
                               estado={tarea.estado}
@@ -457,62 +384,50 @@ export function TareasPage() {
                               pathEvidencias={tarea.pathEvidencias}
                             />
                           </TableCell>
-
-                          <TableCell className="text-xs text-muted-foreground">
-                            {tarea.responsable?.nombres ? (
-                              <div className="flex items-center gap-1 font-medium text-foreground">
-                                <UserCheck className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                                <span>{tarea.responsable.nombres} {tarea.responsable.apellidoPaterno || ""}</span>
-                              </div>
-                            ) : (
-                              <span className="italic">—</span>
-                            )}
-                          </TableCell>
-
                           <TableCell>
-                            {hasEvidencia ? (
+                            {evidencias.length > 0 ? (
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                {evidencias.map((url: string, idx: number) => {
-                                  const filename = url.split("/").pop() || `Prueba ${idx + 1}`
-                                  const fullUrl = getFullFileUrl(url)
+                                {evidencias.map((evUrl: string, evIdx: number) => {
+                                  const fn = evUrl.split("/").pop() || `Prueba ${evIdx + 1}`
                                   return (
                                     <Badge
-                                      key={idx}
+                                      key={evIdx}
                                       variant="secondary"
-                                      className="gap-1 cursor-pointer hover:bg-muted font-normal text-[11px]"
-                                      onClick={() => window.open(fullUrl, "_blank")}
-                                      title={`Ver ${filename}`}
+                                      className="gap-1 cursor-pointer hover:bg-muted font-normal text-[10px]"
+                                      onClick={() => window.open(evUrl, "_blank")}
+                                      title={`Ver ${fn}`}
                                     >
                                       <FileText className="h-3 w-3 text-emerald-600" />
-                                      <span className="max-w-[100px] truncate">{filename}</span>
+                                      <span className="max-w-[100px] truncate">{fn}</span>
                                     </Badge>
                                   )
                                 })}
                               </div>
                             ) : (
-                              <span className="text-xs text-muted-foreground italic">Sin documento</span>
+                              <span className="text-xs text-muted-foreground italic">Sin evidencia</span>
                             )}
                           </TableCell>
-
                           <TableCell className="text-right">
-                            <div className="flex items-center justify-end gap-1.5">
-                              {hasEvidencia && (
-                                <Badge variant="outline" className="border-emerald-600 text-emerald-700 text-[10px]">
-                                  ✔ Cumplido ({evidencias.length})
-                                </Badge>
-                              )}
+                            <div className="flex items-center justify-end gap-2">
                               <Button
-                                size="xs"
+                                size="sm"
+                                variant={isCompletada ? "outline" : "default"}
                                 onClick={() => handleOpenEvidenciaModal(tarea.id, tarea.nombre)}
                                 className={cn(
-                                  "gap-1 font-semibold shadow-xs text-[11px] h-7 px-2.5",
-                                  hasEvidencia
-                                    ? "bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300"
-                                    : "bg-emerald-700 hover:bg-emerald-800 text-white"
+                                  "h-7 text-xs font-semibold gap-1",
+                                  !isCompletada && "bg-red-700 hover:bg-red-800 text-white"
                                 )}
                               >
                                 <UploadCloud className="h-3.5 w-3.5" />
-                                {hasEvidencia ? "+ Evidencia" : "Subir Prueba"}
+                                {isCompletada ? "Subir más evidencia" : "Subir evidencia"}
+                              </Button>
+                              <Button
+                                size="icon-xs"
+                                variant="ghost"
+                                onClick={() => navigate(`/inicio/procesos/detalle/${tarea.procedimientoId}`)}
+                                title="Ir al procedimiento"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
                               </Button>
                             </div>
                           </TableCell>
@@ -525,88 +440,62 @@ export function TareasPage() {
             </CardContent>
           </Card>
         </div>
-
-        {/* MODAL PARA SUBIR EVIDENCIA */}
-        <TareaEvidenciaModal
-          open={evidenciaModalOpen}
-          onOpenChange={setEvidenciaModalOpen}
-          tareaId={selectedTareaId}
-          tareaNombre={selectedTareaNombre}
-          onEvidenciaUploaded={() => refetch()}
-        />
-
-        {/* DIALOG DE SELECCIÓN DE ÁREA Y PROCEDIMIENTO PARA CREAR TAREA ESPECÍFICA */}
-        <Dialog open={createTareaModalOpen && !selectedProcId} onOpenChange={setCreateTareaModalOpen}>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2 text-lg font-bold">
-                <CheckSquare className="h-5 w-5 text-slate-700" />
-                Ubicación de la Tarea Específica
-              </DialogTitle>
-              <DialogDescription className="text-xs text-muted-foreground">
-                Selecciona el Área (opcional) y el Procedimiento al cual asignarás esta Tarea Específica.
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="space-y-4 py-3">
-              {/* ÁREA */}
-              <Field>
-                <FieldLabel className="text-xs font-semibold uppercase">
-                  Área {isSuperAdmin ? "(Opcional para filtrar)" : <span className="text-destructive">*</span>}
-                </FieldLabel>
-                <AreaCombobox
-                  value={selectedAreaId}
-                  onChange={(val) => {
-                    setSelectedAreaId(val)
-                    setSelectedProcId(undefined)
-                  }}
-                  disabled={!isSuperAdmin}
-                />
-              </Field>
-
-              {/* PROCEDIMIENTO */}
-              <Field>
-                <FieldLabel className="text-xs font-semibold uppercase">
-                  Procedimiento <span className="text-destructive">*</span>
-                </FieldLabel>
-                <ProcedimientoCombobox
-                  areaId={selectedAreaId}
-                  value={selectedProcId}
-                  onChange={setSelectedProcId}
-                />
-              </Field>
-            </div>
-
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setCreateTareaModalOpen(false)}>
-                Cancelar
-              </Button>
-              <Button
-                disabled={!selectedProcId}
-                onClick={() => {
-                  // Mantiene selectedProcId para abrir TareaFormModal
-                }}
-                className="bg-slate-800 hover:bg-slate-900 text-white font-semibold"
-              >
-                Siguiente: Ingresar Tarea
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        {/* MODAL DE TAREA DIRECTA */}
-        <TareaFormModal
-          open={createTareaModalOpen && !!selectedProcId}
-          onOpenChange={(open) => {
-            setCreateTareaModalOpen(open)
-            if (!open) {
-              setSelectedProcId(undefined)
-              setSelectedAreaId(undefined)
-            }
-          }}
-          onSave={handleDirectCreateTarea}
-        />
       </SidebarInset>
+
+      {/* MODAL PARA SUBIR EVIDENCIAS */}
+      <TareaEvidenciaModal
+        open={isEvidenciaModalOpen}
+        onOpenChange={setEvidenciaModalOpen}
+        tareaId={selectedTareaId}
+        tareaNombre={selectedTareaNombre}
+        onEvidenciaUploaded={() => refetch()}
+      />
+
+      {/* MODAL CREAR TAREA DIRECTA */}
+      <Dialog open={isCreateTareaModalOpen} onOpenChange={setCreateTareaModalOpen}>
+        <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Crear Nueva Tarea Específica</DialogTitle>
+            <DialogDescription>
+              Selecciona el procedimiento al que pertenecerá esta tarea e ingresa la fecha límite.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            <FieldGroup>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Field>
+                  <FieldLabel htmlFor="areaSel">1. Área Perteneciente (Filtro)</FieldLabel>
+                  <AreaCombobox value={selectedAreaId} onChange={setSelectedAreaId} />
+                </Field>
+
+                <Field>
+                  <FieldLabel htmlFor="procSel">2. Procedimiento Asignado <span className="text-destructive">*</span></FieldLabel>
+                  <ProcedimientoCombobox
+                    value={selectedProcId}
+                    onChange={setSelectedProcId}
+                    areaId={selectedAreaId}
+                  />
+                </Field>
+              </div>
+            </FieldGroup>
+
+            {selectedProcId ? (
+              <div className="border rounded-xl p-4 bg-muted/20">
+                <TareaFormModal
+                  open={isCreateTareaModalOpen}
+                  onOpenChange={() => { }}
+                  onSave={handleDirectCreateTarea}
+                />
+              </div>
+            ) : (
+              <div className="p-6 border-2 border-dashed rounded-xl text-center text-xs text-muted-foreground">
+                Por favor selecciona un procedimiento arriba para habilitar la creación de la tarea.
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </SidebarProvider>
   )
 }

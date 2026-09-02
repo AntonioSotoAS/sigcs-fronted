@@ -25,7 +25,7 @@ import { TareaEvidenciaModal } from "@/components/tarea-evidencia-modal"
 import { ProcedimientoCombobox } from "@/components/procedimiento-combobox"
 import { AreaCombobox } from "@/components/area-combobox"
 import { CronogramaFormModal, type CronogramaFormData } from "@/components/cronograma-form-modal"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import {
   Calendar,
@@ -34,8 +34,6 @@ import {
   AlertTriangle,
   UploadCloud,
   FileText,
-  Building2,
-  UserCheck,
   Search,
   Filter,
   ChevronDown,
@@ -58,44 +56,16 @@ export function CronogramasPage() {
   // Estado para expandir/colapsar cronogramas
   const [expandedCronos, setExpandedCronos] = useState<Record<string, boolean>>({})
 
-  // Modal para evidencia
-  const [evidenciaModalOpen, setEvidenciaModalOpen] = useState(false)
+  // Modales
+  const [isEvidenciaModalOpen, setEvidenciaModalOpen] = useState(false)
   const [selectedTareaId, setSelectedTareaId] = useState<number | null>(null)
-  const [selectedTareaNombre, setSelectedTareaNombre] = useState("")
+  const [selectedTareaNombre, setSelectedTareaNombre] = useState<string>("")
 
-  // Modales de creación directa
-  const [createCronoModalOpen, setCreateCronoModalOpen] = useState(false)
-  const [selectedAreaId, setSelectedAreaId] = useState<number | undefined>()
+  // Modal para crear un nuevo cronograma
+  const [isCreateCronoModalOpen, setCreateCronoModalOpen] = useState(false)
   const [selectedProcId, setSelectedProcId] = useState<number | undefined>()
+  const [selectedAreaId, setSelectedAreaId] = useState<number | undefined>()
 
-  // Obtener usuario actual y rol
-  const currentUser = (() => {
-    try {
-      const raw = localStorage.getItem("usuario")
-      return raw ? JSON.parse(raw) : null
-    } catch {
-      return null
-    }
-  })()
-
-  const isSuperAdmin =
-    currentUser?.rol?.nombre?.toUpperCase() === "SUPERADMIN" ||
-    currentUser?.rol?.nombre?.toUpperCase() === "SUPER ADMIN" ||
-    currentUser?.rol?.nombre?.toUpperCase() === "SUPER_ADMIN" ||
-    currentUser?.rol?.nombre?.toUpperCase() === "ADMINISTRADOR" ||
-    currentUser?.rol?.nombre?.toUpperCase() === "ADMIN" ||
-    !currentUser?.area?.id
-
-  const userAreaId = currentUser?.area?.id
-
-  // Pre-seleccionar área al abrir modal si no es superadmin
-  useEffect(() => {
-    if (createCronoModalOpen && !isSuperAdmin && userAreaId) {
-      setSelectedAreaId(userAreaId)
-    }
-  }, [createCronoModalOpen, isSuperAdmin, userAreaId])
-
-  // Obtener la Unidad de Gestión activa
   const activeUnidad = (() => {
     try {
       const raw = localStorage.getItem("active_unidad_gestion")
@@ -105,73 +75,78 @@ export function CronogramasPage() {
     }
   })()
 
-  const getFullFileUrl = (path: string) => {
-    if (!path) return ""
-    if (path.startsWith("http://") || path.startsWith("https://")) return path
-    const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:3000"
-    const cleanPath = path.startsWith("/") ? path : `/${path}`
-    return `${baseUrl}${cleanPath}`
-  }
+  // Filtrar procedimientos que pertenezcan a la Unidad activa
+  const procedimientosDeUnidad = procedimientos.filter((p: any) => {
+    if (!activeUnidad) return true
+    return p.unidadGestion?.id === activeUnidad.id || p.unidadGestionId === activeUnidad.id
+  })
 
-  const toggleCrono = (cronoKey: string) => {
-    setExpandedCronos((prev) => ({
-      ...prev,
-      [cronoKey]: prev[cronoKey] === undefined ? false : !prev[cronoKey],
-    }))
-  }
-
-  // Extraer Cronogramas de Trabajo con sus Sub-Tareas
-  const cronogramasGroup = procedimientos.flatMap((proc) => {
-    const procCronos = (proc as any).cronogramas || []
-    return procCronos.map((c: any) => ({
-      ...c,
+  // Extraer todos los cronogramas registrados
+  const todosLosCronogramas = procedimientosDeUnidad.flatMap((proc) => {
+    const cronos = (proc as any).cronogramas || []
+    return cronos.map((crono: any) => ({
+      ...crono,
       procedimientoId: proc.id,
       procedimientoCodigo: proc.codigo,
       procedimientoNombre: proc.nombre,
-      areaNombre: proc.area?.nombre || "General",
-      tareas: (c.tareas || []).map((t: any) => ({
-        ...t,
-        procedimientoCodigo: proc.codigo,
-        procedimientoNombre: proc.nombre,
-      })),
+      areaNombre: proc.area?.nombre || "Sin área",
     }))
   })
 
-  // Helper para determinar color del Semáforo
+  // Alternar colapsado/expandido
+  const toggleExpand = (key: string) => {
+    setExpandedCronos((prev) => ({ ...prev, [key]: !prev[key] }))
+  }
+
+  // Expandir todos por defecto al cargar
+  useEffect(() => {
+    if (todosLosCronogramas.length > 0) {
+      const initialMap: Record<string, boolean> = {}
+      todosLosCronogramas.forEach((crono: any, idx: number) => {
+        initialMap[`${crono.procedimientoId}-${crono.id || idx}`] = true
+      })
+      setExpandedCronos(initialMap)
+    }
+  }, [procedimientos])
+
+  // Lógica de Semáforo para tareas
   const getSemaforoCategory = (t: any): "VERDE" | "AMARILLO" | "ROJO" => {
     if (t.estado === "COMPLETADO" || (t.pathEvidencias && t.pathEvidencias.length > 0)) {
       return "VERDE"
     }
     if (!t.fechaLimite) return "VERDE"
-
     const today = new Date()
     today.setHours(0, 0, 0, 0)
     const limit = new Date(t.fechaLimite)
     limit.setHours(0, 0, 0, 0)
 
     const diffDays = Math.ceil((limit.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
-
     if (diffDays < 0) return "ROJO"
     if (diffDays <= 3) return "AMARILLO"
     return "VERDE"
   }
 
-  const todasLasSubTareas = cronogramasGroup.flatMap((c) => c.tareas || [])
-
+  // Calcular métricas globales
+  const todasLasSubTareas = todosLosCronogramas.flatMap((c) => c.tareas || [])
   const countRojo = todasLasSubTareas.filter((t) => getSemaforoCategory(t) === "ROJO").length
   const countAmarillo = todasLasSubTareas.filter((t) => getSemaforoCategory(t) === "AMARILLO").length
   const countVerde = todasLasSubTareas.filter((t) => getSemaforoCategory(t) === "VERDE").length
 
   // Filtrado de Cronogramas
-  const filteredCronogramas = cronogramasGroup.filter((crono) => {
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim()
-      const matchTitle = crono.titulo.toLowerCase().includes(q)
-      const matchProc = crono.procedimientoNombre.toLowerCase().includes(q)
-      const matchCode = crono.procedimientoCodigo.toLowerCase().includes(q)
-      const matchSub = (crono.tareas || []).some((st: any) => st.nombre.toLowerCase().includes(q))
-      return matchTitle || matchProc || matchCode || matchSub
+  const filteredCronogramas = todosLosCronogramas.filter((crono) => {
+    const tareas = crono.tareas || []
+    const matchSearch = searchQuery.trim() === "" ||
+      crono.titulo.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      crono.procedimientoNombre.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      crono.procedimientoCodigo.toLowerCase().includes(searchQuery.toLowerCase())
+
+    if (!matchSearch) return false
+
+    if (filterSemaf !== "TODAS") {
+      const hasTareaWithSemaf = tareas.some((t: any) => getSemaforoCategory(t) === filterSemaf)
+      return hasTareaWithSemaf
     }
+
     return true
   })
 
@@ -181,7 +156,7 @@ export function CronogramasPage() {
     setEvidenciaModalOpen(true)
   }
 
-  const handleDirectCreateCronograma = async (cronoData: CronogramaFormData) => {
+  const handleCreateCronoSubmit = async (cronoData: CronogramaFormData) => {
     if (!selectedProcId) {
       toast.error("Por favor selecciona un procedimiento (*)")
       return
@@ -226,7 +201,7 @@ export function CronogramasPage() {
           </div>
         </header>
 
-        <div className="flex flex-1 flex-col gap-6 p-6 pt-8 max-w-7xl mx-auto w-full">
+        <div className="flex flex-1 flex-col gap-6 p-6 pt-8 w-full">
           {/* HEADER PRINCIPAL */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-4">
             <div>
@@ -238,355 +213,290 @@ export function CronogramasPage() {
                   <div className="flex items-center gap-2">
                     <h2 className="text-2xl font-bold tracking-tight text-foreground">Cronogramas de Trabajo</h2>
                     {activeUnidad && (
-                      <Badge variant="outline" className="font-mono bg-red-50 text-red-700 border-red-200">
-                        <Building2 className="h-3 w-3 mr-1" />
+                      <Badge variant="outline" className="font-mono text-xs border-red-300 text-red-700 bg-red-50">
                         {activeUnidad.nombre}
                       </Badge>
                     )}
                   </div>
-                  <p className="text-sm text-muted-foreground mt-0.5">
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     Gestión y seguimiento por planes de mantenimiento con sub-tareas y alertas de vencimiento por semáforo.
                   </p>
                 </div>
               </div>
             </div>
 
-            <Button
-              onClick={() => {
-                setSelectedProcId(undefined)
-                setSelectedAreaId(isSuperAdmin ? undefined : userAreaId)
-                setCreateCronoModalOpen(true)
-              }}
-              className="gap-2 bg-red-700 hover:bg-red-800 text-white font-semibold text-xs h-10 px-4 shadow-sm shrink-0"
-            >
+            <Button onClick={() => setCreateCronoModalOpen(true)} className="gap-2 bg-red-700 hover:bg-red-800 text-white font-semibold">
               <Plus className="h-4 w-4" />
               Crear Cronograma
             </Button>
           </div>
 
           {/* TARJETAS DE MÉTRICAS Y SEMÁFORO */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card
-              onClick={() => setFilterSemaf("TODAS")}
-              className={cn(
-                "cursor-pointer transition-all border shadow-xs hover:shadow-md",
-                filterSemaf === "TODAS" ? "ring-2 ring-slate-400 bg-slate-50 dark:bg-slate-900/40" : "hover:bg-accent/20"
-              )}
-            >
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+            <Card className="border-slate-200 bg-muted/20">
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Total Sub-tareas</p>
-                  <p className="text-2xl font-extrabold text-foreground mt-1">{todasLasSubTareas.length}</p>
+                  <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Total Sub-tareas</p>
+                  <p className="text-3xl font-extrabold text-foreground mt-1">{todasLasSubTareas.length}</p>
                 </div>
-                <div className="p-3 bg-slate-100 dark:bg-slate-800 rounded-xl text-slate-700 dark:text-slate-300">
+                <div className="p-3 bg-muted rounded-xl text-muted-foreground">
                   <Calendar className="h-6 w-6" />
                 </div>
               </CardContent>
             </Card>
 
-            <Card
-              onClick={() => setFilterSemaf("ROJO")}
-              className={cn(
-                "cursor-pointer transition-all border shadow-xs hover:shadow-md",
-                filterSemaf === "ROJO" ? "ring-2 ring-red-600 bg-red-50/50 dark:bg-red-950/20" : "hover:bg-red-50/20"
-              )}
-            >
+            <Card className="border-red-500/30 bg-red-50/30">
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-bold text-red-600 dark:text-red-400 uppercase tracking-wider">🔴 Vencidas</p>
-                  <p className="text-2xl font-extrabold text-red-600 dark:text-red-400 mt-1">{countRojo}</p>
+                  <p className="text-[11px] font-bold text-red-700 dark:text-red-400 uppercase tracking-wider">● Vencidas</p>
+                  <p className="text-3xl font-extrabold text-red-700 mt-1">{countRojo}</p>
                 </div>
-                <div className="p-3 bg-red-100 dark:bg-red-950 text-red-600 rounded-xl">
+                <div className="p-3 bg-red-100 text-red-700 rounded-xl">
                   <AlertTriangle className="h-6 w-6" />
                 </div>
               </CardContent>
             </Card>
 
-            <Card
-              onClick={() => setFilterSemaf("AMARILLO")}
-              className={cn(
-                "cursor-pointer transition-all border shadow-xs hover:shadow-md",
-                filterSemaf === "AMARILLO" ? "ring-2 ring-amber-500 bg-amber-50/50 dark:bg-amber-950/20" : "hover:bg-amber-50/20"
-              )}
-            >
+            <Card className="border-amber-500/30 bg-amber-50/30">
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">🟡 Por Vencer (≤3d)</p>
-                  <p className="text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">{countAmarillo}</p>
+                  <p className="text-[11px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider">● Por Vencer (≤3d)</p>
+                  <p className="text-3xl font-extrabold text-amber-700 mt-1">{countAmarillo}</p>
                 </div>
-                <div className="p-3 bg-amber-100 dark:bg-amber-950 text-amber-600 rounded-xl">
+                <div className="p-3 bg-amber-100 text-amber-700 rounded-xl">
                   <Clock className="h-6 w-6" />
                 </div>
               </CardContent>
             </Card>
 
-            <Card
-              onClick={() => setFilterSemaf("VERDE")}
-              className={cn(
-                "cursor-pointer transition-all border shadow-xs hover:shadow-md",
-                filterSemaf === "VERDE" ? "ring-2 ring-emerald-500 bg-emerald-50/50 dark:bg-emerald-950/20" : "hover:bg-emerald-50/20"
-              )}
-            >
+            <Card className="border-emerald-500/30 bg-emerald-50/30">
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">🟢 Cumplidas / En Tiempo</p>
-                  <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">{countVerde}</p>
+                  <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">● Cumplidas / En Tiempo</p>
+                  <p className="text-3xl font-extrabold text-emerald-700 mt-1">{countVerde}</p>
                 </div>
-                <div className="p-3 bg-emerald-100 dark:bg-emerald-950 text-emerald-600 rounded-xl">
+                <div className="p-3 bg-emerald-100 text-emerald-700 rounded-xl">
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
               </CardContent>
             </Card>
           </div>
 
-          {/* BUSQUEDA Y FILTRADO */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-card p-4 border rounded-xl shadow-xs">
-            <div className="relative flex-1 w-full max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          {/* FILTROS Y BÚSQUEDA */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 border rounded-xl bg-card shadow-2xs">
+            <div className="relative w-full sm:w-80">
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Buscar por título de cronograma o procedimiento..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 h-10"
+                className="pl-9 text-xs"
               />
             </div>
 
             <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-              <Filter className="h-4 w-4 text-muted-foreground shrink-0" />
-              <span className="text-xs text-muted-foreground font-bold uppercase tracking-wider shrink-0">Semáforo:</span>
-              {(["TODAS", "ROJO", "AMARILLO", "VERDE"] as const).map((cat) => (
+              <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
+                <Filter className="h-3.5 w-3.5" /> Semáforo:
+              </span>
+              <div className="flex items-center gap-1 bg-muted p-1 rounded-lg">
                 <Button
-                  key={cat}
-                  variant={filterSemaf === cat ? "default" : "outline"}
-                  size="xs"
-                  onClick={() => setFilterSemaf(cat)}
-                  className={cn(
-                    "font-semibold text-xs h-8",
-                    filterSemaf === cat && cat === "ROJO"
-                      ? "bg-red-600 hover:bg-red-700 text-white"
-                      : filterSemaf === cat && cat === "AMARILLO"
-                        ? "bg-amber-500 hover:bg-amber-600 text-white"
-                        : filterSemaf === cat && cat === "VERDE"
-                          ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                          : ""
-                  )}
+                  size="sm"
+                  variant={filterSemaf === "TODAS" ? "default" : "ghost"}
+                  onClick={() => setFilterSemaf("TODAS")}
+                  className={cn("h-7 text-xs px-2.5", filterSemaf === "TODAS" && "bg-red-700 hover:bg-red-800 text-white")}
                 >
-                  {cat}
+                  Todas
                 </Button>
-              ))}
+                <Button
+                  size="sm"
+                  variant={filterSemaf === "ROJO" ? "default" : "ghost"}
+                  onClick={() => setFilterSemaf("ROJO")}
+                  className={cn("h-7 text-xs px-2.5 text-red-700 hover:bg-red-100", filterSemaf === "ROJO" && "bg-red-600 text-white hover:bg-red-700")}
+                >
+                  Rojo
+                </Button>
+                <Button
+                  size="sm"
+                  variant={filterSemaf === "AMARILLO" ? "default" : "ghost"}
+                  onClick={() => setFilterSemaf("AMARILLO")}
+                  className={cn("h-7 text-xs px-2.5 text-amber-700 hover:bg-amber-100", filterSemaf === "AMARILLO" && "bg-amber-500 text-white hover:bg-amber-600")}
+                >
+                  Amarillo
+                </Button>
+                <Button
+                  size="sm"
+                  variant={filterSemaf === "VERDE" ? "default" : "ghost"}
+                  onClick={() => setFilterSemaf("VERDE")}
+                  className={cn("h-7 text-xs px-2.5 text-emerald-700 hover:bg-emerald-100", filterSemaf === "VERDE" && "bg-emerald-600 text-white hover:bg-emerald-700")}
+                >
+                  Verde
+                </Button>
+              </div>
             </div>
           </div>
 
-          {/* TABLA DE CRONOGRAMAS */}
-          <Card className="border-red-600/20 shadow-xs">
+          {/* LISTA DE PLANES DE CRONOGRAMAS */}
+          <Card>
             <CardHeader className="pb-3 border-b bg-muted/20">
-              <CardTitle className="text-base flex items-center gap-2 font-bold">
+              <CardTitle className="text-base font-bold flex items-center gap-2">
                 <Layers className="h-5 w-5 text-red-700" />
                 Planes de Cronogramas Registrados ({filteredCronogramas.length})
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 space-y-4">
-              {isLoading ? (
-                <div className="py-12 text-center text-muted-foreground text-sm font-medium">
-                  Cargando cronogramas...
-                </div>
-              ) : filteredCronogramas.length === 0 ? (
-                <div className="py-12 text-center text-muted-foreground text-sm font-medium">
+              {filteredCronogramas.length === 0 ? (
+                <div className="p-8 text-center text-muted-foreground text-xs">
                   No hay cronogramas de trabajo registrados para esta unidad de gestión.
                 </div>
               ) : (
-                filteredCronogramas.map((crono, cIdx) => {
-                  const key = `crono-${crono.id || cIdx}`
-                  const isExpanded = expandedCronos[key] !== false
-                  const subTareas = (crono.tareas || []).filter((st: any) => {
-                    if (filterSemaf === "TODAS") return true
-                    return getSemaforoCategory(st) === filterSemaf
-                  })
-
-                  // Calcular rango de fechas límite del cronograma
-                  const fechas = (crono.tareas || [])
-                    .map((st: any) => st.fechaLimite)
-                    .filter(Boolean)
-                    .sort()
-
-                  const minFecha = fechas.length > 0
-                    ? new Date(fechas[0]).toLocaleDateString("es-PE", { day: "2-digit", month: "short", year: "numeric" })
-                    : null
-                  const maxFecha = fechas.length > 1
-                    ? new Date(fechas[fechas.length - 1]).toLocaleDateString("es-PE", { day: "2-digit", month: "short", year: "numeric" })
-                    : minFecha
+                filteredCronogramas.map((crono: any, idx: number) => {
+                  const key = `${crono.procedimientoId}-${crono.id || idx}`
+                  const isExpanded = !!expandedCronos[key]
+                  const tareas = crono.tareas || []
 
                   return (
-                    <div key={key} className="border rounded-xl bg-card overflow-hidden transition-all shadow-xs hover:border-red-200">
-                      {/* Cabecera del Cronograma */}
+                    <div key={key} className="border rounded-xl bg-card overflow-hidden shadow-2xs">
+                      {/* CABECERA DEL PLAN DE CRONOGRAMA */}
                       <div
-                        onClick={() => toggleCrono(key)}
-                        className="p-4 bg-muted/30 hover:bg-muted/60 cursor-pointer flex items-center justify-between gap-4 transition-colors"
+                        className="p-4 bg-muted/40 hover:bg-muted/60 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer border-b"
+                        onClick={() => toggleExpand(key)}
                       >
                         <div className="flex items-center gap-3">
-                          <Button variant="ghost" size="icon-xs" className="h-7 w-7 p-0 text-muted-foreground shrink-0">
+                          <Button variant="ghost" size="icon-xs" className="h-6 w-6 p-0 shrink-0">
                             {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                           </Button>
                           <div>
                             <div className="flex items-center gap-2 flex-wrap">
-                              <Badge
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  navigate(`/inicio/procesos/detalle/${crono.procedimientoId}`)
-                                }}
-                                className="font-mono text-[10px] bg-red-700 hover:bg-red-800 text-white border-0 cursor-pointer gap-1 px-2 py-0.5"
-                                title="Ver detalle completo del procedimiento"
-                              >
-                                {crono.procedimientoCodigo}
-                                <ExternalLink className="h-2.5 w-2.5" />
-                              </Badge>
-
-                              <Badge variant="outline" className="font-mono text-xs bg-red-50 text-red-700 border-red-200">
-                                <Building2 className="h-3 w-3 mr-1 shrink-0" />
-                                {activeUnidad?.nombre || "Gestión de Calidad"}
-                              </Badge>
-
                               <h3 className="font-bold text-sm text-foreground">{crono.titulo}</h3>
-
-                              {minFecha && (
-                                <Badge variant="outline" className="font-mono text-[10px] gap-1 border-slate-300 text-slate-700 bg-background font-semibold">
-                                  <Calendar className="h-3 w-3 text-red-700" />
-                                  {minFecha === maxFecha ? minFecha : `${minFecha} - ${maxFecha}`}
-                                </Badge>
-                              )}
+                              <Badge variant="outline" className="font-mono text-[10px] bg-red-50 text-red-700 border-red-200">
+                                {crono.procedimientoCodigo}
+                              </Badge>
+                              <Badge variant="secondary" className="text-[10px]">
+                                {crono.areaNombre}
+                              </Badge>
                             </div>
                             <p className="text-xs text-muted-foreground mt-0.5">
-                              Procedimiento: <strong className="text-foreground">{crono.procedimientoNombre}</strong> • {crono.tareas?.length || 0} tarea(s) programada(s)
+                              Procedimiento: <span className="font-medium text-foreground">{crono.procedimientoNombre}</span>
+                              {crono.descripcion ? ` • ${crono.descripcion}` : ""}
                             </p>
                           </div>
                         </div>
 
-                        <Badge variant="outline" className="font-semibold text-xs border-red-300 text-red-700 bg-red-50 shrink-0">
-                          {subTareas.length} sub-tarea(s)
-                        </Badge>
+                        <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+                          <Badge variant="outline" className="font-semibold text-xs border-slate-300">
+                            {tareas.length} sub-tarea(s)
+                          </Badge>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              navigate(`/inicio/procesos/detalle/${crono.procedimientoId}`)
+                            }}
+                            className="text-xs font-semibold text-red-700 hover:bg-red-50 gap-1 h-7"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                            Ver Procedimiento
+                          </Button>
+                        </div>
                       </div>
 
-                      {/* Sub-tareas desplegadas */}
+                      {/* ACORDEÓN DESPLEGABLE CON TABLA DE SUB-TAREAS */}
                       {isExpanded && (
-                        <div className="border-t p-0">
-                          <Table>
-                            <TableHeader>
-                              <TableRow className="bg-muted/20">
-                                <TableHead>Sub-tarea Programada</TableHead>
-                                <TableHead>Unidad de Gestión</TableHead>
-                                <TableHead>Fecha Límite</TableHead>
-                                <TableHead>Semáforo</TableHead>
-                                <TableHead>Responsable</TableHead>
-                                <TableHead>Evidencia / Prueba</TableHead>
-                                <TableHead className="text-right">Acción</TableHead>
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              {subTareas.length === 0 ? (
-                                <TableRow>
-                                  <TableCell colSpan={7} className="h-12 text-center text-muted-foreground text-xs">
-                                    No hay sub-tareas que coincidan con el filtro seleccionado.
-                                  </TableCell>
+                        <div className="p-0">
+                          {tareas.length === 0 ? (
+                            <div className="p-4 text-center text-xs text-muted-foreground italic">
+                              Sin sub-tareas registradas en este plan.
+                            </div>
+                          ) : (
+                            <Table>
+                              <TableHeader>
+                                <TableRow className="bg-muted/10 text-xs">
+                                  <TableHead className="w-12 text-center">#</TableHead>
+                                  <TableHead>Sub-tarea Programada</TableHead>
+                                  <TableHead>Fecha Límite</TableHead>
+                                  <TableHead>Semáforo / Alertas</TableHead>
+                                  <TableHead>Evidencia / Prueba</TableHead>
+                                  <TableHead className="text-right">Acciones</TableHead>
                                 </TableRow>
-                              ) : (
-                                subTareas.map((st: any) => {
-                                  const evidencias = st.pathEvidencias || []
-                                  const hasEvidencia = evidencias.length > 0
+                              </TableHeader>
+                              <TableBody>
+                                {tareas.map((tarea: any, tIdx: number) => {
+                                  const evidencias = tarea.pathEvidencias || []
+                                  const isCompletada = tarea.estado === "COMPLETADO" || evidencias.length > 0
 
                                   return (
-                                    <TableRow key={st.id}>
-                                      <TableCell className="font-semibold text-xs text-foreground">{st.nombre}</TableCell>
-                                      <TableCell>
-                                        <Badge variant="outline" className="font-mono text-xs bg-red-50 text-red-700 border-red-200">
-                                          <Building2 className="h-3 w-3 mr-1 shrink-0" />
-                                          {activeUnidad?.nombre || "Gestión de Calidad"}
-                                        </Badge>
+                                    <TableRow key={tIdx} className="hover:bg-muted/30 transition-colors">
+                                      <TableCell className="text-center font-bold text-xs text-muted-foreground">
+                                        {tIdx + 1}
                                       </TableCell>
-                                      <TableCell className="text-xs font-medium text-foreground">
-                                        {st.fechaLimite ? (
-                                          <div className="flex items-center gap-1.5 font-mono">
-                                            <Calendar className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                                            <span>
-                                              {new Date(st.fechaLimite).toLocaleDateString("es-PE", {
-                                                day: "2-digit",
-                                                month: "short",
-                                                year: "numeric",
-                                              })}
-                                            </span>
-                                          </div>
-                                        ) : (
-                                          <span className="text-muted-foreground italic font-sans">—</span>
+                                      <TableCell>
+                                        <p className="font-bold text-xs text-foreground">{tarea.nombre}</p>
+                                        {tarea.descripcion && (
+                                          <p className="text-[11px] text-muted-foreground max-w-md line-clamp-1">
+                                            {tarea.descripcion}
+                                          </p>
                                         )}
+                                      </TableCell>
+                                      <TableCell className="text-xs font-medium">
+                                        {tarea.fechaLimite
+                                          ? new Date(tarea.fechaLimite).toLocaleDateString("es-PE", {
+                                            day: "2-digit",
+                                            month: "short",
+                                            year: "numeric",
+                                          })
+                                          : "—"}
                                       </TableCell>
                                       <TableCell>
                                         <TareaSemaforoBadge
-                                          estado={st.estado}
-                                          fechaLimite={st.fechaLimite}
-                                          pathEvidencias={st.pathEvidencias}
+                                          estado={tarea.estado}
+                                          fechaLimite={tarea.fechaLimite}
+                                          pathEvidencias={tarea.pathEvidencias}
                                         />
                                       </TableCell>
-                                      <TableCell className="text-xs text-muted-foreground">
-                                        {st.responsable?.nombres ? (
-                                          <div className="flex items-center gap-1 font-medium text-foreground">
-                                            <UserCheck className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                                            <span>{st.responsable.nombres} {st.responsable.apellidoPaterno || ""}</span>
-                                          </div>
-                                        ) : (
-                                          <span className="italic">—</span>
-                                        )}
-                                      </TableCell>
                                       <TableCell>
-                                        {hasEvidencia ? (
+                                        {evidencias.length > 0 ? (
                                           <div className="flex items-center gap-1.5 flex-wrap">
-                                            {evidencias.map((url: string, idx: number) => {
-                                              const filename = url.split("/").pop() || `Prueba ${idx + 1}`
-                                              const fullUrl = getFullFileUrl(url)
+                                            {evidencias.map((evUrl: string, evIdx: number) => {
+                                              const fn = evUrl.split("/").pop() || `Prueba ${evIdx + 1}`
                                               return (
                                                 <Badge
-                                                  key={idx}
+                                                  key={evIdx}
                                                   variant="secondary"
-                                                  className="gap-1 cursor-pointer hover:bg-muted font-normal text-[11px]"
-                                                  onClick={() => window.open(fullUrl, "_blank")}
-                                                  title={`Ver ${filename}`}
+                                                  className="gap-1 cursor-pointer hover:bg-muted font-normal text-[10px]"
+                                                  onClick={() => window.open(evUrl, "_blank")}
+                                                  title={`Ver ${fn}`}
                                                 >
                                                   <FileText className="h-3 w-3 text-emerald-600" />
-                                                  <span className="max-w-[100px] truncate">{filename}</span>
+                                                  <span className="max-w-[100px] truncate">{fn}</span>
                                                 </Badge>
                                               )
                                             })}
                                           </div>
                                         ) : (
-                                          <span className="text-xs text-muted-foreground italic">Sin documento</span>
+                                          <span className="text-xs text-muted-foreground italic">Sin evidencia</span>
                                         )}
                                       </TableCell>
                                       <TableCell className="text-right">
-                                        <div className="flex items-center justify-end gap-1.5">
-                                          {hasEvidencia && (
-                                            <Badge variant="outline" className="border-emerald-600 text-emerald-700 text-[10px]">
-                                              ✔ Cumplido ({evidencias.length})
-                                            </Badge>
+                                        <Button
+                                          size="sm"
+                                          variant={isCompletada ? "outline" : "default"}
+                                          onClick={() => handleOpenEvidenciaModal(tarea.id, tarea.nombre)}
+                                          className={cn(
+                                            "h-7 text-xs font-semibold gap-1",
+                                            !isCompletada && "bg-red-700 hover:bg-red-800 text-white"
                                           )}
-                                          <Button
-                                            size="xs"
-                                            onClick={() => handleOpenEvidenciaModal(st.id, st.nombre)}
-                                            className={cn(
-                                              "gap-1 font-semibold shadow-xs text-[11px] h-7 px-2.5",
-                                              hasEvidencia
-                                                ? "bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300"
-                                                : "bg-emerald-700 hover:bg-emerald-800 text-white"
-                                            )}
-                                          >
-                                            <UploadCloud className="h-3.5 w-3.5" />
-                                            {hasEvidencia ? "+ Evidencia" : "Subir Prueba"}
-                                          </Button>
-                                        </div>
+                                        >
+                                          <UploadCloud className="h-3.5 w-3.5" />
+                                          {isCompletada ? "Subir más evidencia" : "Subir evidencia"}
+                                        </Button>
                                       </TableCell>
                                     </TableRow>
                                   )
-                                })
-                              )}
-                            </TableBody>
-                          </Table>
+                                })}
+                              </TableBody>
+                            </Table>
+                          )}
                         </div>
                       )}
                     </div>
@@ -596,88 +506,62 @@ export function CronogramasPage() {
             </CardContent>
           </Card>
         </div>
-
-        {/* MODAL PARA SUBIR EVIDENCIA */}
-        <TareaEvidenciaModal
-          open={evidenciaModalOpen}
-          onOpenChange={setEvidenciaModalOpen}
-          tareaId={selectedTareaId}
-          tareaNombre={selectedTareaNombre}
-          onEvidenciaUploaded={() => refetch()}
-        />
-
-        {/* DIALOG DE SELECCIÓN DE ÁREA Y PROCEDIMIENTO PARA CREAR CRONOGRAMA */}
-        <Dialog open={createCronoModalOpen && !selectedProcId} onOpenChange={setCreateCronoModalOpen}>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2 text-lg font-bold">
-                <Calendar className="h-5 w-5 text-red-600" />
-                Ubicación del Cronograma
-              </DialogTitle>
-              <DialogDescription className="text-xs text-muted-foreground">
-                Selecciona el Área (opcional) y el Procedimiento al cual pertenecerá este Cronograma de Trabajo.
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="space-y-4 py-3">
-              {/* ÁREA */}
-              <Field>
-                <FieldLabel className="text-xs font-semibold uppercase">
-                  Área {isSuperAdmin ? "(Opcional para filtrar)" : <span className="text-destructive">*</span>}
-                </FieldLabel>
-                <AreaCombobox
-                  value={selectedAreaId}
-                  onChange={(val) => {
-                    setSelectedAreaId(val)
-                    setSelectedProcId(undefined)
-                  }}
-                  disabled={!isSuperAdmin}
-                />
-              </Field>
-
-              {/* PROCEDIMIENTO */}
-              <Field>
-                <FieldLabel className="text-xs font-semibold uppercase">
-                  Procedimiento <span className="text-destructive">*</span>
-                </FieldLabel>
-                <ProcedimientoCombobox
-                  areaId={selectedAreaId}
-                  value={selectedProcId}
-                  onChange={setSelectedProcId}
-                />
-              </Field>
-            </div>
-
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setCreateCronoModalOpen(false)}>
-                Cancelar
-              </Button>
-              <Button
-                disabled={!selectedProcId}
-                onClick={() => {
-                  // Mantiene selectedProcId para abrir CronogramaFormModal
-                }}
-                className="bg-red-700 hover:bg-red-800 text-white font-semibold"
-              >
-                Siguiente: Armar Cronograma
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        {/* MODAL DE CRONOGRAMA DIRECTO */}
-        <CronogramaFormModal
-          open={createCronoModalOpen && !!selectedProcId}
-          onOpenChange={(open) => {
-            setCreateCronoModalOpen(open)
-            if (!open) {
-              setSelectedProcId(undefined)
-              setSelectedAreaId(undefined)
-            }
-          }}
-          onSave={handleDirectCreateCronograma}
-        />
       </SidebarInset>
+
+      {/* MODAL PARA SUBIR EVIDENCIAS */}
+      <TareaEvidenciaModal
+        open={isEvidenciaModalOpen}
+        onOpenChange={setEvidenciaModalOpen}
+        tareaId={selectedTareaId}
+        tareaNombre={selectedTareaNombre}
+        onEvidenciaUploaded={() => refetch()}
+      />
+
+      {/* MODAL CREAR CRONOGRAMA DIRECTO */}
+      <Dialog open={isCreateCronoModalOpen} onOpenChange={setCreateCronoModalOpen}>
+        <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Crear Nuevo Cronograma de Trabajo</DialogTitle>
+            <DialogDescription>
+              Selecciona el procedimiento al que pertenecerá este cronograma y define su plan de sub-tareas.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            <FieldGroup>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Field>
+                  <FieldLabel htmlFor="areaSel">1. Área Perteneciente (Filtro)</FieldLabel>
+                  <AreaCombobox value={selectedAreaId} onChange={setSelectedAreaId} />
+                </Field>
+
+                <Field>
+                  <FieldLabel htmlFor="procSel">2. Procedimiento Asignado <span className="text-destructive">*</span></FieldLabel>
+                  <ProcedimientoCombobox
+                    value={selectedProcId}
+                    onChange={setSelectedProcId}
+                    areaId={selectedAreaId}
+                  />
+                </Field>
+              </div>
+            </FieldGroup>
+
+            {selectedProcId ? (
+              <div className="border rounded-xl p-4 bg-muted/20">
+                <CronogramaFormModal
+                  open={isCreateCronoModalOpen}
+                  onOpenChange={() => { }}
+                  onSave={handleCreateCronoSubmit}
+                />
+              </div>
+            ) : (
+              <div className="p-6 border-2 border-dashed rounded-xl text-center text-xs text-muted-foreground">
+                Por favor selecciona un procedimiento arriba para habilitar la creación de tareas del cronograma.
+              </div>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </SidebarProvider>
   )
 }

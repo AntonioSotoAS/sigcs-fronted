@@ -173,7 +173,7 @@ export function ProcesoDetallePage() {
           </Button>
         </header>
 
-        <div className="flex flex-1 flex-col gap-6 p-6 pt-6 max-w-6xl mx-auto w-full">
+        <div className="flex flex-1 flex-col gap-6 p-6 pt-6 w-full">
           {/* HEADER CABECERA DEL PROCEDIMIENTO */}
           <div className="bg-card border rounded-2xl p-6 shadow-xs space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-4">

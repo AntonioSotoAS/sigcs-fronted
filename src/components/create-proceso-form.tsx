@@ -35,6 +35,16 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
   const [createProceso, { isLoading: isCreating }] = useCreateProcesoMutation()
   const [uploadMultipleMediaFiles, { isLoading: isUploadingMedia }] = useUploadMultipleMediaFilesMutation()
 
+  // Unidad de Gestión activa
+  const activeUnidad = (() => {
+    try {
+      const raw = localStorage.getItem("active_unidad_gestion")
+      return raw ? JSON.parse(raw) : null
+    } catch {
+      return null
+    }
+  })()
+
   // Form State
   const [nombre, setNombre] = useState("")
   const [areaId, setAreaId] = useState<number | undefined>()
@@ -43,7 +53,13 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
   const [descripcion, setDescripcion] = useState("")
   const [activo, setActivo] = useState(true)
 
-  const autoCodigo = `PR-${String(procesos.length + 1).padStart(3, "0")}`
+  // Autogeneración de código por unidad activa
+  const autoCodigo = (() => {
+    const countInUnidad = activeUnidad
+      ? procesos.filter((p: any) => p.unidadGestion?.id === activeUnidad.id || p.unidadGestionId === activeUnidad.id).length
+      : procesos.length;
+    return `PR-${String(countInUnidad + 1).padStart(3, "0")}`;
+  })()
 
   const [pasos, setPasos] = useState<PasoProceso[]>([])
 
@@ -76,7 +92,6 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
     setSelectedFormatFilesInfo((prev) => prev.filter((_, i) => i !== index))
   }
 
-  // --- PASOS HANDLERS ---
   const handleOpenAddPaso = () => {
     setEditingPasoIndex(null)
     setIsPasoModalOpen(true)
@@ -87,157 +102,132 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
     setIsPasoModalOpen(true)
   }
 
-  const handleSavePaso = (data: { nombre: string; responsableId?: number; descripcion?: string }) => {
+  const handleSavePaso = (pasoData: { nombre: string; responsableId?: number; descripcion?: string }) => {
     if (editingPasoIndex !== null) {
-      const updated = [...pasos]
-      updated[editingPasoIndex] = {
-        ...updated[editingPasoIndex],
-        ...data,
-      }
-      setPasos(updated)
-      toast.success("Actividad actualizada en la lista")
+      setPasos((prev) =>
+        prev.map((p, idx) => (idx === editingPasoIndex ? { ...p, ...pasoData } : p))
+      )
     } else {
-      setPasos((prev) => [
-        ...prev,
-        {
-          orden: prev.length + 1,
-          ...data,
-        },
-      ])
-      toast.success("Actividad añadida a la lista. Pulsa 'Guardar procedimiento' para confirmar.")
+      const nuevoOrden = pasos.length + 1
+      setPasos((prev) => [...prev, { ...pasoData, orden: nuevoOrden }])
     }
   }
 
   const handleRemovePaso = (index: number) => {
-    setPasos((prev) =>
-      prev
-        .filter((_, i) => i !== index)
-        .map((p, i) => ({ ...p, orden: i + 1 }))
-    )
-    toast.success("Actividad removida de la lista")
+    setPasos((prev) => {
+      const filtered = prev.filter((_, i) => i !== index)
+      return filtered.map((p, idx) => ({ ...p, orden: idx + 1 }))
+    })
   }
 
   const getPasoResponsableName = (paso: PasoProceso) => {
-    if (typeof paso.responsable === "object" && paso.responsable !== null) {
-      return `${paso.responsable.nombres || ''} ${paso.responsable.apellidoPaterno || ''}`.trim()
+    if (paso.responsable) {
+      return `${paso.responsable.nombres} ${paso.responsable.apellidoPaterno}`
     }
     if (paso.responsableId) {
-      const u = usuarios.find((user) => user.id === paso.responsableId)
-      if (u) return `${u.nombres} ${u.apellidoPaterno || ''}`.trim()
+      const found = usuarios.find((u) => u.id === paso.responsableId)
+      if (found) return `${found.nombres} ${found.apellidoPaterno}`
     }
-    return null
+    return ""
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
 
     if (!nombre.trim()) {
-      toast.error("Por favor ingresa el nombre del procedimiento (*)")
+      toast.error("Por favor ingrese el nombre del procedimiento")
       return
     }
 
     if (!areaId) {
-      toast.error("Por favor selecciona el área perteneciente (*)")
+      toast.error("Por favor seleccione un área perteneciente")
       return
     }
 
     try {
-      let uploadedUrls: string[] = []
+      let uploadedFormatUrls: string[] = []
 
       if (realFormatFiles.length > 0) {
-        toast.loading("Subiendo formatos adjuntos...", { id: "creating-proceso" })
-
+        toast.loading("Subiendo formatos...", { id: "upload-formats" })
         const formData = new FormData()
-        realFormatFiles.forEach((file) => {
-          formData.append("files", file)
-        })
-        formData.append("path", `procesos/formatos`)
+        realFormatFiles.forEach((file) => formData.append("files", file))
+        formData.append("path", "procedimientos/formatos")
 
-        const mediaRes = await uploadMultipleMediaFiles(formData).unwrap()
-        uploadedUrls = mediaRes.urls || mediaRes.files?.map((f: any) => f.url) || []
+        const mediaResponse = await uploadMultipleMediaFiles(formData).unwrap()
+        uploadedFormatUrls = mediaResponse.urls
+        toast.success("Formatos subidos con éxito", { id: "upload-formats" })
       }
 
       await createProceso({
         codigo: autoCodigo,
-        nombre: nombre.trim(),
-        version: "1.0",
-        esPrincipal: true,
-        areaId: Number(areaId),
-        responsableId: responsableId ? Number(responsableId) : undefined,
-        objetivo: objetivo.trim() || undefined,
-        descripcion: descripcion.trim() || undefined,
+        nombre,
+        areaId,
+        responsableId,
+        objetivo,
+        descripcion,
         activo,
-        pathFormatos: uploadedUrls,
-        pasos: pasos.map((p) => ({
-          orden: p.orden,
-          nombre: p.nombre,
-          descripcion: p.descripcion,
-          responsableId: p.responsableId ? Number(p.responsableId) : undefined,
-        })),
-      }).unwrap()
+        pasos,
+        pathFormatos: uploadedFormatUrls,
+        unidadGestionId: activeUnidad?.id,
+      } as any).unwrap()
 
-      toast.success("¡Procedimiento creado exitosamente!", { id: "creating-proceso" })
+      toast.success("Procedimiento creado exitosamente")
       navigate("/inicio/procesos")
     } catch (error: any) {
       console.error("Error al crear procedimiento:", error)
-      const msg = error?.data?.message || "Ocurrió un error al crear el procedimiento"
-      toast.error(msg, { id: "creating-proceso" })
+      const errorMessage = error?.data?.message || "Hubo un error al guardar el procedimiento"
+      toast.error(errorMessage, { id: "upload-formats" })
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className={cn("w-full flex flex-col gap-6", className)} {...props}>
+    <form className={cn("w-full flex flex-col gap-6", className)} onSubmit={handleSubmit} {...props}>
       {/* SECCIÓN 1: INFORMACIÓN GENERAL */}
       <Card className="w-full">
-        <CardHeader className="pb-4">
+        <CardHeader className="pb-2">
           <div className="flex items-center gap-2">
             <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">1</div>
             <CardTitle className="text-base">Información general</CardTitle>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4 pt-2">
           <FieldGroup>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field>
                 <FieldLabel htmlFor="codigo">Código del Sistema</FieldLabel>
-                <div className="relative">
+                <div className="relative flex items-center">
                   <Input
                     id="codigo"
                     value={autoCodigo}
+                    readOnly
                     disabled
-                    className="bg-muted/50 font-mono font-bold text-red-700 cursor-not-allowed"
+                    className="bg-muted font-mono font-bold text-red-700 cursor-not-allowed pr-28"
                   />
-                  <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 text-[11px] text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 font-medium">
-                    <Sparkles className="h-3 w-3 text-red-700" />
+                  <div className="absolute right-2 flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full pointer-events-none">
+                    <Sparkles className="h-3 w-3" />
                     Autogenerado
                   </div>
                 </div>
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="nombre">
-                  Nombre del procedimiento <span className="text-destructive">*</span>
-                </FieldLabel>
+                <FieldLabel htmlFor="nombre">Nombre del procedimiento <span className="text-destructive">*</span></FieldLabel>
                 <Input
                   id="nombre"
-                  placeholder="Ej. Procedimiento de Gestión de Calidad"
+                  placeholder="Ingrese el nombre del procedimiento"
                   value={nombre}
                   onChange={(e) => setNombre(e.target.value)}
                   required
                 />
               </Field>
-            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field>
-                <FieldLabel htmlFor="areaId">
-                  Área perteneciente <span className="text-destructive">*</span>
-                </FieldLabel>
+                <FieldLabel htmlFor="area">Área perteneciente <span className="text-destructive">*</span></FieldLabel>
                 <AreaCombobox value={areaId} onChange={setAreaId} />
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="responsableId">Responsable del procedimiento</FieldLabel>
+                <FieldLabel htmlFor="responsable">Responsable del procedimiento</FieldLabel>
                 <UserCombobox value={responsableId} onChange={setResponsableId} />
               </Field>
             </div>
@@ -321,8 +311,8 @@ export function CreateProcesoForm({ className, ...props }: React.ComponentProps<
                       <TableRow key={index}>
                         <TableCell className="text-center font-semibold text-sm">{paso.orden}</TableCell>
                         <TableCell className="font-medium text-sm">{paso.nombre}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{respName || "—"}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground max-w-[260px] truncate">{paso.descripcion || "—"}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground">{respName || "-"}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground max-w-[260px] truncate">{paso.descripcion || "-"}</TableCell>
                         <TableCell>
                           <div className="flex items-center justify-center gap-1">
                             <Button type="button" variant="ghost" size="icon-xs" onClick={() => handleOpenEditPaso(index)}>
