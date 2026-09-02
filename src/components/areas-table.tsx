@@ -61,7 +61,7 @@ export function AreasTable() {
         <TableBody>
           {areas.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={5} className="h-24 text-center">
+              <TableCell colSpan={6} className="h-24 text-center">
                 No hay áreas disponibles.
               </TableCell>
             </TableRow>
@@ -71,7 +71,7 @@ export function AreasTable() {
                 <TableCell className="font-medium">{area.id}</TableCell>
                 <TableCell>{area.tipo}</TableCell>
                 <TableCell>{area.nombre}</TableCell>
-                <TableCell>{area.descripcion}</TableCell>
+                <TableCell>{area.descripcion || "-"}</TableCell>
                 <TableCell>
                   <Badge variant={area.activo ? "default" : "secondary"}>
                     {area.activo ? "Activo" : "Inactivo"}
@@ -118,4 +118,3 @@ export function AreasTable() {
     </div>
   )
 }
-
