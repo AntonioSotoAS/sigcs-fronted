@@ -20,6 +20,7 @@ import {
   CheckSquare,
   Building2,
   HistoryIcon,
+  LayersIcon,
 } from "lucide-react"
 import { useAppSelector } from "@/store/hooks"
 
@@ -32,9 +33,14 @@ const navGroups: NavGroup[] = [
         icon: <LayoutDashboardIcon className="h-4 w-4 shrink-0" />,
       },
       {
+        title: "Estructura por Áreas",
+        url: "/inicio/estructura-areas",
+        icon: <LayersIcon className="h-4 w-4 shrink-0 text-red-700" />,
+      },
+      {
         title: "Procedimientos",
         url: "/inicio/procesos",
-        icon: <GitBranchIcon className="h-4 w-4 shrink-0 text-red-700" />,
+        icon: <GitBranchIcon className="h-4 w-4 shrink-0 text-amber-700" />,
       },
       {
         title: "Documentos",
@@ -44,7 +50,7 @@ const navGroups: NavGroup[] = [
       {
         title: "Cronogramas",
         url: "/inicio/cronogramas",
-        icon: <CalendarClock className="h-4 w-4 shrink-0 text-amber-600" />,
+        icon: <CalendarClock className="h-4 w-4 shrink-0 text-purple-600" />,
       },
       {
         title: "Tareas Específicas",

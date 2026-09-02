@@ -13,6 +13,7 @@ import { RolesEditarPage } from "@/pages/inicio/roles/editar"
 import { AreasPage } from "@/pages/inicio/areas/index"
 import { AreasNuevoPage } from "@/pages/inicio/areas/nuevo"
 import { AreasEditarPage } from "@/pages/inicio/areas/editar"
+import { EstructuraAreasPage } from "@/pages/inicio/estructura-areas/index"
 import { UnidadesGestionPage } from "@/pages/inicio/unidades-gestion/index"
 import { UnidadesGestionNuevoPage } from "@/pages/inicio/unidades-gestion/nuevo"
 import { UnidadesGestionEditarPage } from "@/pages/inicio/unidades-gestion/editar"
@@ -42,6 +43,7 @@ function App() {
 
           <Route element={<RequireUnidadGestion />}>
             <Route path="/inicio" element={<Dashboard />} />
+            <Route path="/inicio/estructura-areas" element={<EstructuraAreasPage />} />
             <Route path="/inicio/cronogramas" element={<CronogramasPage />} />
             <Route path="/inicio/cronograma" element={<Navigate to="/inicio/cronogramas" replace />} />
             <Route path="/inicio/tareas" element={<TareasPage />} />

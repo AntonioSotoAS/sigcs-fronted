@@ -1,10 +1,14 @@
 import { baseApi } from '@/store/api/baseApi';
-import type { Area, CreateAreaDto, UpdateAreaDto } from '../types';
+import type { Area, AreaEstructura, CreateAreaDto, UpdateAreaDto } from '../types';
 
 export const areaApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getAreas: builder.query<Area[], void>({
       query: () => '/area',
+      providesTags: ['Area'],
+    }),
+    getEstructuraAreas: builder.query<AreaEstructura[], number | void>({
+      query: (ugId) => `/area/estructura${ugId ? `?unidadGestionId=${ugId}` : ''}`,
       providesTags: ['Area'],
     }),
     getArea: builder.query<Area, number>({
@@ -39,9 +43,9 @@ export const areaApi = baseApi.injectEndpoints({
 
 export const {
   useGetAreasQuery,
+  useGetEstructuraAreasQuery,
   useGetAreaQuery,
   useCreateAreaMutation,
   useUpdateAreaMutation,
   useDeleteAreaMutation,
 } = areaApi;
-
