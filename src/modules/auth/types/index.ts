@@ -22,6 +22,7 @@ export interface Usuario {
   rol: Rol;
   area?: Area;
   activo: boolean;
+  debeCambiarPassword?: boolean;
 }
 
 export interface LoginRequest {

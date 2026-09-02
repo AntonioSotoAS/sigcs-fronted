@@ -27,6 +27,20 @@ export const usuarioApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Usuario'],
     }),
+    resetPasswordUsuario: builder.mutation<{ message: string }, number>({
+      query: (id) => ({
+        url: `/usuario/${id}/reset-password`,
+        method: 'PATCH',
+      }),
+      invalidatesTags: ['Usuario'],
+    }),
+    cambiarPassword: builder.mutation<{ message: string }, { passwordActual: string; nuevoPassword: string }>({
+      query: (data) => ({
+        url: '/usuario/cambiar-password',
+        method: 'POST',
+        body: data,
+      }),
+    }),
     deleteUsuario: builder.mutation<void, number>({
       query: (id) => ({
         url: `/usuario/${id}`,
@@ -42,6 +56,7 @@ export const {
   useGetUsuarioQuery,
   useCreateUsuarioMutation,
   useUpdateUsuarioMutation,
+  useResetPasswordUsuarioMutation,
+  useCambiarPasswordMutation,
   useDeleteUsuarioMutation,
 } = usuarioApi;
-

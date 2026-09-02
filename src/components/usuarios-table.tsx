@@ -1,10 +1,17 @@
 import { useState } from "react"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { MoreHorizontalIcon, PencilIcon, Trash2Icon, EyeIcon, Loader2 } from "lucide-react"
+import { MoreHorizontalIcon, PencilIcon, Trash2Icon, EyeIcon, Loader2, KeyRoundIcon } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { useGetUsuariosQuery, useDeleteUsuarioMutation } from "@/modules/usuario/api/usuarioApi"
+import { useGetUsuariosQuery, useDeleteUsuarioMutation, useResetPasswordUsuarioMutation } from "@/modules/usuario/api/usuarioApi"
 import { useNavigate } from "react-router-dom"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import toast from "react-hot-toast"
@@ -16,8 +23,10 @@ export function UsuariosTable() {
   const navigate = useNavigate();
   const { data: usuarios = [], isLoading, isError } = useGetUsuariosQuery();
   const [deleteUsuario, { isLoading: isDeleting }] = useDeleteUsuarioMutation();
+  const [resetPassword, { isLoading: isResetting }] = useResetPasswordUsuarioMutation();
 
   const [usuarioToDelete, setUsuarioToDelete] = useState<number | null>(null);
+  const [usuarioToReset, setUsuarioToReset] = useState<Usuario | null>(null);
   const [selectedUsuarioForDetail, setSelectedUsuarioForDetail] = useState<Usuario | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
 
@@ -57,6 +66,20 @@ export function UsuariosTable() {
       toast.error(errorMessage);
     } finally {
       setUsuarioToDelete(null);
+    }
+  }
+
+  const confirmResetPassword = async () => {
+    if (!usuarioToReset) return;
+    try {
+      await resetPassword(usuarioToReset.id).unwrap();
+      toast.success(`La contraseña se ha reseteado al número de DNI (${usuarioToReset.dni}) exitosamente.`);
+    } catch (error: any) {
+      console.error("Error al resetear contraseña:", error);
+      const errorMessage = error?.data?.message || "Hubo un error al resetear la contraseña";
+      toast.error(errorMessage);
+    } finally {
+      setUsuarioToReset(null);
     }
   }
 
@@ -134,7 +157,7 @@ export function UsuariosTable() {
                   <TableCell className="text-right">
                     <DropdownMenu>
                       <DropdownMenuTrigger render={
-                        <Button variant="ghost" className="h-8 w-8 p-0" disabled={isDeleting}>
+                        <Button variant="ghost" className="h-8 w-8 p-0" disabled={isDeleting || isResetting}>
                           <span className="sr-only">Abrir menú</span>
                           <MoreHorizontalIcon className="h-4 w-4" />
                         </Button>
@@ -147,6 +170,10 @@ export function UsuariosTable() {
                         <DropdownMenuItem onClick={() => navigate(`/inicio/usuarios/editar/${user.id}`)}>
                           <PencilIcon className="mr-2 h-4 w-4" />
                           Editar
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setUsuarioToReset(user)}>
+                          <KeyRoundIcon className="mr-2 h-4 w-4 text-amber-600" />
+                          Resetear Contraseña
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           className="text-destructive focus:bg-destructive/10 focus:text-destructive"
@@ -170,6 +197,15 @@ export function UsuariosTable() {
         open={isDetailOpen}
         onOpenChange={setIsDetailOpen}
         usuario={selectedUsuarioForDetail}
+      />
+
+      <ConfirmDialog
+        open={usuarioToReset !== null}
+        onOpenChange={(open) => !open && setUsuarioToReset(null)}
+        title="Resetear Contraseña"
+        description={`¿Deseas resetear la contraseña del usuario ${usuarioToReset?.nombres} ${usuarioToReset?.apellidoPaterno}? La nueva contraseña será su número de DNI (${usuarioToReset?.dni}).`}
+        onConfirm={confirmResetPassword}
+        isLoading={isResetting}
       />
 
       <ConfirmDialog

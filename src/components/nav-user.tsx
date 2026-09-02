@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react"
 import { useNavigate } from "react-router-dom"
 import {
   Avatar,
@@ -19,7 +20,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { EllipsisVerticalIcon, LogOutIcon, RefreshCwIcon } from "lucide-react"
+import { EllipsisVerticalIcon, LogOutIcon, RefreshCwIcon, DownloadIcon } from "lucide-react"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import { logout } from "@/modules/auth/store/authSlice"
 import { useGetUsuarioQuery } from "@/modules/usuario/api/usuarioApi"
@@ -37,6 +38,27 @@ export function NavUser({
   const { isMobile } = useSidebar()
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
+
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+
+  useEffect(() => {
+    const handler = (e: any) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+    window.addEventListener("beforeinstallprompt", handler);
+    return () => window.removeEventListener("beforeinstallprompt", handler);
+  }, []);
+
+  const handleInstallPWA = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === "accepted") {
+        setDeferredPrompt(null);
+      }
+    }
+  };
 
   // Obtener usuario desde Redux o LocalStorage
   const reduxUser = useAppSelector((state) => state.auth.user)
@@ -61,11 +83,7 @@ export function NavUser({
 
   const isSuperAdmin = (() => {
     const rolNombre = activeUser?.rol?.nombre?.toUpperCase() || "";
-    return (
-      rolNombre === "SUPERADMIN" ||
-      rolNombre === "SUPER ADMIN" ||
-      rolNombre === "SUPER_ADMIN"
-    );
+    return rolNombre === "SUPERADMIN";
   })();
 
   const getFullFileUrl = (path?: string) => {
@@ -162,6 +180,12 @@ export function NavUser({
               </DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
+            {deferredPrompt && (
+              <DropdownMenuItem onClick={handleInstallPWA} className="cursor-pointer font-semibold text-emerald-700 dark:text-emerald-400">
+                <DownloadIcon className="mr-2 h-4 w-4" />
+                Instalar Aplicación (PWA)
+              </DropdownMenuItem>
+            )}
             {isSuperAdmin && (
               <DropdownMenuItem onClick={handleCambiarUnidad} className="cursor-pointer font-semibold text-red-700 dark:text-red-400">
                 <RefreshCwIcon className="mr-2 h-4 w-4" />
