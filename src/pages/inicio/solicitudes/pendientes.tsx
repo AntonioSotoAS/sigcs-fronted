@@ -562,7 +562,19 @@ export function MisPendientesPage() {
                 <Select value={prioridadFilter} onValueChange={(val) => setPrioridadFilter(val || 'TODAS')}>
                   <SelectTrigger className="w-[125px] text-xs h-9">
                     <Filter className="h-3 w-3 mr-1 text-muted-foreground" />
-                    <SelectValue placeholder="Prioridad" />
+                    <SelectValue placeholder="Prioridad">
+                      {prioridadFilter === 'TODAS'
+                        ? 'Todas Prioridades'
+                        : prioridadFilter === 'URGENTE'
+                        ? 'Urgente'
+                        : prioridadFilter === 'ALTA'
+                        ? 'Alta'
+                        : prioridadFilter === 'MEDIA'
+                        ? 'Media'
+                        : prioridadFilter === 'BAJA'
+                        ? 'Baja'
+                        : 'Prioridad'}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="TODAS">Todas Prioridades</SelectItem>
@@ -578,7 +590,13 @@ export function MisPendientesPage() {
                   onValueChange={(val) => val && setSortBy(val as 'reciente' | 'antiguo' | 'prioridad')}
                 >
                   <SelectTrigger className="w-[125px] text-xs h-9">
-                    <SelectValue placeholder="Ordenar" />
+                    <SelectValue placeholder="Ordenar">
+                      {sortBy === 'reciente'
+                        ? 'Más recientes'
+                        : sortBy === 'antiguo'
+                        ? 'Más antiguos'
+                        : 'Mayor prioridad'}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="reciente">Más recientes</SelectItem>

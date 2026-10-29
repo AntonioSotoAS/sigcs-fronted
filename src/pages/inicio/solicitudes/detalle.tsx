@@ -1097,7 +1097,12 @@ export function SolicitudesDetallePage() {
                 <FieldLabel>Técnico / Servidor Asignado *</FieldLabel>
                 <Select value={selectedTecnicoId} onValueChange={(v) => setSelectedTecnicoId(v || '')}>
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Selecciona un técnico..." />
+                    <SelectValue placeholder="Selecciona un técnico...">
+                      {(() => {
+                        const u = usuarios.find((user) => String(user.id) === selectedTecnicoId);
+                        return u ? `${u.nombres} ${u.apellidoPaterno} (${u.username})` : undefined;
+                      })()}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {tecnicosArea.map((u) => (

@@ -95,6 +95,40 @@ export function SolicitudesNuevaPage() {
     return procedimientosList.filter((p: any) => p.esPrincipal && p.activo);
   }, [procedimientosList]);
 
+  // Nombres descriptivos para renderizar en los SelectValue
+  const selectedUnidadNombre = useMemo(() => {
+    return (
+      unidades.find((u) => String(u.id) === selectedUnidadId)?.nombre ||
+      (activeUnidad && String(activeUnidad.id) === selectedUnidadId ? activeUnidad.nombre : undefined)
+    );
+  }, [unidades, selectedUnidadId, activeUnidad]);
+
+  const selectedAreaSolicitanteNombre = useMemo(() => {
+    return (
+      areas.find((a) => String(a.id) === selectedAreaSolicitanteId)?.nombre ||
+      (currentUser?.area && String(currentUser.area.id) === selectedAreaSolicitanteId
+        ? currentUser.area.nombre
+        : undefined)
+    );
+  }, [areas, selectedAreaSolicitanteId, currentUser?.area]);
+
+  const selectedProcesoOrigenNombre = useMemo(() => {
+    const p = procesosOrigenDisponibles.find((item: any) => String(item.id) === selectedProcesoOrigenId);
+    return p ? `${p.nombre} (${p.codigo})` : undefined;
+  }, [procesosOrigenDisponibles, selectedProcesoOrigenId]);
+
+  const selectedAreaDestinoNombre = useMemo(() => {
+    const a = areas.find((item) => String(item.id) === selectedAreaDestinoId);
+    return a ? a.nombre : undefined;
+  }, [areas, selectedAreaDestinoId]);
+
+  const selectedProcedimientoDestinoNombre = useMemo(() => {
+    const p = procedimientosDestinoDisponibles.find(
+      (item: any) => String(item.id) === selectedProcedimientoDestinoId
+    );
+    return p ? `${p.nombre} (${p.codigo})` : undefined;
+  }, [procedimientosDestinoDisponibles, selectedProcedimientoDestinoId]);
+
   // Auto-seleccionar proceso de origen de referencia (ej. Vista de la Causa)
   useEffect(() => {
     if (!selectedProcesoOrigenId && procesosOrigenDisponibles.length > 0) {
@@ -284,11 +318,13 @@ export function SolicitudesNuevaPage() {
                   <FieldLabel htmlFor="unidadGestionId">Unidad de Gestión *</FieldLabel>
                   <Select value={selectedUnidadId} onValueChange={(v) => setSelectedUnidadId(v || '')}>
                     <SelectTrigger id="unidadGestionId" className="w-full">
-                      <SelectValue placeholder="Selecciona Unidad..." />
+                      <SelectValue placeholder="Selecciona Unidad...">
+                        {selectedUnidadNombre || 'Selecciona Unidad...'}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       {unidades.map((u) => (
-                        <SelectItem key={u.id} value={String(u.id)}>
+                        <SelectItem key={u.id} value={String(u.id)} label={u.nombre}>
                           {u.nombre}
                         </SelectItem>
                       ))}
@@ -303,7 +339,9 @@ export function SolicitudesNuevaPage() {
                     onValueChange={(v) => setSelectedAreaSolicitanteId(v || '')}
                   >
                     <SelectTrigger id="areaSolicitanteId" className="w-full">
-                      <SelectValue placeholder="Selecciona Área..." />
+                      <SelectValue placeholder="Selecciona Área...">
+                        {selectedAreaSolicitanteNombre || 'Selecciona Área...'}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       {areas.map((a) => (
@@ -322,7 +360,9 @@ export function SolicitudesNuevaPage() {
                     onValueChange={(v) => setSelectedProcesoOrigenId(v || '')}
                   >
                     <SelectTrigger id="procesoOrigenId" className="w-full">
-                      <SelectValue placeholder="ej. Vista de la Causa" />
+                      <SelectValue placeholder="ej. Vista de la Causa">
+                        {selectedProcesoOrigenNombre || 'ej. Vista de la Causa'}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       {procesosOrigenDisponibles.map((p: any) => (
@@ -542,7 +582,9 @@ export function SolicitudesNuevaPage() {
                       }}
                     >
                       <SelectTrigger id="areaDestinoId" className="w-full font-medium">
-                        <SelectValue placeholder="Selecciona Área Destino..." />
+                        <SelectValue placeholder="Selecciona Área Destino...">
+                          {selectedAreaDestinoNombre || 'Selecciona Área Destino...'}
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         {areas.map((a) => (
@@ -570,7 +612,12 @@ export function SolicitudesNuevaPage() {
                               ? 'Flujo estándar SGC (Automático si se omite)'
                               : 'Primero selecciona el área destino'
                           }
-                        />
+                        >
+                          {selectedProcedimientoDestinoNombre ||
+                            (selectedAreaDestinoId
+                              ? 'Flujo estándar SGC (Automático si se omite)'
+                              : 'Primero selecciona el área destino')}
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         {procedimientosDestinoDisponibles.map((p: any) => (
@@ -615,7 +662,15 @@ export function SolicitudesNuevaPage() {
                     <FieldLabel htmlFor="prioridad">Prioridad</FieldLabel>
                     <Select value={prioridad} onValueChange={(v) => setPrioridad(v || 'MEDIA')}>
                       <SelectTrigger id="prioridad">
-                        <SelectValue />
+                        <SelectValue>
+                          {prioridad === 'URGENTE'
+                            ? 'Urgente'
+                            : prioridad === 'ALTA'
+                            ? 'Alta'
+                            : prioridad === 'BAJA'
+                            ? 'Baja'
+                            : 'Media'}
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="BAJA">Baja</SelectItem>

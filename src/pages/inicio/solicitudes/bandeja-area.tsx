@@ -417,7 +417,9 @@ export function BandejaAreaPage() {
                       >
                         <SelectTrigger className="h-8 text-xs font-semibold bg-white dark:bg-slate-900 border-amber-300 text-amber-900 dark:text-amber-200 w-auto min-w-[200px]">
                           <Building2 className="h-3.5 w-3.5 mr-1.5 text-amber-600" />
-                          <SelectValue placeholder="Seleccionar Área" />
+                          <SelectValue placeholder="Seleccionar Área">
+                            {areas.find((a) => a.id === selectedAreaId)?.nombre || 'Seleccionar Área'}
+                          </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                           {areas.map((a) => (
@@ -614,7 +616,16 @@ export function BandejaAreaPage() {
                 <Select value={tecnicoFilter} onValueChange={(val) => setTecnicoFilter(val || 'TODOS')}>
                   <SelectTrigger className="w-[145px] text-xs h-9">
                     <User className="h-3 w-3 mr-1 text-muted-foreground" />
-                    <SelectValue placeholder="Técnico" />
+                    <SelectValue placeholder="Técnico">
+                      {tecnicoFilter === 'TODOS'
+                        ? 'Todos Técnicos'
+                        : tecnicoFilter === 'SIN_ASIGNAR'
+                        ? '⚠️ Sin Asignar'
+                        : (() => {
+                            const u = tecnicosArea.find((t) => t.id.toString() === tecnicoFilter);
+                            return u ? `${u.nombres} ${u.apellidoPaterno}` : 'Técnico';
+                          })()}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="TODOS">Todos Técnicos</SelectItem>
@@ -630,7 +641,19 @@ export function BandejaAreaPage() {
                 <Select value={prioridadFilter} onValueChange={(val) => setPrioridadFilter(val || 'TODAS')}>
                   <SelectTrigger className="w-[125px] text-xs h-9">
                     <Filter className="h-3 w-3 mr-1 text-muted-foreground" />
-                    <SelectValue placeholder="Prioridad" />
+                    <SelectValue placeholder="Prioridad">
+                      {prioridadFilter === 'TODAS'
+                        ? 'Todas'
+                        : prioridadFilter === 'URGENTE'
+                        ? 'Urgente'
+                        : prioridadFilter === 'ALTA'
+                        ? 'Alta'
+                        : prioridadFilter === 'MEDIA'
+                        ? 'Media'
+                        : prioridadFilter === 'BAJA'
+                        ? 'Baja'
+                        : 'Prioridad'}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="TODAS">Todas</SelectItem>
@@ -646,7 +669,13 @@ export function BandejaAreaPage() {
                   onValueChange={(val) => val && setSortBy(val as 'reciente' | 'antiguo' | 'prioridad')}
                 >
                   <SelectTrigger className="w-[125px] text-xs h-9">
-                    <SelectValue placeholder="Ordenar" />
+                    <SelectValue placeholder="Ordenar">
+                      {sortBy === 'reciente'
+                        ? 'Más recientes'
+                        : sortBy === 'antiguo'
+                        ? 'Más antiguos'
+                        : 'Mayor prioridad'}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="reciente">Más recientes</SelectItem>
@@ -869,7 +898,12 @@ export function BandejaAreaPage() {
                   </FieldLabel>
                   <Select value={selectedTecnicoId} onValueChange={(val) => setSelectedTecnicoId(val || '')}>
                     <SelectTrigger className="text-xs h-9">
-                      <SelectValue placeholder="Elige un técnico del equipo..." />
+                      <SelectValue placeholder="Elige un técnico del equipo...">
+                        {(() => {
+                          const u = usuarios.find((t) => t.id.toString() === selectedTecnicoId);
+                          return u ? `${u.nombres} ${u.apellidoPaterno} (${u.area?.nombre || 'General'})` : undefined;
+                        })()}
+                      </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       {tecnicosArea.length > 0 ? (
