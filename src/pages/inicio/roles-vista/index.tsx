@@ -379,7 +379,7 @@ export function RolesVistaPage() {
           )}
 
           {/* Content: Sections and Views Grid */}
-          {isLoadingVistas || isLoadingRolVistas ? (
+          {isLoadingVistas || isLoadingRolVistas || isFetchingRolVistas ? (
             <div className="flex flex-col justify-center items-center h-48 gap-3">
               <Loader2 className="h-8 w-8 animate-spin text-red-700" />
               <p className="text-sm text-muted-foreground">Cargando vistas y permisos...</p>
@@ -439,7 +439,7 @@ export function RolesVistaPage() {
                                   : 'bg-card border-border hover:border-muted-foreground/40'
                                 } ${!vista.activo ? 'opacity-60 bg-muted/20' : ''}`}
                             >
-                              <div className="pt-0.5">
+                              <div className="pt-0.5" onClick={(e) => e.stopPropagation()}>
                                 <Checkbox
                                   checked={isChecked}
                                   disabled={isSuperAdmin || !vista.activo}

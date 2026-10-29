@@ -11,12 +11,13 @@ import { UnidadGestionSwitcher } from "./unidad-gestion-switcher"
 import { NotificacionesPopover } from "@/components/notificaciones-popover"
 import { useAppSelector } from "@/store/hooks"
 import { useGetMisVistasQuery } from "@/modules/vista-modulo/api/vistaModuloApi"
+import { useGetUsuarioQuery } from "@/modules/usuario/api/usuarioApi"
 import { renderLucideIcon } from "@/lib/icon-helper"
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const reduxUser = useAppSelector((state) => state.auth.user)
 
-  const currentUser = React.useMemo(() => {
+  const cachedUser = React.useMemo(() => {
     if (reduxUser) return reduxUser
     try {
       const raw = localStorage.getItem("user") || localStorage.getItem("usuario")
@@ -25,6 +26,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       return null
     }
   }, [reduxUser])
+
+  const userId = cachedUser?.id ? Number(cachedUser.id) : 0
+  const { data: freshUser } = useGetUsuarioQuery(userId, {
+    skip: !userId,
+  })
+
+  const currentUser = freshUser || cachedUser
 
   const isSuperAdmin = React.useMemo(() => {
     const rolName = typeof currentUser?.rol === "object" ? currentUser?.rol?.nombre : currentUser?.rol

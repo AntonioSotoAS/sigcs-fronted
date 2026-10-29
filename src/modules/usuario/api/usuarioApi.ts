@@ -25,7 +25,7 @@ export const usuarioApi = baseApi.injectEndpoints({
         method: 'PATCH',
         body: data,
       }),
-      invalidatesTags: ['Usuario'],
+      invalidatesTags: ['Usuario', 'VistaModulo'],
     }),
     resetPasswordUsuario: builder.mutation<{ message: string }, number>({
       query: (id) => ({
