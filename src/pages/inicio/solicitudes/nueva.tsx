@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SidebarProvider, SidebarTrigger, SidebarInset } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/app-sidebar';
@@ -34,12 +34,14 @@ import {
   PackageCheck,
   Users2,
   Info,
+  CheckCircle2,
 } from 'lucide-react';
 import { useGetAreasQuery } from '@/modules/area/api/areaApi';
 import { useGetProcedimientosQuery } from '@/modules/procedimiento/api/procedimientoApi';
 import { useGetUnidadesGestionQuery } from '@/modules/unidad-gestion/api/unidadGestionApi';
 import { useCreateSolicitudMutation } from '@/modules/solicitud/api/solicitudApi';
 import { useAppSelector } from '@/store/hooks';
+import { FlujoIntegralBanner } from '@/components/flujo-integral-banner';
 import toast from 'react-hot-toast';
 
 export function SolicitudesNuevaPage() {
@@ -74,6 +76,8 @@ export function SolicitudesNuevaPage() {
   const [selectedAreaDestinoId, setSelectedAreaDestinoId] = useState<string>('');
   const [selectedProcedimientoDestinoId, setSelectedProcedimientoDestinoId] = useState<string>('');
   const [prioridad, setPrioridad] = useState<string>('MEDIA');
+  const [asunto, setAsunto] = useState<string>('');
+  const [descripcion, setDescripcion] = useState<string>('');
 
   // Procedimientos filtrados según el área destino seleccionada
   const procedimientosDestinoDisponibles = useMemo(() => {
@@ -88,8 +92,34 @@ export function SolicitudesNuevaPage() {
     return procedimientosList.filter((p: any) => p.esPrincipal && p.activo);
   }, [procedimientosList]);
 
+  // Auto-seleccionar proceso de origen de referencia (ej. Vista de la Causa)
+  useEffect(() => {
+    if (!selectedProcesoOrigenId && procesosOrigenDisponibles.length > 0) {
+      const vistaCausa = procesosOrigenDisponibles.find((p: any) =>
+        p.nombre?.toLowerCase().includes('vista') || p.nombre?.toLowerCase().includes('causa')
+      );
+      if (vistaCausa) {
+        setSelectedProcesoOrigenId(String(vistaCausa.id));
+      } else {
+        setSelectedProcesoOrigenId(String(procesosOrigenDisponibles[0].id));
+      }
+    }
+  }, [procesosOrigenDisponibles, selectedProcesoOrigenId]);
+
+  // Auto-seleccionar área solicitante (Segunda Sala Civil o la del usuario)
+  useEffect(() => {
+    if (!selectedAreaSolicitanteId && areas.length > 0) {
+      const sala = areas.find((a) =>
+        a.nombre?.toLowerCase().includes('sala') || a.nombre?.toLowerCase().includes('civil')
+      );
+      if (sala) {
+        setSelectedAreaSolicitanteId(String(sala.id));
+      }
+    }
+  }, [areas, selectedAreaSolicitanteId]);
+
   // Shortcut handler for the 3 main support pillars
-  const handleSelectPillar = (type: 'TI' | 'LOGISTICA' | 'RRHH') => {
+  const handleSelectPillar = (type: 'TI' | 'LOGISTICA' | 'RRHH', specificReason?: string) => {
     let matchedArea = null;
     if (type === 'TI') {
       matchedArea = areas.find(
@@ -117,7 +147,37 @@ export function SolicitudesNuevaPage() {
       setSelectedAreaDestinoId(String(matchedArea.id));
       setSelectedProcedimientoDestinoId('');
     }
+
+    if (specificReason) {
+      setAsunto(specificReason);
+    }
   };
+
+  const isTISelected = useMemo(() => {
+    const area = areas.find((a) => String(a.id) === selectedAreaDestinoId);
+    return (
+      area?.nombre.toLowerCase().includes('informát') ||
+      area?.nombre.toLowerCase().includes('tecnolog') ||
+      area?.nombre.toLowerCase().includes('sistemas')
+    );
+  }, [areas, selectedAreaDestinoId]);
+
+  const isLogisticaSelected = useMemo(() => {
+    const area = areas.find((a) => String(a.id) === selectedAreaDestinoId);
+    return (
+      area?.nombre.toLowerCase().includes('logíst') ||
+      area?.nombre.toLowerCase().includes('abastec')
+    );
+  }, [areas, selectedAreaDestinoId]);
+
+  const isRRHHSelected = useMemo(() => {
+    const area = areas.find((a) => String(a.id) === selectedAreaDestinoId);
+    return (
+      area?.nombre.toLowerCase().includes('humana') ||
+      area?.nombre.toLowerCase().includes('personal') ||
+      area?.nombre.toLowerCase().includes('recursos')
+    );
+  }, [areas, selectedAreaDestinoId]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
