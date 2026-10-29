@@ -71,6 +71,7 @@ export function ExpedientesSijTable({
   const [fechaFin, setFechaFin] = useState<string>('2025-12-31');
   const [search, setSearch] = useState<string>('');
   const [tipoFilter, setTipoFilter] = useState<string>('TODOS');
+  const [procesoFilter, setProcesoFilter] = useState<string>('754');
   const [limit, setLimit] = useState<number>(defaultLimit);
   const [selectedExpediente, setSelectedExpediente] = useState<ExpedienteSij | null>(null);
 
@@ -87,6 +88,7 @@ export function ExpedientesSijTable({
       limit,
       search: search || undefined,
       tipo: tipoFilter !== 'TODOS' ? tipoFilter : undefined,
+      c_proceso: procesoFilter,
     },
     {
       refetchOnMountOrArgChange: true,
@@ -334,6 +336,25 @@ export function ExpedientesSijTable({
                 >
                   Año 2026
                 </Button>
+              </div>
+
+              {/* Selector Proceso Maestro */}
+              <div className="w-52">
+                <Select value={procesoFilter} onValueChange={(v) => setProcesoFilter(v || '754')}>
+                  <SelectTrigger className="h-8 text-xs font-medium">
+                    <SelectValue placeholder="Proceso..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="754">Ley 30364 - Violencia (754)</SelectItem>
+                    <SelectItem value="all">Todos los Procesos</SelectItem>
+                    <SelectItem value="009">Constitucional (009)</SelectItem>
+                    <SelectItem value="022">Conocimiento (022)</SelectItem>
+                    <SelectItem value="069">Especial (069)</SelectItem>
+                    <SelectItem value="007">Amparo (007)</SelectItem>
+                    <SelectItem value="062">Sumarísimo (062)</SelectItem>
+                    <SelectItem value="025">Cumplimiento (025)</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               {/* Selector Tipo */}

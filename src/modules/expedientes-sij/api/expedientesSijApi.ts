@@ -44,6 +44,7 @@ export interface GetExpedientesSijParams {
   search?: string;
   tipo?: string;
   instancias?: string;
+  c_proceso?: string;
 }
 
 export const expedientesSijApi = baseApi.injectEndpoints({
