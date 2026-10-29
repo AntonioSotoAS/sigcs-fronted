@@ -62,6 +62,7 @@ import {
   BarChart3,
   Search,
   Layers,
+  Paperclip,
 } from 'lucide-react';
 import {
   useGetSolicitudQuery,
