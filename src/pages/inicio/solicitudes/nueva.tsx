@@ -252,23 +252,37 @@ export function SolicitudesNuevaPage() {
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase();
 
+  // Las 3 Áreas de Apoyo Institucional oficiales del SIGCS (ISO 9001)
+  const areasDestinoApoyo = useMemo(() => {
+    return areas.filter((a) => {
+      if (a.id === 1 || a.id === 8 || a.id === 9) return true;
+      const n = normalizeStr(a.nombre);
+      return (
+        n.includes('informat') ||
+        n.includes('logistic') ||
+        n.includes('gestion humana') ||
+        (n.includes('humana') && !n.includes('sala'))
+      );
+    });
+  }, [areas]);
+
   // Shortcut handler for the 3 main support pillars
   const handleSelectPillar = (type: 'TI' | 'LOGISTICA' | 'RRHH', specificReason?: string) => {
     let matchedArea = null;
     if (type === 'TI') {
-      matchedArea = areas.find((a) => {
+      matchedArea = areasDestinoApoyo.find((a) => {
         const n = normalizeStr(a.nombre);
-        return n.includes('informat') || n.includes('tecnolog') || n.includes('sistema');
+        return a.id === 1 || n.includes('informat') || n.includes('tecnolog') || n.includes('sistema');
       });
     } else if (type === 'LOGISTICA') {
-      matchedArea = areas.find((a) => {
+      matchedArea = areasDestinoApoyo.find((a) => {
         const n = normalizeStr(a.nombre);
-        return n.includes('logistic') || n.includes('abastec');
+        return a.id === 8 || n.includes('logistic') || n.includes('abastec');
       });
     } else if (type === 'RRHH') {
-      matchedArea = areas.find((a) => {
+      matchedArea = areasDestinoApoyo.find((a) => {
         const n = normalizeStr(a.nombre);
-        return n.includes('human') || n.includes('personal') || n.includes('recurso');
+        return a.id === 9 || n.includes('human') || n.includes('personal') || n.includes('recurso');
       });
     }
 
@@ -310,18 +324,16 @@ export function SolicitudesNuevaPage() {
     return n.includes('human') || n.includes('personal') || n.includes('recurso');
   }, [areas, selectedAreaDestinoId]);
 
-  // Auto-seleccionar Informática / TI por defecto si aún no se ha seleccionado área destino
+  // Auto-seleccionar Informática / TI por defecto si no es un área de apoyo válida
   useEffect(() => {
-    if (!selectedAreaDestinoId && areas.length > 0) {
-      const tiArea = areas.find((a) => {
-        const n = normalizeStr(a.nombre);
-        return n.includes('informat') || n.includes('tecnolog') || n.includes('sistema');
-      });
-      if (tiArea) {
+    if (areasDestinoApoyo.length > 0) {
+      const isCurrentValid = areasDestinoApoyo.some((a) => String(a.id) === selectedAreaDestinoId);
+      if (!isCurrentValid) {
+        const tiArea = areasDestinoApoyo.find((a) => a.id === 1) || areasDestinoApoyo[0];
         setSelectedAreaDestinoId(String(tiArea.id));
       }
     }
-  }, [areas, selectedAreaDestinoId]);
+  }, [areasDestinoApoyo, selectedAreaDestinoId]);
 
   // Auto-seleccionar procedimiento estándar cuando cambia el área destino
   useEffect(() => {
@@ -706,7 +718,7 @@ export function SolicitudesNuevaPage() {
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
-                        {areas.map((a) => (
+                        {areasDestinoApoyo.map((a) => (
                           <SelectItem key={a.id} value={String(a.id)}>
                             {a.nombre} {a.responsable ? `(Jefe: ${a.responsable.nombres} ${a.responsable.apellidoPaterno})` : ''}
                           </SelectItem>
