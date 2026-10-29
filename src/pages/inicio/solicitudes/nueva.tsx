@@ -158,34 +158,43 @@ export function SolicitudesNuevaPage() {
     }
   }, [areas, selectedAreaSolicitanteId]);
 
+  // Helper para normalizar texto eliminando tildes y mayúsculas
+  const normalizeStr = (str?: string) =>
+    (str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+
   // Shortcut handler for the 3 main support pillars
   const handleSelectPillar = (type: 'TI' | 'LOGISTICA' | 'RRHH', specificReason?: string) => {
     let matchedArea = null;
     if (type === 'TI') {
-      matchedArea = areas.find(
-        (a) =>
-          a.nombre.toLowerCase().includes('informát') ||
-          a.nombre.toLowerCase().includes('tecnolog') ||
-          a.nombre.toLowerCase().includes('sistemas')
-      );
+      matchedArea = areas.find((a) => {
+        const n = normalizeStr(a.nombre);
+        return n.includes('informat') || n.includes('tecnolog') || n.includes('sistema');
+      });
     } else if (type === 'LOGISTICA') {
-      matchedArea = areas.find(
-        (a) =>
-          a.nombre.toLowerCase().includes('logíst') ||
-          a.nombre.toLowerCase().includes('abastec')
-      );
+      matchedArea = areas.find((a) => {
+        const n = normalizeStr(a.nombre);
+        return n.includes('logistic') || n.includes('abastec');
+      });
     } else if (type === 'RRHH') {
-      matchedArea = areas.find(
-        (a) =>
-          a.nombre.toLowerCase().includes('humana') ||
-          a.nombre.toLowerCase().includes('personal') ||
-          a.nombre.toLowerCase().includes('recursos')
-      );
+      matchedArea = areas.find((a) => {
+        const n = normalizeStr(a.nombre);
+        return n.includes('human') || n.includes('personal') || n.includes('recurso');
+      });
     }
 
     if (matchedArea) {
       setSelectedAreaDestinoId(String(matchedArea.id));
-      setSelectedProcedimientoDestinoId('');
+      const proc = procedimientosList.find(
+        (p: any) => String(p.area?.id) === String(matchedArea.id) && p.activo
+      );
+      if (proc) {
+        setSelectedProcedimientoDestinoId(String(proc.id));
+      } else {
+        setSelectedProcedimientoDestinoId('');
+      }
     }
 
     if (specificReason) {
@@ -195,29 +204,49 @@ export function SolicitudesNuevaPage() {
 
   const isTISelected = useMemo(() => {
     const area = areas.find((a) => String(a.id) === selectedAreaDestinoId);
-    return (
-      area?.nombre.toLowerCase().includes('informát') ||
-      area?.nombre.toLowerCase().includes('tecnolog') ||
-      area?.nombre.toLowerCase().includes('sistemas')
-    );
+    if (!area?.nombre) return false;
+    const n = normalizeStr(area.nombre);
+    return n.includes('informat') || n.includes('tecnolog') || n.includes('sistema');
   }, [areas, selectedAreaDestinoId]);
 
   const isLogisticaSelected = useMemo(() => {
     const area = areas.find((a) => String(a.id) === selectedAreaDestinoId);
-    return (
-      area?.nombre.toLowerCase().includes('logíst') ||
-      area?.nombre.toLowerCase().includes('abastec')
-    );
+    if (!area?.nombre) return false;
+    const n = normalizeStr(area.nombre);
+    return n.includes('logistic') || n.includes('abastec');
   }, [areas, selectedAreaDestinoId]);
 
   const isRRHHSelected = useMemo(() => {
     const area = areas.find((a) => String(a.id) === selectedAreaDestinoId);
-    return (
-      area?.nombre.toLowerCase().includes('humana') ||
-      area?.nombre.toLowerCase().includes('personal') ||
-      area?.nombre.toLowerCase().includes('recursos')
-    );
+    if (!area?.nombre) return false;
+    const n = normalizeStr(area.nombre);
+    return n.includes('human') || n.includes('personal') || n.includes('recurso');
   }, [areas, selectedAreaDestinoId]);
+
+  // Auto-seleccionar Informática / TI por defecto si aún no se ha seleccionado área destino
+  useEffect(() => {
+    if (!selectedAreaDestinoId && areas.length > 0) {
+      const tiArea = areas.find((a) => {
+        const n = normalizeStr(a.nombre);
+        return n.includes('informat') || n.includes('tecnolog') || n.includes('sistema');
+      });
+      if (tiArea) {
+        setSelectedAreaDestinoId(String(tiArea.id));
+      }
+    }
+  }, [areas, selectedAreaDestinoId]);
+
+  // Auto-seleccionar procedimiento estándar cuando cambia el área destino
+  useEffect(() => {
+    if (selectedAreaDestinoId && !selectedProcedimientoDestinoId && procedimientosList.length > 0) {
+      const proc = procedimientosList.find(
+        (p: any) => String(p.area?.id) === selectedAreaDestinoId && p.activo
+      );
+      if (proc) {
+        setSelectedProcedimientoDestinoId(String(proc.id));
+      }
+    }
+  }, [selectedAreaDestinoId, selectedProcedimientoDestinoId, procedimientosList]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
