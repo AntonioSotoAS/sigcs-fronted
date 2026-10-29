@@ -31,7 +31,6 @@ import { useGetDocumentosQuery } from "@/modules/documento/api/documentoApi"
 import { useGetProcesosQuery } from "@/modules/proceso/api/procesoApi"
 import { useGetAreasQuery } from "@/modules/area/api/areaApi"
 import { AreaCombobox } from "@/components/area-combobox"
-import { ExpedientesSijTable } from "@/components/expedientes-sij-table"
 import type { Procedimiento } from "@/modules/procedimiento/types"
 import toast from "react-hot-toast"
 
@@ -319,13 +318,6 @@ export function DashboardOverview() {
           </div>
         </div>
       </div>
-
-      {/* FLUJO PRINCIPAL JURISDICCIONAL SEGUNDA SALA CIVIL (ODBC SIJ) */}
-      {isSegundaSalaCivil && (
-        <div className="pt-1 w-full max-w-full min-w-0 overflow-hidden">
-          <ExpedientesSijTable defaultLimit={25} />
-        </div>
-      )}
 
       {/* KPI / MÉTRICAS PRINCIPALES DE LA SELECCIÓN */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
