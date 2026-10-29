@@ -1,10 +1,7 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import {
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -37,7 +34,6 @@ import {
   Loader2,
   Clock,
   CheckCircle2,
-  AlertCircle,
   FileText,
   Download,
   RefreshCw,
@@ -45,11 +41,10 @@ import {
   Building2,
   FolderKanban,
   CheckCircle,
-  Filter,
   Eye,
-  ArrowRight,
-  Database,
-  ExternalLink,
+  X,
+  Layers,
+  ArrowUpDown,
 } from 'lucide-react';
 import {
   useGetExpedientesSijQuery,
@@ -142,16 +137,16 @@ export function ExpedientesSijTable({
       'Tipo',
       'Nro Expediente',
       'Proceso',
-      'Fecha Ingreso',
-      'Fecha Califica',
-      'Dias Califica',
+      'F. Ingreso',
+      'F. Califica',
+      'T. Califica (dias)',
       'Nro Bit Sentencia',
-      'Fecha Sentencia',
+      'F. Sentencia',
       'Acto Procesal',
-      'Fecha Concesorio',
-      'Fecha Retorno',
-      'Duracion Sentencia (Dias)',
-      'Duracion Sala (Dias)',
+      'F. Concesorio',
+      'F. Retorno',
+      'T. Duracion Sentencia (dias)',
+      'T. Duracion Sala (dias)',
     ];
 
     const rows = expedientes.map((e) => [
@@ -188,27 +183,27 @@ export function ExpedientesSijTable({
   };
 
   return (
-    <div className={`space-y-4 ${className}`}>
-      {/* Header institucional con indicador ODBC */}
-      <Card className="border shadow-xs bg-linear-to-r from-slate-900 via-slate-800 to-indigo-950 text-white overflow-hidden relative">
-        <div className="absolute top-0 right-0 -mt-6 -mr-6 h-40 w-40 rounded-full bg-blue-500/10 blur-xl pointer-events-none" />
-        <CardContent className="p-5 md:p-6 relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1.5 max-w-2xl">
+    <div className={`w-full max-w-full min-w-0 space-y-4 overflow-hidden ${className}`}>
+      {/* 1. Header Banner Institucional con Conexión ODBC */}
+      <Card className="border shadow-xs bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white overflow-hidden relative">
+        <div className="absolute top-0 right-0 -mt-6 -mr-6 h-36 w-36 rounded-full bg-blue-500/10 blur-xl pointer-events-none" />
+        <CardContent className="p-4 md:p-5 relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/30 text-xs font-semibold gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                Conexión ODBC Sybase SQL Anywhere (SIJ) en Línea
+              <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/30 text-[11px] font-semibold gap-1.5 py-0.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                Conexión ODBC Sybase SQL Anywhere (SIJ) Activa
               </Badge>
-              <Badge variant="outline" className="text-slate-300 border-slate-600 text-xs">
-                Instancias 601 y 602
+              <Badge variant="outline" className="text-slate-300 border-slate-600 text-[11px] py-0.5">
+                Instancia 602 • 2° Sala Civil
               </Badge>
             </div>
-            <h2 className="text-xl md:text-2xl font-bold tracking-tight text-white flex items-center gap-2">
-              <Scale className="h-6 w-6 text-amber-400" />
-              Flujo Principal Jurisdiccional • Segunda Sala Civil
+            <h2 className="text-lg md:text-xl font-extrabold tracking-tight text-white flex items-center gap-2">
+              <Scale className="h-5 w-5 text-amber-400 shrink-0" />
+              <span>Flujo Jurisdiccional • Segunda Sala Civil</span>
             </h2>
-            <p className="text-xs md:text-sm text-slate-300">
-              Control de tiempos procesales, calificación, duración en sala y sentencias de vista para el alcance ISO 9001.
+            <p className="text-xs text-slate-300">
+              Tiempos de calificación, duración en sala y sentencias de vista bajo alcance ISO 9001:2015.
             </p>
           </div>
 
@@ -218,36 +213,34 @@ export function ExpedientesSijTable({
               size="sm"
               onClick={() => refetch()}
               disabled={isFetching}
-              className="bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs gap-1.5 font-medium"
+              className="bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs gap-1.5 font-medium h-8"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
-              <span>{isFetching ? 'Consultando ODBC...' : 'Actualizar SIJ'}</span>
+              <span>{isFetching ? 'Consultando...' : 'Actualizar'}</span>
             </Button>
             <Button
               size="sm"
               onClick={handleExportCSV}
-              className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs gap-1.5 shadow-sm"
+              className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs gap-1.5 shadow-sm h-8"
             >
               <Download className="h-3.5 w-3.5" />
-              <span>Exportar Excel / CSV</span>
+              <span>Exportar Excel</span>
             </Button>
           </div>
         </CardContent>
       </Card>
 
-      {/* KPIs Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      {/* 2. Tarjetas KPI Compactas */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 w-full">
         <Card className="border shadow-2xs">
-          <CardContent className="p-4">
+          <CardContent className="p-3.5">
             <div className="flex items-center justify-between text-muted-foreground mb-1">
-              <span className="text-xs font-medium">Total Expedientes</span>
-              <FolderKanban className="h-4 w-4 text-blue-600" />
+              <span className="text-xs font-semibold uppercase tracking-wider">Total Expedientes</span>
+              <FolderKanban className="h-4 w-4 text-blue-600 shrink-0" />
             </div>
-            <p className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-              {kpis.totalExpedientes}
-            </p>
+            <p className="text-2xl font-extrabold text-foreground">{kpis.totalExpedientes}</p>
             <div className="flex items-center gap-2 mt-1 text-[11px] text-muted-foreground">
-              <span className="text-blue-700 font-semibold">{kpis.totalElectronicos} EJE</span>
+              <span className="text-blue-700 font-bold">{kpis.totalElectronicos} EJE</span>
               <span>•</span>
               <span className="text-slate-600 font-medium">{kpis.totalFisicos} Físicos</span>
             </div>
@@ -255,91 +248,101 @@ export function ExpedientesSijTable({
         </Card>
 
         <Card className="border shadow-2xs">
-          <CardContent className="p-4">
+          <CardContent className="p-3.5">
             <div className="flex items-center justify-between text-muted-foreground mb-1">
-              <span className="text-xs font-medium">Prom. Calificación</span>
-              <Clock className="h-4 w-4 text-amber-600" />
+              <span className="text-xs font-semibold uppercase tracking-wider">Prom. Calificación</span>
+              <Clock className="h-4 w-4 text-amber-600 shrink-0" />
             </div>
-            <p className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-              {kpis.promedioCalificaDias} <span className="text-sm font-normal text-muted-foreground">días</span>
+            <p className="text-2xl font-extrabold text-foreground">
+              {kpis.promedioCalificaDias} <span className="text-xs font-normal text-muted-foreground">días</span>
             </p>
             <p className="text-[11px] text-muted-foreground mt-1">
-              Tiempo medio de calificación inicial
+              Calificación inicial de admisibilidad
             </p>
           </CardContent>
         </Card>
 
         <Card className="border shadow-2xs">
-          <CardContent className="p-4">
+          <CardContent className="p-3.5">
             <div className="flex items-center justify-between text-muted-foreground mb-1">
-              <span className="text-xs font-medium">Prom. Duración Sala</span>
-              <Building2 className="h-4 w-4 text-indigo-600" />
+              <span className="text-xs font-semibold uppercase tracking-wider">Prom. Duración Sala</span>
+              <Building2 className="h-4 w-4 text-indigo-600 shrink-0" />
             </div>
-            <p className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-              {kpis.promedioDuracionSalaDias} <span className="text-sm font-normal text-muted-foreground">días</span>
+            <p className="text-2xl font-extrabold text-foreground">
+              {kpis.promedioDuracionSalaDias} <span className="text-xs font-normal text-muted-foreground">días</span>
             </p>
             <p className="text-[11px] text-muted-foreground mt-1">
-              Trámite total hasta sentencia/retorno
+              Trámite hasta resolución / retorno
             </p>
           </CardContent>
         </Card>
 
         <Card className="border shadow-2xs">
-          <CardContent className="p-4">
+          <CardContent className="p-3.5">
             <div className="flex items-center justify-between text-muted-foreground mb-1">
-              <span className="text-xs font-medium">Sentencias Emitidas</span>
-              <CheckCircle className="h-4 w-4 text-emerald-600" />
+              <span className="text-xs font-semibold uppercase tracking-wider">Sentencias Emitidas</span>
+              <CheckCircle className="h-4 w-4 text-emerald-600 shrink-0" />
             </div>
-            <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">
+            <p className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-400">
               {kpis.conSentencia}
             </p>
-            <p className="text-[11px] text-muted-foreground mt-1">
+            <p className="text-[11px] text-muted-foreground mt-1 font-medium">
               {kpis.pendientesSentencia} causas en trámite
             </p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Barra de Filtros y Búsqueda */}
-      <Card className="border shadow-2xs">
-        <CardContent className="p-3.5 space-y-3">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      {/* 3. Barra de Búsqueda y Filtros Optimizada */}
+      <Card className="border shadow-2xs w-full">
+        <CardContent className="p-3 space-y-2.5">
+          {/* Fila 1: Buscador y selectores rápidos */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
             {/* Buscador */}
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
-                placeholder="Buscar por N° expediente (ej. 00001-2025), N° único, materia o juzgado..."
+                placeholder="Buscar por N° expediente, N° único, materia o juzgado..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-9 text-xs"
+                className="pl-8.5 h-8 text-xs w-full"
               />
+              {search && (
+                <button
+                  onClick={() => setSearch('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
             </div>
 
-            {/* Presets Rápidos de Años y Tipo */}
-            <div className="flex flex-wrap items-center gap-2">
+            {/* Controles de filtro */}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {/* Presets Años */}
               <div className="flex items-center border rounded-lg p-0.5 bg-muted/30">
                 <Button
                   type="button"
                   variant={fechaInicio.startsWith('2025') ? 'default' : 'ghost'}
                   size="sm"
                   onClick={() => handleSetYear('2025')}
-                  className="h-7 text-xs px-2.5 font-medium"
+                  className="h-6.5 text-[11px] px-2.5 font-bold"
                 >
-                  Año 2025
+                  2025
                 </Button>
                 <Button
                   type="button"
                   variant={fechaInicio.startsWith('2026') ? 'default' : 'ghost'}
                   size="sm"
                   onClick={() => handleSetYear('2026')}
-                  className="h-7 text-xs px-2.5 font-medium"
+                  className="h-6.5 text-[11px] px-2.5 font-bold"
                 >
-                  Año 2026
+                  2026
                 </Button>
               </div>
 
-              {/* Selector Proceso Maestro */}
-              <div className="w-52">
+              {/* Selector Proceso */}
+              <div className="w-48">
                 <Select value={procesoFilter} onValueChange={(v) => setProcesoFilter(v || '754')}>
                   <SelectTrigger className="h-8 text-xs font-medium">
                     <SelectValue placeholder="Proceso..." />
@@ -358,13 +361,13 @@ export function ExpedientesSijTable({
               </div>
 
               {/* Selector Tipo */}
-              <div className="w-36">
+              <div className="w-32">
                 <Select value={tipoFilter} onValueChange={(v) => setTipoFilter(v || 'TODOS')}>
                   <SelectTrigger className="h-8 text-xs font-medium">
                     <SelectValue placeholder="Tipo..." />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="TODOS">Todos los Tipos</SelectItem>
+                    <SelectItem value="TODOS">Todos</SelectItem>
                     <SelectItem value="ELECTRONICO">Electrónico (EJE)</SelectItem>
                     <SelectItem value="FISICO">Físico</SelectItem>
                   </SelectContent>
@@ -372,10 +375,10 @@ export function ExpedientesSijTable({
               </div>
 
               {/* Selector Límite */}
-              <div className="w-28">
+              <div className="w-24">
                 <Select value={String(limit)} onValueChange={(v) => setLimit(Number(v))}>
                   <SelectTrigger className="h-8 text-xs">
-                    <SelectValue placeholder="Filas" />
+                    <SelectValue placeholder="Límite" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="25">25 filas</SelectItem>
@@ -388,54 +391,77 @@ export function ExpedientesSijTable({
             </div>
           </div>
 
-          {/* Rango de fechas manual */}
-          <div className="flex flex-wrap items-center gap-3 pt-2 border-t text-xs text-muted-foreground">
-            <span className="font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-              <Calendar className="h-3.5 w-3.5 text-blue-600" />
-              Rango F. Ingreso:
-            </span>
+          {/* Fila 2: Rango manual de fechas y resumen */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t text-xs text-muted-foreground">
             <div className="flex items-center gap-2">
+              <span className="font-semibold text-foreground flex items-center gap-1.5 text-[11px]">
+                <Calendar className="h-3 w-3 text-blue-600" />
+                F. Ingreso:
+              </span>
               <Input
                 type="date"
                 value={fechaInicio}
                 onChange={(e) => setFechaInicio(e.target.value)}
-                className="h-7 text-xs w-36"
+                className="h-6.5 text-[11px] w-32"
               />
-              <span>hasta</span>
+              <span className="text-[11px]">al</span>
               <Input
                 type="date"
                 value={fechaFin}
                 onChange={(e) => setFechaFin(e.target.value)}
-                className="h-7 text-xs w-36"
+                className="h-6.5 text-[11px] w-32"
               />
             </div>
-            <span className="ml-auto text-[11px] text-muted-foreground">
-              Mostrando {expedientes.length} registros cargados vía ODBC
-            </span>
+
+            <div className="text-[11px] font-medium text-muted-foreground">
+              Mostrando <strong className="text-foreground">{expedientes.length}</strong> registros cargados vía ODBC
+            </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Tabla de Expedientes */}
-      <Card className="border shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader className="bg-slate-50 dark:bg-slate-900 border-b">
-              <TableRow className="text-xs">
-                <TableHead className="font-bold text-slate-900 dark:text-slate-100 min-w-[160px]">
+      {/* 4. Tabla de Expedientes Perfectamente Ajustada */}
+      <Card className="w-full max-w-full min-w-0 border shadow-xs overflow-hidden rounded-xl bg-card">
+        <div className="w-full overflow-x-auto">
+          <Table className="w-full text-xs">
+            <TableHeader className="bg-muted/50 border-b">
+              <TableRow className="h-9 hover:bg-transparent">
+                <TableHead className="font-extrabold text-foreground w-[175px] min-w-[165px]">
                   N° Expediente
                 </TableHead>
-                <TableHead className="font-bold min-w-[100px]">Tipo</TableHead>
-                <TableHead className="font-bold min-w-[130px]">Materia / Proceso</TableHead>
-                <TableHead className="font-bold min-w-[160px]">Juzgado Origen</TableHead>
-                <TableHead className="font-bold min-w-[180px]">Juzgado Actual</TableHead>
-                <TableHead className="font-bold min-w-[100px]">F. Ingreso</TableHead>
-                <TableHead className="font-bold min-w-[100px]">F. Califica</TableHead>
-                <TableHead className="font-bold text-center min-w-[90px]">T. Califica</TableHead>
-                <TableHead className="font-bold min-w-[140px]">Acto Procesal</TableHead>
-                <TableHead className="font-bold min-w-[100px]">F. Sentencia</TableHead>
-                <TableHead className="font-bold text-center min-w-[100px]">Duración Sala</TableHead>
-                <TableHead className="font-bold text-right min-w-[70px]">Acción</TableHead>
+                <TableHead className="font-extrabold text-foreground w-[85px] min-w-[80px] text-center">
+                  Tipo
+                </TableHead>
+                <TableHead className="font-extrabold text-foreground w-[150px] min-w-[140px]">
+                  Materia / Proceso
+                </TableHead>
+                <TableHead className="font-extrabold text-foreground w-[115px] min-w-[110px]">
+                  Juzg. Origen
+                </TableHead>
+                <TableHead className="font-extrabold text-foreground w-[210px] min-w-[190px]">
+                  Juzgado Actual
+                </TableHead>
+                <TableHead className="font-extrabold text-foreground w-[85px] min-w-[80px] text-center">
+                  F. Ingreso
+                </TableHead>
+                <TableHead className="font-extrabold text-foreground w-[85px] min-w-[80px] text-center">
+                  F. Califica
+                </TableHead>
+                <TableHead className="font-extrabold text-foreground w-[75px] min-w-[70px] text-center">
+                  T. Calif.
+                </TableHead>
+                <TableHead className="font-extrabold text-foreground w-[115px] min-w-[105px]">
+                  Acto Procesal
+                </TableHead>
+                <TableHead className="font-extrabold text-foreground w-[85px] min-w-[80px] text-center">
+                  F. Sentencia
+                </TableHead>
+                <TableHead className="font-extrabold text-foreground w-[85px] min-w-[80px] text-center">
+                  Duración
+                </TableHead>
+                <TableHead className="font-extrabold text-foreground w-[45px] text-center">
+                  Ver
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -444,16 +470,16 @@ export function ExpedientesSijTable({
                   <TableCell colSpan={12} className="py-12 text-center">
                     <div className="flex flex-col items-center justify-center gap-2">
                       <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
-                      <p className="text-xs font-medium text-muted-foreground">
-                        Conectando a base de datos judicial ODBC (SIJ)...
+                      <p className="text-xs font-semibold text-muted-foreground">
+                        Consultando servidor judicial Sybase SQL Anywhere (SIJ)...
                       </p>
                     </div>
                   </TableCell>
                 </TableRow>
               ) : expedientes.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={12} className="py-10 text-center text-xs text-muted-foreground">
-                    <Scale className="h-8 w-8 mx-auto text-slate-300 mb-2" />
+                  <TableCell colSpan={12} className="py-12 text-center text-xs text-muted-foreground">
+                    <Scale className="h-8 w-8 mx-auto text-muted-foreground/40 mb-2" />
                     No se encontraron expedientes en el rango de fechas seleccionado.
                   </TableCell>
                 </TableRow>
@@ -461,58 +487,96 @@ export function ExpedientesSijTable({
                 expedientes.map((exp, idx) => {
                   const duracionDias = exp.t_dur_sala ?? 0;
                   const duracionBadgeColor =
-                    duracionDias <= 60
+                    duracionDias <= 30
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : duracionDias <= 120
+                      : duracionDias <= 60
+                        ? 'bg-amber-50 text-amber-700 border-amber-200'
+                        : 'bg-red-50 text-red-700 border-red-200';
+
+                  const calificaDias = exp.t_califica;
+                  const calificaBadgeColor =
+                    calificaDias !== null && calificaDias <= 3
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : calificaDias !== null && calificaDias <= 10
                         ? 'bg-amber-50 text-amber-700 border-amber-200'
                         : 'bg-red-50 text-red-700 border-red-200';
 
                   return (
-                    <TableRow key={`${exp.n_unico}-${idx}`} className="text-xs hover:bg-muted/40 transition-colors">
-                      <TableCell className="font-bold text-blue-900 dark:text-blue-300">
-                        <div className="flex flex-col">
-                          <span className="font-mono">{exp.nro_exp}</span>
-                          <span className="text-[10px] text-muted-foreground font-normal">
-                            Único: {exp.n_unico}
+                    <TableRow
+                      key={`${exp.n_unico}-${idx}`}
+                      className="hover:bg-muted/40 transition-colors border-b h-11"
+                    >
+                      {/* 1. N° Expediente */}
+                      <TableCell className="py-2">
+                        <div className="flex flex-col leading-tight">
+                          <span className="font-mono font-bold text-blue-900 dark:text-blue-300 text-[11px] truncate" title={exp.nro_exp}>
+                            {exp.nro_exp}
+                          </span>
+                          <span className="text-[10px] text-muted-foreground font-mono">
+                            {exp.n_unico}
                           </span>
                         </div>
                       </TableCell>
 
-                      <TableCell>
-                        <Badge
-                          variant="outline"
-                          className={`text-[10px] font-bold ${exp.tipo === 'ELECTRONICO'
-                            ? 'bg-blue-50 text-blue-700 border-blue-200'
-                            : 'bg-slate-100 text-slate-700 border-slate-300'
-                            }`}
+                      {/* 2. Tipo */}
+                      <TableCell className="py-2 text-center">
+                        <span
+                          className={`inline-block text-[9px] font-bold px-2 py-0.5 rounded-full border ${
+                            exp.tipo === 'ELECTRONICO'
+                              ? 'bg-sky-50 text-sky-700 border-sky-200'
+                              : 'bg-slate-100 text-slate-700 border-slate-200'
+                          }`}
                         >
-                          {exp.tipo}
-                        </Badge>
+                          {exp.tipo === 'ELECTRONICO' ? 'EJE' : 'FÍSICO'}
+                        </span>
                       </TableCell>
 
-                      <TableCell className="font-medium text-slate-800 dark:text-slate-200">
-                        {exp.x_desc_proceso || '-'}
+                      {/* 3. Materia / Proceso */}
+                      <TableCell className="py-2">
+                        <div
+                          className="font-medium text-foreground truncate max-w-[145px]"
+                          title={exp.x_desc_proceso}
+                        >
+                          {exp.x_desc_proceso || '-'}
+                        </div>
                       </TableCell>
 
-                      <TableCell className="text-muted-foreground">
-                        {exp.juz_origen || '-'}
+                      {/* 4. Juzgado Origen */}
+                      <TableCell className="py-2">
+                        <div
+                          className="text-muted-foreground truncate max-w-[110px]"
+                          title={exp.juz_origen}
+                        >
+                          {exp.juz_origen || '-'}
+                        </div>
                       </TableCell>
 
-                      <TableCell className="text-slate-800 dark:text-slate-200 font-medium">
-                        {exp.juz_actual || '-'}
+                      {/* 5. Juzgado Actual */}
+                      <TableCell className="py-2">
+                        <div
+                          className="text-foreground font-medium truncate max-w-[200px]"
+                          title={exp.juz_actual}
+                        >
+                          {exp.juz_actual || '-'}
+                        </div>
                       </TableCell>
 
-                      <TableCell className="text-muted-foreground">
+                      {/* 6. F. Ingreso */}
+                      <TableCell className="py-2 text-center font-mono text-[11px] text-muted-foreground whitespace-nowrap">
                         {formatDateDisplay(exp.f_ingreso)}
                       </TableCell>
 
-                      <TableCell className="text-muted-foreground">
+                      {/* 7. F. Califica */}
+                      <TableCell className="py-2 text-center font-mono text-[11px] text-muted-foreground whitespace-nowrap">
                         {formatDateDisplay(exp.f_califica)}
                       </TableCell>
 
-                      <TableCell className="text-center font-bold">
+                      {/* 8. T. Califica */}
+                      <TableCell className="py-2 text-center font-mono text-[11px]">
                         {exp.t_califica !== null ? (
-                          <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 text-[11px]">
+                          <span
+                            className={`inline-block px-1.5 py-0.5 rounded-md font-bold text-[10px] border ${calificaBadgeColor}`}
+                          >
                             {exp.t_califica} d
                           </span>
                         ) : (
@@ -520,37 +584,42 @@ export function ExpedientesSijTable({
                         )}
                       </TableCell>
 
-                      <TableCell>
+                      {/* 9. Acto Procesal */}
+                      <TableCell className="py-2">
                         {exp.acto_procesal ? (
-                          <Badge variant="outline" className="text-[10px] bg-indigo-50 text-indigo-700 border-indigo-200 font-semibold">
+                          <span
+                            className="inline-block text-[10px] bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold px-2 py-0.5 rounded truncate max-w-[110px]"
+                            title={exp.acto_procesal}
+                          >
                             {exp.acto_procesal}
-                          </Badge>
-                        ) : (
-                          <span className="text-[11px] text-amber-700 font-medium">
-                            En trámite
                           </span>
-                        )}
+                        ) : null}
                       </TableCell>
 
-                      <TableCell className="text-muted-foreground">
+                      {/* 10. F. Sentencia */}
+                      <TableCell className="py-2 text-center font-mono text-[11px] text-muted-foreground whitespace-nowrap">
                         {formatDateDisplay(exp.f_sentecia)}
                       </TableCell>
 
-                      <TableCell className="text-center">
-                        <Badge variant="outline" className={`text-[11px] font-bold ${duracionBadgeColor}`}>
+                      {/* 11. Duración Sala */}
+                      <TableCell className="py-2 text-center font-mono">
+                        <span
+                          className={`inline-block px-2 py-0.5 rounded-md font-bold text-[10px] border ${duracionBadgeColor}`}
+                        >
                           {duracionDias} d
-                        </Badge>
+                        </span>
                       </TableCell>
 
-                      <TableCell className="text-right">
+                      {/* 12. Acción */}
+                      <TableCell className="py-2 text-center">
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => setSelectedExpediente(exp)}
-                          className="h-7 w-7 p-0 hover:bg-blue-50 text-blue-600"
-                          title="Ver detalle de hitos y plazos"
+                          className="h-7 w-7 p-0 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-full"
+                          title="Ver detalle completo del expediente"
                         >
-                          <Eye className="h-4 w-4" />
+                          <Eye className="h-3.5 w-3.5" />
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -564,98 +633,80 @@ export function ExpedientesSijTable({
 
       {/* Modal de Detalle de Expediente Judicial */}
       <Dialog open={!!selectedExpediente} onOpenChange={(open) => !open && setSelectedExpediente(null)}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-xl">
           <DialogHeader className="border-b pb-3">
             <div className="flex items-center gap-2">
-              <div className="p-2 rounded-lg bg-red-100 text-red-700">
+              <div className="p-2 rounded-lg bg-blue-100 text-blue-700">
                 <Scale className="h-5 w-5" />
               </div>
               <div>
-                <DialogTitle className="text-base font-bold text-slate-900">
+                <DialogTitle className="text-base font-bold text-foreground">
                   Expediente Judicial: {selectedExpediente?.nro_exp}
                 </DialogTitle>
                 <DialogDescription className="text-xs">
-                  Seguimiento de tiempos e hitos procesales en la Segunda Sala Civil
+                  N° Único: {selectedExpediente?.n_unico} • {selectedExpediente?.tipo}
                 </DialogDescription>
               </div>
             </div>
           </DialogHeader>
 
           {selectedExpediente && (
-            <div className="space-y-4 py-2 text-xs">
-              {/* Resumen Principal */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-900 border">
+            <div className="space-y-4 pt-2 text-xs">
+              <div className="grid grid-cols-2 gap-3 p-3 bg-muted/30 rounded-lg border">
                 <div>
-                  <span className="text-muted-foreground block text-[11px]">N° Único:</span>
-                  <span className="font-mono font-bold">{selectedExpediente.n_unico}</span>
+                  <span className="text-muted-foreground block text-[10px] uppercase font-bold">Materia / Proceso</span>
+                  <span className="font-semibold text-foreground text-sm">{selectedExpediente.x_desc_proceso}</span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground block text-[11px]">Tipo de Expediente:</span>
-                  <Badge variant="outline" className="text-[10px] font-bold mt-0.5">
-                    {selectedExpediente.tipo}
-                  </Badge>
-                </div>
-                <div>
-                  <span className="text-muted-foreground block text-[11px]">Proceso / Materia:</span>
-                  <span className="font-bold text-slate-800 dark:text-slate-200">
-                    {selectedExpediente.x_desc_proceso}
+                  <span className="text-muted-foreground block text-[10px] uppercase font-bold">Acto Procesal</span>
+                  <span className="font-semibold text-foreground text-sm">
+                    {selectedExpediente.acto_procesal || '-'}
                   </span>
                 </div>
-                <div className="sm:col-span-2">
-                  <span className="text-muted-foreground block text-[11px]">Juzgado Origen:</span>
-                  <span className="font-medium">{selectedExpediente.juz_origen}</span>
+                <div>
+                  <span className="text-muted-foreground block text-[10px] uppercase font-bold">Juzgado de Origen</span>
+                  <span className="font-medium text-foreground">{selectedExpediente.juz_origen}</span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground block text-[11px]">Juzgado Actual:</span>
-                  <span className="font-medium">{selectedExpediente.juz_actual}</span>
+                  <span className="text-muted-foreground block text-[10px] uppercase font-bold">Juzgado Actual</span>
+                  <span className="font-medium text-foreground">{selectedExpediente.juz_actual}</span>
                 </div>
               </div>
 
-              {/* Hitos Procesales y Tiempos */}
-              <div className="border rounded-lg p-3 space-y-3">
-                <h4 className="font-bold text-slate-900 dark:text-slate-100 text-xs flex items-center gap-1.5">
-                  <Clock className="h-4 w-4 text-amber-600" />
-                  Cronología de Tiempos Judiciales (SIJ)
+              {/* Tiempos e Hitos */}
+              <div className="space-y-2">
+                <h4 className="font-bold text-foreground flex items-center gap-1.5">
+                  <Clock className="h-3.5 w-3.5 text-blue-600" />
+                  Hitos Temporales e Indicadores de Duración
                 </h4>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="p-2.5 rounded-md bg-muted/40 border">
-                    <span className="text-muted-foreground text-[10px] block">1. Fecha Ingreso</span>
-                    <span className="font-semibold">{formatDateDisplay(selectedExpediente.f_ingreso)}</span>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-center">
+                  <div className="p-2.5 bg-slate-50 dark:bg-slate-900 rounded border">
+                    <span className="text-[10px] text-muted-foreground block font-bold">F. Ingreso Sala</span>
+                    <span className="font-mono font-semibold">{formatDateDisplay(selectedExpediente.f_ingreso)}</span>
                   </div>
-
-                  <div className="p-2.5 rounded-md bg-muted/40 border">
-                    <span className="text-muted-foreground text-[10px] block">2. Fecha Califica</span>
-                    <span className="font-semibold">{formatDateDisplay(selectedExpediente.f_califica)}</span>
-                    <span className="text-[10px] text-blue-700 block font-bold">
-                      T. Califica: {selectedExpediente.t_califica ?? 0} días
+                  <div className="p-2.5 bg-slate-50 dark:bg-slate-900 rounded border">
+                    <span className="text-[10px] text-muted-foreground block font-bold">F. Calificación</span>
+                    <span className="font-mono font-semibold">{formatDateDisplay(selectedExpediente.f_califica)}</span>
+                    <span className="text-[10px] block text-blue-600 font-bold mt-0.5">
+                      {selectedExpediente.t_califica !== null ? `${selectedExpediente.t_califica} días` : '-'}
                     </span>
                   </div>
-
-                  <div className="p-2.5 rounded-md bg-muted/40 border">
-                    <span className="text-muted-foreground text-[10px] block">3. Sentencia</span>
-                    <span className="font-semibold">{formatDateDisplay(selectedExpediente.f_sentecia)}</span>
-                    <span className="text-[10px] text-indigo-700 block font-bold">
-                      {selectedExpediente.acto_procesal || 'Pendiente'}
+                  <div className="p-2.5 bg-slate-50 dark:bg-slate-900 rounded border">
+                    <span className="text-[10px] text-muted-foreground block font-bold">F. Sentencia</span>
+                    <span className="font-mono font-semibold">{formatDateDisplay(selectedExpediente.f_sentecia)}</span>
+                    <span className="text-[10px] block text-indigo-600 font-bold mt-0.5">
+                      {selectedExpediente.t_dur_sentencia ? `${selectedExpediente.t_dur_sentencia} días` : '-'}
                     </span>
                   </div>
-
-                  <div className="p-2.5 rounded-md bg-muted/40 border">
-                    <span className="text-muted-foreground text-[10px] block">4. Fecha Retorno</span>
-                    <span className="font-semibold">{formatDateDisplay(selectedExpediente.f_retorno)}</span>
-                    <span className="text-[10px] text-emerald-700 block font-bold">
-                      Duración Sala: {selectedExpediente.t_dur_sala ?? 0} días
+                  <div className="p-2.5 bg-slate-50 dark:bg-slate-900 rounded border">
+                    <span className="text-[10px] text-muted-foreground block font-bold">Duración Total Sala</span>
+                    <span className="text-emerald-700 dark:text-emerald-400 font-bold text-sm block">
+                      {selectedExpediente.t_dur_sala ?? 0} días
+                    </span>
+                    <span className="text-[10px] text-muted-foreground font-mono">
+                      Retorno: {formatDateDisplay(selectedExpediente.f_retorno)}
                     </span>
                   </div>
-                </div>
-
-                <div className="flex items-center justify-between p-2.5 rounded-md bg-blue-50/70 border border-blue-200 dark:bg-blue-950/30">
-                  <span className="font-medium text-blue-900 dark:text-blue-200">
-                    Duración Total en Sala Civil:
-                  </span>
-                  <Badge className="bg-blue-600 text-white font-bold">
-                    {selectedExpediente.t_dur_sala ?? 0} días calendario
-                  </Badge>
                 </div>
               </div>
             </div>
@@ -665,3 +716,4 @@ export function ExpedientesSijTable({
     </div>
   );
 }
+export default ExpedientesSijTable;

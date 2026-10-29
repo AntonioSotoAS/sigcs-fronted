@@ -26,7 +26,8 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { ProcesosTable } from '@/components/procesos-table';
 import { BookshelfSection } from '@/components/procedimientos/BookshelfSection';
-import { ProcedureBookReaderModal } from '@/components/procedimientos/ProcedureBookReaderModal';
+import { ProcedureCoverView } from '@/components/procedimientos/ProcedureCoverView';
+import { ProcedureOpenBookView } from '@/components/procedimientos/ProcedureOpenBookView';
 import { useGetProcesosQuery } from '@/modules/proceso/api/procesoApi';
 import { useGetAreasQuery } from '@/modules/area/api/areaApi';
 import type { Procedimiento } from '@/modules/procedimiento/types';
@@ -44,16 +45,18 @@ import {
 export function ProcesosPage() {
   const navigate = useNavigate();
 
-  // Vista activa: 'estantes' (Biblioteca Digital) o 'tabla' (Tradicional)
+  // Paso del Flujo: 1. 'biblioteca' | 2. 'portada' | 3. 'abierto'
+  const [flowStep, setFlowStep] = useState<'biblioteca' | 'portada' | 'abierto'>('biblioteca');
+
+  // Vista alternativa dentro de biblioteca: 'estantes' o 'tabla'
   const [viewMode, setViewMode] = useState<'estantes' | 'tabla'>('estantes');
 
   // Filtros
   const [search, setSearch] = useState('');
   const [selectedArea, setSelectedArea] = useState('ALL');
 
-  // Modal Visor Libro Abierto
+  // Procedimiento seleccionado para portada o libro abierto
   const [selectedProceso, setSelectedProceso] = useState<Procedimiento | null>(null);
-  const [isBookModalOpen, setIsBookModalOpen] = useState(false);
 
   // Consulta de procedimientos 100% REALES de la Base de Datos
   const { data: dbData, isLoading: isLoadingProcesos, refetch } = useGetProcesosQuery();
@@ -123,10 +126,29 @@ export function ProcesosPage() {
     return groups;
   }, [filteredProcedures]);
 
-  // Al hacer clic en un archivador, se abre el visor como un libro
+  // Paso 1 -> Paso 2: Al hacer clic en un archivador del estante, ir a su carátula
   const handleSelectProcedimiento = (p: Procedimiento) => {
     setSelectedProceso(p);
-    setIsBookModalOpen(true);
+    setFlowStep('portada');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Paso 2 -> Paso 3: Al hacer clic en "Abrir procedimiento", ir al libro abierto
+  const handleOpenProcedure = () => {
+    setFlowStep('abierto');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Volver a la Biblioteca (Paso 1)
+  const handleBackToLibrary = () => {
+    setFlowStep('biblioteca');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Volver a la Carátula (Paso 2)
+  const handleBackToCover = () => {
+    setFlowStep('portada');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // Abrir compendio general de procedimientos como libro
@@ -145,7 +167,8 @@ export function ProcesosPage() {
       pathFormatos: ['/media/PROCEDIMIENTO DE REQUERIMIENTO Y ASIGNACION DE EQUIPOS INFORMATICOS.pdf'],
     };
     setSelectedProceso(compendioProc);
-    setIsBookModalOpen(true);
+    setFlowStep('portada');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleClearFilters = () => {
@@ -159,7 +182,7 @@ export function ProcesosPage() {
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset>
-        {/* HEADER CON BREADCRUMBS */}
+        {/* HEADER CON BREADCRUMBS ADAPTATIVOS AL FLUJO */}
         <header className="flex h-16 shrink-0 items-center justify-between gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 border-b px-4 bg-background">
           <div className="flex items-center gap-2">
             <SidebarTrigger className="-ml-1" />
@@ -170,200 +193,262 @@ export function ProcesosPage() {
                   <BreadcrumbLink href="/inicio">Inicio</BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
+
                 <BreadcrumbItem>
-                  <BreadcrumbPage>Procedimientos</BreadcrumbPage>
+                  {flowStep === 'biblioteca' ? (
+                    <BreadcrumbPage>Procedimientos</BreadcrumbPage>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleBackToLibrary}
+                      className="hover:text-foreground text-muted-foreground transition-colors cursor-pointer"
+                    >
+                      Procedimientos
+                    </button>
+                  )}
                 </BreadcrumbItem>
+
+                {flowStep !== 'biblioteca' && selectedProceso && (
+                  <>
+                    <BreadcrumbSeparator />
+                    <BreadcrumbItem>
+                      {flowStep === 'portada' ? (
+                        <BreadcrumbPage className="font-mono font-bold text-red-600">
+                          {selectedProceso.codigo}
+                        </BreadcrumbPage>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleBackToCover}
+                          className="hover:text-foreground font-mono text-muted-foreground font-bold transition-colors cursor-pointer"
+                        >
+                          {selectedProceso.codigo}
+                        </button>
+                      )}
+                    </BreadcrumbItem>
+                  </>
+                )}
+
+                {flowStep === 'abierto' && (
+                  <>
+                    <BreadcrumbSeparator />
+                    <BreadcrumbItem>
+                      <BreadcrumbPage>Visualización</BreadcrumbPage>
+                    </BreadcrumbItem>
+                  </>
+                )}
               </BreadcrumbList>
             </Breadcrumb>
           </div>
 
-          {/* TOGGLE VISTA: ESTANTES VS TABLA */}
-          <div className="flex items-center gap-2">
-            <div className="flex items-center border rounded-lg p-0.5 bg-muted/40">
-              <Button
-                variant={viewMode === 'estantes' ? 'default' : 'ghost'}
-                size="sm"
-                onClick={() => setViewMode('estantes')}
-                className={`h-7 px-3 text-xs gap-1.5 font-semibold ${viewMode === 'estantes'
-                  ? 'bg-red-700 text-white hover:bg-red-800'
-                  : 'text-muted-foreground'
-                  }`}
-              >
-                <Library className="h-3.5 w-3.5" />
-                <span>Biblioteca</span>
-              </Button>
-              <Button
-                variant={viewMode === 'tabla' ? 'default' : 'ghost'}
-                size="sm"
-                onClick={() => setViewMode('tabla')}
-                className={`h-7 px-3 text-xs gap-1.5 font-semibold ${viewMode === 'tabla'
-                  ? 'bg-red-700 text-white hover:bg-red-800'
-                  : 'text-muted-foreground'
-                  }`}
-              >
-                <TableIcon className="h-3.5 w-3.5" />
-                <span>Tabla</span>
-              </Button>
-            </div>
-          </div>
-        </header>
-
-        {/* CONTENIDO PRINCIPAL */}
-        <div className="flex flex-1 flex-col gap-5 p-4 md:p-6 max-w-7xl mx-auto w-full">
-          {/* TÍTULO Y BOTONES DE ACCIÓN */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-foreground flex items-center gap-2.5">
-                <span>Listado de Procedimientos</span>
-                <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-red-600/10 text-red-700 border border-red-200">
-                  {allProcedures.length} en Base de Datos
-                </span>
-              </h1>
-              <p className="text-sm text-muted-foreground mt-1">
-                Gestiona los procedimientos del sistema de gestión de calidad.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0 flex-wrap">
-              <Button
-                onClick={handleOpenCompendioGeneral}
-                variant="outline"
-                className="gap-2 border-amber-600/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 hover:bg-amber-500/20 font-bold text-xs shadow-xs"
-              >
-                <BookOpen className="h-4 w-4 text-amber-600" />
-                Abrir Compendio General (PDF)
-              </Button>
-
-              <Button
-                onClick={() => navigate('/inicio/procesos/nuevo')}
-                className="gap-2 bg-red-700 hover:bg-red-800 text-white font-bold shadow-md transition-all active:scale-95 text-xs"
-              >
-                <PlusIcon className="h-4 w-4" />
-                Crear Procedimiento
-              </Button>
-            </div>
-          </div>
-
-          {/* BARRA DE BÚSQUEDA Y FILTRO POR ÁREA */}
-          <div className="flex flex-col sm:flex-row items-center gap-3">
-            {/* Buscador */}
-            <div className="relative flex-1 w-full">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                type="text"
-                placeholder="Buscar por código o nombre de procedimiento real..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-10 h-10 text-xs md:text-sm bg-card border shadow-2xs rounded-lg"
-              />
-              {search && (
-                <button
-                  onClick={() => setSearch('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+          {/* TOGGLE VISTA: ESTANTES VS TABLA (SÓLO ACTIVO EN MODO BIBLIOTECA) */}
+          {flowStep === 'biblioteca' && (
+            <div className="flex items-center gap-2">
+              <div className="flex items-center border rounded-lg p-0.5 bg-muted/40">
+                <Button
+                  variant={viewMode === 'estantes' ? 'default' : 'ghost'}
+                  size="sm"
+                  onClick={() => setViewMode('estantes')}
+                  className={`h-7 px-3 text-xs gap-1.5 font-semibold ${viewMode === 'estantes'
+                    ? 'bg-red-700 text-white hover:bg-red-800'
+                    : 'text-muted-foreground'
+                    }`}
                 >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-
-            {/* Selector por Área */}
-            <div className="w-full sm:w-64">
-              <Select value={selectedArea} onValueChange={(val) => setSelectedArea(val || 'ALL')}>
-                <SelectTrigger className="h-10 text-xs md:text-sm bg-card border shadow-2xs rounded-lg font-medium">
-                  <SelectValue placeholder="Selecciona un área..." />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">Todas las Áreas</SelectItem>
-                  <SelectItem value="INFORMATICA">Informática / TI</SelectItem>
-                  <SelectItem value="UPD">UPD (Calidad y Planificación)</SelectItem>
-                  <SelectItem value="SALA_CIVIL">Segunda Sala Civil</SelectItem>
-                  {areasData
-                    .filter(
-                      (a) => !['INFORMATICA', 'UPD', 'SEGUNDA SALA CIVIL'].includes(a.nombre.toUpperCase())
-                    )
-                    .map((a) => (
-                      <SelectItem key={a.id} value={a.nombre}>
-                        {a.nombre}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Botón de limpiar filtros si están activos */}
-            {hasActiveFilters && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleClearFilters}
-                className="h-10 text-xs gap-1.5 shrink-0"
-              >
-                <X className="h-3.5 w-3.5" />
-                Limpiar
-              </Button>
-            )}
-          </div>
-
-          {/* MODO 1: BIBLIOTECA DIGITAL DE ESTANTES (100% DATOS REALES) */}
-          {viewMode === 'estantes' ? (
-            <div className="space-y-6 pt-1">
-              {isLoadingProcesos ? (
-                <div className="p-16 border rounded-xl bg-card shadow-2xs text-center space-y-3">
-                  <Loader2 className="h-8 w-8 animate-spin text-red-700 mx-auto" />
-                  <p className="text-sm font-semibold text-muted-foreground">
-                    Cargando estantes y procedimientos oficiales...
-                  </p>
-                </div>
-              ) : (
-                <>
-                  {Object.entries(groupedByArea).map(([areaKey, procs]) => {
-                    // Si el filtro de área está activo y no coincide ni tiene archivadores, omitir
-                    if (selectedArea !== 'ALL' && procs.length === 0) return null;
-                    if (procs.length === 0) return null;
-
-                    return (
-                      <BookshelfSection
-                        key={areaKey}
-                        areaNombre={areaKey}
-                        procedimientos={procs}
-                        onSelectProcedimiento={handleSelectProcedimiento}
-                      />
-                    );
-                  })}
-
-                  {filteredProcedures.length === 0 && (
-                    <div className="text-center py-16 border rounded-xl bg-card shadow-2xs space-y-2">
-                      <FolderOpen className="h-10 w-10 text-muted-foreground mx-auto opacity-50" />
-                      <p className="font-bold text-base text-foreground">
-                        No se encontraron procedimientos en la Base de Datos
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        Prueba modificando los términos de búsqueda o registra un nuevo procedimiento con el botón superior.
-                      </p>
-                      <Button variant="outline" size="sm" onClick={handleClearFilters}>
-                        Restablecer Filtros
-                      </Button>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          ) : (
-            /* MODO 2: TABLA TRADICIONAL */
-            <div className="pt-1">
-              <ProcesosTable />
+                  <Library className="h-3.5 w-3.5" />
+                  <span>Biblioteca</span>
+                </Button>
+                <Button
+                  variant={viewMode === 'tabla' ? 'default' : 'ghost'}
+                  size="sm"
+                  onClick={() => setViewMode('tabla')}
+                  className={`h-7 px-3 text-xs gap-1.5 font-semibold ${viewMode === 'tabla'
+                    ? 'bg-red-700 text-white hover:bg-red-800'
+                    : 'text-muted-foreground'
+                    }`}
+                >
+                  <TableIcon className="h-3.5 w-3.5" />
+                  <span>Tabla</span>
+                </Button>
+              </div>
             </div>
           )}
-        </div>
+        </header>
 
-        {/* MODAL VISOR TIPO LIBRO ABIERTO PARA EL PDF REAL */}
-        <ProcedureBookReaderModal
-          procedimiento={selectedProceso}
-          open={isBookModalOpen}
-          onOpenChange={setIsBookModalOpen}
-          allProcedimientos={filteredProcedures}
-          onNavigateProcedimiento={(next) => setSelectedProceso(next)}
-        />
+        {/* CONTENEDOR PRINCIPAL */}
+        <div className="flex flex-1 flex-col gap-5 p-4 md:p-6 max-w-7xl mx-auto w-full">
+          {/* ========================================================= */}
+          {/* PASO 1: BIBLIOTECA DE ESTANTES */}
+          {/* ========================================================= */}
+          {flowStep === 'biblioteca' && (
+            <div className="space-y-5 animate-in fade-in-50 duration-300">
+              {/* TÍTULO Y BOTONES DE ACCIÓN */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-foreground flex items-center gap-2.5">
+                    <span>Biblioteca de Procedimientos</span>
+                    <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-red-600/10 text-red-700 border border-red-200">
+                      {allProcedures.length} en Base de Datos
+                    </span>
+                  </h1>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Explora los procedimientos del sistema de gestión de calidad.
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                  <Button
+                    onClick={handleOpenCompendioGeneral}
+                    variant="outline"
+                    className="gap-2 border-amber-600/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 hover:bg-amber-500/20 font-bold text-xs shadow-xs"
+                  >
+                    <BookOpen className="h-4 w-4 text-amber-600" />
+                    Compendio General
+                  </Button>
+
+                  <Button
+                    onClick={() => navigate('/inicio/procesos/nuevo')}
+                    className="gap-2 bg-red-700 hover:bg-red-800 text-white font-bold shadow-md transition-all active:scale-95 text-xs"
+                  >
+                    <PlusIcon className="h-4 w-4" />
+                    Crear Procedimiento
+                  </Button>
+                </div>
+              </div>
+
+              {/* BARRA DE BÚSQUEDA Y FILTRO POR ÁREA */}
+              <div className="flex flex-col sm:flex-row items-center gap-3">
+                {/* Buscador */}
+                <div className="relative flex-1 w-full">
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    type="text"
+                    placeholder="Buscar procedimiento por código o nombre..."
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="pl-10 h-10 text-xs md:text-sm bg-card border shadow-2xs rounded-lg"
+                  />
+                  {search && (
+                    <button
+                      onClick={() => setSearch('')}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Selector por Área */}
+                <div className="w-full sm:w-64">
+                  <Select value={selectedArea} onValueChange={(val) => setSelectedArea(val || 'ALL')}>
+                    <SelectTrigger className="h-10 text-xs md:text-sm bg-card border shadow-2xs rounded-lg font-medium">
+                      <SelectValue placeholder="Todas las áreas" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ALL">Todas las Áreas</SelectItem>
+                      <SelectItem value="INFORMATICA">Informática / TI</SelectItem>
+                      <SelectItem value="UPD">UPD (Calidad y Planificación)</SelectItem>
+                      <SelectItem value="SALA_CIVIL">Segunda Sala Civil</SelectItem>
+                      {areasData
+                        .filter(
+                          (a) => !['INFORMATICA', 'UPD', 'SEGUNDA SALA CIVIL'].includes(a.nombre.toUpperCase())
+                        )
+                        .map((a) => (
+                          <SelectItem key={a.id} value={a.nombre}>
+                            {a.nombre}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Botón de limpiar filtros si están activos */}
+                {hasActiveFilters && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleClearFilters}
+                    className="h-10 text-xs gap-1.5 shrink-0"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    Limpiar
+                  </Button>
+                )}
+              </div>
+
+              {/* MODO 1.A: ESTANTES DE MADERA */}
+              {viewMode === 'estantes' ? (
+                <div className="space-y-6 pt-1">
+                  {isLoadingProcesos ? (
+                    <div className="p-16 border rounded-xl bg-card shadow-2xs text-center space-y-3">
+                      <Loader2 className="h-8 w-8 animate-spin text-red-700 mx-auto" />
+                      <p className="text-sm font-semibold text-muted-foreground">
+                        Cargando estantes y procedimientos oficiales...
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      {Object.entries(groupedByArea).map(([areaKey, procs]) => {
+                        if (selectedArea !== 'ALL' && procs.length === 0) return null;
+                        if (procs.length === 0) return null;
+
+                        return (
+                          <BookshelfSection
+                            key={areaKey}
+                            areaNombre={areaKey}
+                            procedimientos={procs}
+                            onSelectProcedimiento={handleSelectProcedimiento}
+                          />
+                        );
+                      })}
+
+                      {filteredProcedures.length === 0 && (
+                        <div className="text-center py-16 border rounded-xl bg-card shadow-2xs space-y-2">
+                          <FolderOpen className="h-10 w-10 text-muted-foreground mx-auto opacity-50" />
+                          <p className="font-bold text-base text-foreground">
+                            No se encontraron procedimientos en la Base de Datos
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            Prueba modificando los términos de búsqueda o registra un nuevo procedimiento con el botón superior.
+                          </p>
+                          <Button variant="outline" size="sm" onClick={handleClearFilters}>
+                            Restablecer Filtros
+                          </Button>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              ) : (
+                /* MODO 1.B: TABLA TRADICIONAL */
+                <div className="pt-1">
+                  <ProcesosTable />
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ========================================================= */}
+          {/* PASO 2: PORTADA DEL PROCEDIMIENTO (CARÁTULA 3D DEL ARCHIVADOR) */}
+          {/* ========================================================= */}
+          {flowStep === 'portada' && selectedProceso && (
+            <ProcedureCoverView
+              procedimiento={selectedProceso}
+              onBack={handleBackToLibrary}
+              onOpenProcedure={handleOpenProcedure}
+            />
+          )}
+
+          {/* ========================================================= */}
+          {/* PASO 3: PROCEDIMIENTO ABIERTO (FORMATO LIBRO DE 2 PÁGINAS / PDF REAL) */}
+          {/* ========================================================= */}
+          {flowStep === 'abierto' && selectedProceso && (
+            <ProcedureOpenBookView
+              procedimiento={selectedProceso}
+              onBackToCover={handleBackToCover}
+              onBackToLibrary={handleBackToLibrary}
+            />
+          )}
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );
