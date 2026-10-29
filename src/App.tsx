@@ -10,6 +10,10 @@ import { UsuariosEditarPage } from "@/pages/inicio/usuarios/editar"
 import { RolesPage } from "@/pages/inicio/roles/index"
 import { RolesNuevoPage } from "@/pages/inicio/roles/nuevo"
 import { RolesEditarPage } from "@/pages/inicio/roles/editar"
+import { RolesVistaPage } from "@/pages/inicio/roles-vista/index"
+import { VistasModuloPage } from "@/pages/inicio/vistas-modulo/index"
+import { VistasModuloNuevoPage } from "@/pages/inicio/vistas-modulo/nuevo"
+import { VistasModuloEditarPage } from "@/pages/inicio/vistas-modulo/editar"
 import { AreasPage } from "@/pages/inicio/areas/index"
 import { AreasNuevoPage } from "@/pages/inicio/areas/nuevo"
 import { AreasEditarPage } from "@/pages/inicio/areas/editar"
@@ -53,6 +57,10 @@ function App() {
             <Route path="/inicio/roles" element={<RolesPage />} />
             <Route path="/inicio/roles/nuevo" element={<RolesNuevoPage />} />
             <Route path="/inicio/roles/editar/:id" element={<RolesEditarPage />} />
+            <Route path="/inicio/roles-vista" element={<RolesVistaPage />} />
+            <Route path="/inicio/vistas-modulo" element={<VistasModuloPage />} />
+            <Route path="/inicio/vistas-modulo/nuevo" element={<VistasModuloNuevoPage />} />
+            <Route path="/inicio/vistas-modulo/editar/:id" element={<VistasModuloEditarPage />} />
             <Route path="/inicio/areas" element={<AreasPage />} />
             <Route path="/inicio/areas/nuevo" element={<AreasNuevoPage />} />
             <Route path="/inicio/areas/editar/:id" element={<AreasEditarPage />} />

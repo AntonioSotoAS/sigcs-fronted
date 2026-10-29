@@ -1,5 +1,5 @@
 import * as React from "react"
-import { NavMain, type NavGroup } from "@/components/nav-main"
+import { NavMain, type NavGroup, type NavItem } from "@/components/nav-main"
 import { NavUser } from "@/components/nav-user"
 import {
   Sidebar,
@@ -8,93 +8,9 @@ import {
   SidebarHeader,
 } from "@/components/ui/sidebar"
 import { UnidadGestionSwitcher } from "./unidad-gestion-switcher"
-import {
-  LayoutDashboardIcon,
-  ListIcon,
-  UsersIcon,
-  ShieldCheck,
-  GitBranchIcon,
-  FileTextIcon,
-  FileTypeIcon,
-  CalendarClock,
-  CheckSquare,
-  Building2,
-  HistoryIcon,
-  LayersIcon,
-} from "lucide-react"
 import { useAppSelector } from "@/store/hooks"
-
-const navGroups: NavGroup[] = [
-  {
-    items: [
-      {
-        title: "Inicio",
-        url: "/inicio",
-        icon: <LayoutDashboardIcon className="h-4 w-4 shrink-0" />,
-      },
-      {
-        title: "Estructura por Áreas",
-        url: "/inicio/estructura-areas",
-        icon: <LayersIcon className="h-4 w-4 shrink-0 text-red-700" />,
-      },
-      {
-        title: "Procedimientos",
-        url: "/inicio/procesos",
-        icon: <GitBranchIcon className="h-4 w-4 shrink-0 text-amber-700" />,
-      },
-      {
-        title: "Documentos",
-        url: "/inicio/documentos",
-        icon: <FileTextIcon className="h-4 w-4 shrink-0 text-blue-600" />,
-      },
-      {
-        title: "Cronogramas",
-        url: "/inicio/cronogramas",
-        icon: <CalendarClock className="h-4 w-4 shrink-0 text-purple-600" />,
-      },
-      {
-        title: "Tareas Específicas",
-        url: "/inicio/tareas",
-        icon: <CheckSquare className="h-4 w-4 shrink-0 text-emerald-600" />,
-      },
-    ],
-  },
-  {
-    label: "Configuraciones",
-    items: [
-      {
-        title: "Roles",
-        url: "/inicio/roles",
-        icon: <ShieldCheck className="h-4 w-4 shrink-0 text-slate-600" />,
-      },
-      {
-        title: "Usuarios",
-        url: "/inicio/usuarios",
-        icon: <UsersIcon className="h-4 w-4 shrink-0 text-slate-600" />,
-      },
-      {
-        title: "Áreas",
-        url: "/inicio/areas",
-        icon: <ListIcon className="h-4 w-4 shrink-0 text-slate-600" />,
-      },
-      {
-        title: "Unidad de Gestión de Calidad",
-        url: "/inicio/unidades-gestion",
-        icon: <Building2 className="h-4 w-4 shrink-0 text-slate-600" />,
-      },
-      {
-        title: "Tipos de Documento",
-        url: "/inicio/tipos-documento",
-        icon: <FileTypeIcon className="h-4 w-4 shrink-0 text-slate-600" />,
-      },
-      {
-        title: "Auditoría de Logins",
-        url: "/inicio/auditoria-login",
-        icon: <HistoryIcon className="h-4 w-4 shrink-0 text-purple-600" />,
-      },
-    ],
-  },
-]
+import { useGetMisVistasQuery } from "@/modules/vista-modulo/api/vistaModuloApi"
+import { renderLucideIcon } from "@/lib/icon-helper"
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const reduxUser = useAppSelector((state) => state.auth.user)
@@ -119,13 +35,53 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     )
   }, [currentUser])
 
-  const visibleNavGroups = React.useMemo(() => {
-    if (isSuperAdmin) {
-      return navGroups
-    }
-    // Si no es SuperAdmin, ocultar la sección de "Configuraciones"
-    return navGroups.filter((group) => group.label !== "Configuraciones")
-  }, [isSuperAdmin])
+      // Cargar las vistas permitidas dinámicamente según el rol del usuario
+      const { data: misVistas = [] } = useGetMisVistasQuery()
+
+      const dynamicNavGroups = React.useMemo<NavGroup[]>(() => {
+        if (!misVistas || misVistas.length === 0) {
+          return []
+        }
+
+      // Filtrar solo las que están activas
+      const activas = misVistas.filter((v) => v.activo)
+
+      // Agrupar por sección
+      const groupsMap: Record<string, NavItem[]> = {}
+
+      for (const vista of activas) {
+        const seccion = vista.seccion || "Principal"
+        if (!groupsMap[seccion]) {
+          groupsMap[seccion] = []
+        }
+
+        groupsMap[seccion].push({
+          title: vista.nombre,
+          url: vista.url,
+          icon: renderLucideIcon(vista.icono, "h-4 w-4 shrink-0"),
+        })
+      }
+
+      const result: NavGroup[] = []
+
+      // 1. Añadir primero la sección "Principal" sin label para que aparezca limpia arriba
+      if (groupsMap["Principal"]) {
+        result.push({
+          items: groupsMap["Principal"],
+        })
+        delete groupsMap["Principal"]
+      }
+
+      // 2. Añadir el resto de secciones con su label correspondiente (ej: "Configuraciones", etc.)
+      for (const [seccionLabel, items] of Object.entries(groupsMap)) {
+        result.push({
+          label: seccionLabel,
+          items,
+        })
+      }
+
+      return result
+    }, [misVistas, isSuperAdmin])
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>
@@ -133,7 +89,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <UnidadGestionSwitcher />
       </SidebarHeader>
       <SidebarContent>
-        <NavMain groups={visibleNavGroups} />
+        <NavMain groups={dynamicNavGroups} />
       </SidebarContent>
       <SidebarFooter>
         <NavUser />

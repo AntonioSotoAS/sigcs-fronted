@@ -6,7 +6,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Loader2 } from "lucide-react"
+import { Loader2, ShieldCheck } from "lucide-react"
 import { useUpdateRolMutation, useGetRolQuery } from "@/modules/rol/api/rolApi"
 import toast from "react-hot-toast"
 
@@ -98,19 +98,30 @@ export function EditRoleForm({
                 </label>
               </div>
             </div>
-            <div className="flex justify-end gap-4 mt-4">
-              <Button type="button" variant="outline" onClick={() => navigate(-1)} disabled={isUpdating}>
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={isUpdating}>
-                {isUpdating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Guardar Cambios
-              </Button>
-            </div>
-          </FieldGroup>
-        </form>
-      </CardContent>
-    </Card>
-  )
+                <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mt-4 pt-4 border-t">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="w-full sm:w-auto gap-2 text-red-700 bg-red-50 hover:bg-red-100 border border-red-200"
+                    onClick={() => navigate(`/inicio/roles-vista?rolId=${roleId}`)}
+                  >
+                    <ShieldCheck className="h-4 w-4" />
+                    Asignar Vistas y Permisos
+                  </Button>
+                  <div className="flex gap-3 w-full sm:w-auto justify-end">
+                    <Button type="button" variant="outline" onClick={() => navigate(-1)} disabled={isUpdating}>
+                      Cancelar
+                    </Button>
+                    <Button type="submit" disabled={isUpdating} className="bg-red-700 hover:bg-red-800 text-white">
+                      {isUpdating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                      Guardar Cambios
+                    </Button>
+                  </div>
+                </div>
+              </FieldGroup>
+            </form>
+          </CardContent>
+        </Card>
+        )
 }
 

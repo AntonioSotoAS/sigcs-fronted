@@ -1,7 +1,7 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { MoreHorizontalIcon, PencilIcon, Trash2Icon, Loader2 } from "lucide-react"
+import { MoreHorizontalIcon, PencilIcon, Trash2Icon, Loader2, ShieldCheck } from "lucide-react"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useGetRolesQuery, useDeleteRolMutation } from "@/modules/rol/api/rolApi"
 import { useState } from "react"
@@ -88,6 +88,10 @@ export function RolesTable() {
                         <PencilIcon className="mr-2 h-4 w-4" />
                         Editar
                       </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => navigate(`/inicio/roles-vista?rolId=${rol.id}`)}>
+                        <ShieldCheck className="mr-2 h-4 w-4 text-red-700" />
+                        Asignar Vistas
+                      </DropdownMenuItem>
                       <DropdownMenuItem
                         className="text-destructive focus:bg-destructive/10 focus:text-destructive"
                         onClick={() => setRoleToDelete(rol.id)}
@@ -104,7 +108,7 @@ export function RolesTable() {
         </TableBody>
       </Table>
 
-      <ConfirmDialog 
+      <ConfirmDialog
         open={roleToDelete !== null}
         onOpenChange={(open) => !open && setRoleToDelete(null)}
         title="¿Estás seguro?"
