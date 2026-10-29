@@ -43,7 +43,7 @@ export function ExpedientesSijPage() {
           </div>
         </header>
 
-        <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
+        <div className="flex flex-1 flex-col gap-4 p-4 md:p-6 w-full max-w-full min-w-0 overflow-hidden">
           <ExpedientesSijTable defaultLimit={50} />
         </div>
       </SidebarInset>

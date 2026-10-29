@@ -322,7 +322,7 @@ export function DashboardOverview() {
 
       {/* FLUJO PRINCIPAL JURISDICCIONAL SEGUNDA SALA CIVIL (ODBC SIJ) */}
       {isSegundaSalaCivil && (
-        <div className="pt-1">
+        <div className="pt-1 w-full max-w-full min-w-0 overflow-hidden">
           <ExpedientesSijTable defaultLimit={25} />
         </div>
       )}

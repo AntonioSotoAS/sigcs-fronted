@@ -50,6 +50,7 @@ export interface Procedimiento {
   descripcion?: string;
   alcance?: string;
   pathFormatos?: string[];
+  pathPdf?: string;
   area?: Area;
   responsable?: Usuario;
   pasos?: PasoProcedimiento[];
