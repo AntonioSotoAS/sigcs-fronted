@@ -59,6 +59,7 @@ export const baseApi = createApi({
     'VistaModulo',
     'Solicitud',
     'Notificacion',
+    'ExpedienteSij',
   ],
   endpoints: () => ({}),
 });

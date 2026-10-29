@@ -38,6 +38,7 @@ import {
   SendHorizontal,
   UserCheck,
   FileCheck2,
+  Scale,
 } from 'lucide-react';
 
 export interface IconOption {
@@ -125,6 +126,7 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   FileSpreadsheet: FileSpreadsheet,
   Workflow: Workflow,
   Lock: Lock,
+  Scale: Scale,
 };
 
 export function renderLucideIcon(

@@ -72,7 +72,32 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     }
   }, [currentUser?.id, currentUser?.rol?.id, refetchMisVistas])
 
+  const activeUnidadRaw = typeof window !== 'undefined' ? localStorage.getItem('active_unidad_gestion') : null
+  const isSegundaSalaCivil = React.useMemo(() => {
+    if (!activeUnidadRaw) return false
+    try {
+      const u = JSON.parse(activeUnidadRaw)
+      const name = (u.nombre || '').toLowerCase()
+      return name.includes('segunda sala civil') || name.includes('sala civil') || u.id === 1 || u.id === 5
+    } catch {
+      return false
+    }
+  }, [activeUnidadRaw])
+
   const dynamicNavGroups = React.useMemo<NavGroup[]>(() => {
+    if ((!misVistas || misVistas.length === 0) && isSegundaSalaCivil) {
+      return [
+        {
+          items: [
+            {
+              title: 'Expedientes SIJ',
+              url: '/inicio/expedientes-sij',
+              icon: renderLucideIcon('Scale', 'h-4 w-4 shrink-0'),
+            },
+          ],
+        },
+      ]
+    }
     if (!misVistas || misVistas.length === 0) {
       return []
     }
@@ -94,6 +119,23 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         url: vista.url,
         icon: renderLucideIcon(vista.icono, "h-4 w-4 shrink-0"),
       })
+    }
+
+    // Garantizar acceso directo para Segunda Sala Civil
+    if (isSegundaSalaCivil) {
+      if (!groupsMap['Principal']) {
+        groupsMap['Principal'] = []
+      }
+      const alreadyHasSij = Object.values(groupsMap).some((items) =>
+        items.some((it) => it.url === '/inicio/expedientes-sij')
+      )
+      if (!alreadyHasSij) {
+        groupsMap['Principal'].push({
+          title: 'Expedientes SIJ',
+          url: '/inicio/expedientes-sij',
+          icon: renderLucideIcon('Scale', 'h-4 w-4 shrink-0'),
+        })
+      }
     }
 
     const result: NavGroup[] = []

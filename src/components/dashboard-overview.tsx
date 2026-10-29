@@ -24,12 +24,14 @@ import {
   Globe,
   ChevronDown,
   ChevronUp,
-  ChevronRight
+  ChevronRight,
+  Scale,
 } from "lucide-react"
 import { useGetDocumentosQuery } from "@/modules/documento/api/documentoApi"
 import { useGetProcesosQuery } from "@/modules/proceso/api/procesoApi"
 import { useGetAreasQuery } from "@/modules/area/api/areaApi"
 import { AreaCombobox } from "@/components/area-combobox"
+import { ExpedientesSijTable } from "@/components/expedientes-sij-table"
 import type { Procedimiento } from "@/modules/procedimiento/types"
 import toast from "react-hot-toast"
 
@@ -46,6 +48,18 @@ export function DashboardOverview() {
 
   const userAreaId = user?.area?.id
   const userAreaName = user?.area?.nombre
+
+  const activeUnidadRaw = typeof window !== 'undefined' ? localStorage.getItem("active_unidad_gestion") : null
+  const isSegundaSalaCivil = useMemo(() => {
+    if (!activeUnidadRaw) return false
+    try {
+      const u = JSON.parse(activeUnidadRaw)
+      const name = (u.nombre || "").toLowerCase()
+      return name.includes("segunda sala civil") || name.includes("sala civil") || u.id === 1 || u.id === 5
+    } catch {
+      return false
+    }
+  }, [activeUnidadRaw])
 
   // Estado del filtro de área (para SuperAdmin: "all" o id; para Usuario normal: "all" para consumir la data filtrada de la API)
   const [selectedAreaId, setSelectedAreaId] = useState<string | number>("all")
@@ -278,6 +292,15 @@ export function DashboardOverview() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
+            {isSegundaSalaCivil && (
+              <Button
+                onClick={() => navigate("/inicio/expedientes-sij")}
+                className="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold shadow-md gap-2"
+              >
+                <Scale className="h-4 w-4" />
+                Flujo SIJ Completo
+              </Button>
+            )}
             <Button
               onClick={() => navigate("/inicio/documentos/nuevo")}
               className="bg-white text-red-900 hover:bg-red-50 font-semibold shadow-md transition-transform active:scale-95 gap-2"
@@ -296,6 +319,13 @@ export function DashboardOverview() {
           </div>
         </div>
       </div>
+
+      {/* FLUJO PRINCIPAL JURISDICCIONAL SEGUNDA SALA CIVIL (ODBC SIJ) */}
+      {isSegundaSalaCivil && (
+        <div className="pt-1">
+          <ExpedientesSijTable defaultLimit={25} />
+        </div>
+      )}
 
       {/* KPI / MÉTRICAS PRINCIPALES DE LA SELECCIÓN */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
