@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/breadcrumb';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -39,6 +40,8 @@ import {
 import { useGetAreasQuery } from '@/modules/area/api/areaApi';
 import { useGetProcedimientosQuery } from '@/modules/procedimiento/api/procedimientoApi';
 import { useGetUnidadesGestionQuery } from '@/modules/unidad-gestion/api/unidadGestionApi';
+import { useGetDocumentosQuery } from '@/modules/documento/api/documentoApi';
+import { descargarPlantillaWord } from '@/modules/solicitud/utils/wordGenerator';
 import { useCreateSolicitudMutation } from '@/modules/solicitud/api/solicitudApi';
 import { useAppSelector } from '@/store/hooks';
 import { FlujoIntegralBanner } from '@/components/flujo-integral-banner';

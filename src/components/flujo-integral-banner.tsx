@@ -87,7 +87,7 @@ export function FlujoIntegralBanner({
                     Proceso de origen (contexto):
                   </span>
                   <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                    Vista de la Causa
+                    Segunda Sala Civil
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
                     Cuando el personal de la Sala necesita apoyo operativo, registra una solicitud en SIGCS.
@@ -110,11 +110,10 @@ export function FlujoIntegralBanner({
                 {/* 1. Informática / TI */}
                 <div
                   onClick={() => onSelectPillar?.('TI')}
-                  className={`p-3.5 rounded-lg border-2 transition-all cursor-pointer ${
-                    onSelectPillar
-                      ? 'border-blue-200 hover:border-blue-500 hover:shadow-md bg-blue-50/40'
-                      : 'border-blue-200 bg-blue-50/30'
-                  }`}
+                  className={`p-3.5 rounded-lg border-2 transition-all cursor-pointer ${onSelectPillar
+                    ? 'border-blue-200 hover:border-blue-500 hover:shadow-md bg-blue-50/40'
+                    : 'border-blue-200 bg-blue-50/30'
+                    }`}
                 >
                   <div className="flex items-center gap-2 mb-2">
                     <div className="p-2 rounded-md bg-blue-600 text-white shrink-0">
@@ -143,11 +142,10 @@ export function FlujoIntegralBanner({
                 {/* 2. Logística */}
                 <div
                   onClick={() => onSelectPillar?.('LOGISTICA')}
-                  className={`p-3.5 rounded-lg border-2 transition-all cursor-pointer ${
-                    onSelectPillar
-                      ? 'border-emerald-200 hover:border-emerald-500 hover:shadow-md bg-emerald-50/40'
-                      : 'border-emerald-200 bg-emerald-50/30'
-                  }`}
+                  className={`p-3.5 rounded-lg border-2 transition-all cursor-pointer ${onSelectPillar
+                    ? 'border-emerald-200 hover:border-emerald-500 hover:shadow-md bg-emerald-50/40'
+                    : 'border-emerald-200 bg-emerald-50/30'
+                    }`}
                 >
                   <div className="flex items-center gap-2 mb-2">
                     <div className="p-2 rounded-md bg-emerald-600 text-white shrink-0">
@@ -176,11 +174,10 @@ export function FlujoIntegralBanner({
                 {/* 3. Gestión Humana */}
                 <div
                   onClick={() => onSelectPillar?.('RRHH')}
-                  className={`p-3.5 rounded-lg border-2 transition-all cursor-pointer ${
-                    onSelectPillar
-                      ? 'border-orange-200 hover:border-orange-500 hover:shadow-md bg-orange-50/40'
-                      : 'border-orange-200 bg-orange-50/30'
-                  }`}
+                  className={`p-3.5 rounded-lg border-2 transition-all cursor-pointer ${onSelectPillar
+                    ? 'border-orange-200 hover:border-orange-500 hover:shadow-md bg-orange-50/40'
+                    : 'border-orange-200 bg-orange-50/30'
+                    }`}
                 >
                   <div className="flex items-center gap-2 mb-2">
                     <div className="p-2 rounded-md bg-orange-600 text-white shrink-0">
