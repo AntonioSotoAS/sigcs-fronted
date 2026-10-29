@@ -36,12 +36,13 @@ import {
   Users2,
   Info,
   CheckCircle2,
+  Download,
+  FileText,
 } from 'lucide-react';
 import { useGetAreasQuery } from '@/modules/area/api/areaApi';
 import { useGetProcedimientosQuery } from '@/modules/procedimiento/api/procedimientoApi';
 import { useGetUnidadesGestionQuery } from '@/modules/unidad-gestion/api/unidadGestionApi';
-import { useGetDocumentosQuery } from '@/modules/documento/api/documentoApi';
-import { descargarPlantillaWord } from '@/modules/solicitud/utils/wordGenerator';
+import { useGetDocumentosByAreaQuery } from '@/modules/documento/api/documentoApi';
 import { useCreateSolicitudMutation } from '@/modules/solicitud/api/solicitudApi';
 import { useAppSelector } from '@/store/hooks';
 import { FlujoIntegralBanner } from '@/components/flujo-integral-banner';
@@ -70,6 +71,7 @@ export function SolicitudesNuevaPage() {
 
   const [createSolicitud, { isLoading: isSubmitting }] = useCreateSolicitudMutation();
 
+
   const [selectedUnidadId, setSelectedUnidadId] = useState<string>(
     activeUnidad ? String(activeUnidad.id) : '1'
   );
@@ -84,6 +86,91 @@ export function SolicitudesNuevaPage() {
   const [descripcion, setDescripcion] = useState<string>('');
   const [archivoUrl, setArchivoUrl] = useState<string>('');
   const [archivoNombre, setArchivoNombre] = useState<string>('');
+
+  const selectedAreaDestinoNum = selectedAreaDestinoId ? parseInt(selectedAreaDestinoId, 10) : undefined;
+  const { data: areaDocumentos = [], isLoading: isLoadingDocs } = useGetDocumentosByAreaQuery(
+    selectedAreaDestinoNum || 0,
+    { skip: !selectedAreaDestinoNum }
+  );
+
+  const downloadableFiles = useMemo(() => {
+    const list: Array<{
+      docId: number;
+      docCodigo: string;
+      docNombre: string;
+      docTipo?: string;
+      filePath: string;
+      fileName: string;
+      fileExt: string;
+      isWord: boolean;
+      isPdf: boolean;
+      isFormatoSoporte: boolean;
+    }> = [];
+
+    for (const doc of areaDocumentos) {
+      if (!Array.isArray(doc.pathArchivos)) continue;
+      for (const rawPath of doc.pathArchivos) {
+        if (!rawPath || typeof rawPath !== 'string') continue;
+        const rawFileName = rawPath.split('/').pop() || 'documento';
+        const cleanName = rawFileName.replace(/^[a-f0-9-]{36}_/, '');
+        const ext = cleanName.split('.').pop()?.toLowerCase() || '';
+        const isWord = ext === 'docx' || ext === 'doc';
+        const isPdf = ext === 'pdf';
+        const upper = cleanName.toUpperCase();
+        const isFormatoSoporte =
+          upper.includes('SOLICITUD') ||
+          upper.includes('ATENCI') ||
+          upper.includes('ANEXO') ||
+          upper.includes('BOLETA') ||
+          upper.includes('FORMATO') ||
+          upper.includes('SOPORTE');
+
+        let displayTitle = cleanName
+          .replace(/\.[^/.]+$/, '')
+          .replace(/_+/g, ' ')
+          .trim()
+          .replace(/ATENCI__N/g, 'ATENCIÓN')
+          .replace(/GESTIN/g, 'GESTIÓN');
+
+        list.push({
+          docId: doc.id,
+          docCodigo: doc.codigo,
+          docNombre: doc.nombre,
+          docTipo: doc.tipoDocumento?.nombre,
+          filePath: rawPath,
+          fileName: displayTitle ? `${displayTitle}.${ext}` : cleanName,
+          fileExt: ext.toUpperCase(),
+          isWord,
+          isPdf,
+          isFormatoSoporte,
+        });
+      }
+    }
+
+    return list.sort((a, b) => {
+      if (a.isFormatoSoporte && !b.isFormatoSoporte) return -1;
+      if (!a.isFormatoSoporte && b.isFormatoSoporte) return 1;
+      if (a.isWord && !b.isWord) return -1;
+      if (!a.isWord && b.isWord) return 1;
+      return 0;
+    });
+  }, [areaDocumentos]);
+
+  const handleDownloadFile = (filePath: string, fileName: string) => {
+    const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+    const cleanPath = filePath.startsWith('/') ? filePath : `/${filePath}`;
+    const fullUrl = `http://${host}:3007${cleanPath}`;
+
+    const link = document.createElement('a');
+    link.href = fullUrl;
+    link.setAttribute('download', fileName);
+    link.target = '_blank';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast.success(`Descargando: ${fileName}`);
+  };
+
 
   // Procedimientos filtrados según el área destino seleccionada
   const procedimientosDestinoDisponibles = useMemo(() => {
@@ -661,6 +748,105 @@ export function SolicitudesNuevaPage() {
                     </Select>
                   </Field>
                 </div>
+
+                {/* Repositorio Oficial de Documentos y Formatos del Área Destino */}
+                {selectedAreaDestinoId && (
+                  <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        <div className="p-1.5 rounded-lg bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300">
+                          <FileText className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                            Formatos y Documentos Oficiales para Descargar ({selectedAreaDestinoNombre || 'Área Destino'})
+                          </h4>
+                          <p className="text-[11px] text-muted-foreground">
+                            Descarga el formato de soporte oficial, complétalo, fírmalo y luego adjúntalo en el Paso 3.
+                          </p>
+                        </div>
+                      </div>
+                      {downloadableFiles.length > 0 && (
+                        <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">
+                          {downloadableFiles.length} documento{downloadableFiles.length > 1 ? 's' : ''} disponible{downloadableFiles.length > 1 ? 's' : ''}
+                        </Badge>
+                      )}
+                    </div>
+
+                    {isLoadingDocs ? (
+                      <div className="flex items-center gap-2 py-4 text-xs text-muted-foreground justify-center">
+                        <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
+                        Cargando documentos oficiales del área...
+                      </div>
+                    ) : downloadableFiles.length > 0 ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {downloadableFiles.map((file, idx) => (
+                          <div
+                            key={`${file.docId}-${idx}`}
+                            className={`p-3 rounded-lg border transition-all flex items-center justify-between gap-3 ${
+                              file.isWord
+                                ? 'bg-blue-50/40 border-blue-200 hover:border-blue-400 dark:bg-blue-950/20 dark:border-blue-900'
+                                : file.isPdf
+                                ? 'bg-red-50/30 border-red-200 hover:border-red-400 dark:bg-red-950/20 dark:border-red-900'
+                                : 'bg-slate-50 border-slate-200 hover:border-slate-400 dark:bg-slate-900 dark:border-slate-800'
+                            }`}
+                          >
+                            <div className="flex items-start gap-2.5 min-w-0">
+                              <div
+                                className={`p-2 rounded-md shrink-0 text-white font-bold text-[10px] flex items-center justify-center ${
+                                  file.isWord
+                                    ? 'bg-blue-600'
+                                    : file.isPdf
+                                    ? 'bg-red-600'
+                                    : 'bg-slate-600'
+                                }`}
+                              >
+                                {file.fileExt || 'DOC'}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate" title={file.fileName}>
+                                  {file.fileName}
+                                </p>
+                                <p className="text-[11px] text-muted-foreground truncate">
+                                  {file.docCodigo} • {file.docNombre} {file.docTipo ? `(${file.docTipo})` : ''}
+                                </p>
+                              </div>
+                            </div>
+
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleDownloadFile(file.filePath, file.fileName)}
+                              className={`shrink-0 text-xs font-medium gap-1.5 shadow-2xs ${
+                                file.isWord
+                                  ? 'bg-white hover:bg-blue-50 text-blue-700 border-blue-300 dark:bg-slate-800'
+                                  : 'bg-white hover:bg-red-50 text-red-700 border-red-300 dark:bg-slate-800'
+                              }`}
+                            >
+                              <Download className="h-3.5 w-3.5" />
+                              <span>Descargar</span>
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="p-3 rounded-lg border border-dashed border-slate-200 bg-slate-50/60 dark:bg-slate-900/40 text-center">
+                        <p className="text-xs text-muted-foreground">
+                          No hay formatos o documentos adjuntos subidos para {selectedAreaDestinoNombre || 'esta área'}.
+                          Puedes redactar los detalles directamente y adjuntar tu documento formal en el casillero de abajo.
+                        </p>
+                      </div>
+                    )}
+
+                    <div className="mt-3 p-2.5 rounded-lg bg-amber-50/80 border border-amber-200 dark:bg-amber-950/30 dark:border-amber-900/50 flex items-center gap-2">
+                      <Info className="h-4 w-4 text-amber-700 shrink-0" />
+                      <p className="text-xs text-amber-800 dark:text-amber-300">
+                        <strong>Flujo SGC:</strong> 1. Descarga el formato de soporte &rarr; 2. Complétalo y fírmalo &rarr; 3. Adjúntalo abajo en el Paso 3 (<em>Documento de Sustento</em>).
+                      </p>
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
 

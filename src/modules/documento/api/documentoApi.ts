@@ -39,6 +39,13 @@ export const documentoApi = baseApi.injectEndpoints({
       providesTags: (_result, _error, id) => [{ type: "Documento", id }],
     }),
 
+    getDocumentosByArea: builder.query<Documento[], number>({
+      query: (areaId) => `/documentos/area/${areaId}`,
+      providesTags: (_result, _error, areaId) => [
+        { type: "Documento", id: `AREA_${areaId}` },
+      ],
+    }),
+
     createDocumento: builder.mutation<Documento, CreateDocumentoDto | FormData>({
       query: (data) => ({
         url: "/documentos",
@@ -94,6 +101,7 @@ export const documentoApi = baseApi.injectEndpoints({
 export const {
   useGetDocumentosQuery,
   useGetDocumentoQuery,
+  useGetDocumentosByAreaQuery,
   useCreateDocumentoMutation,
   useUpdateDocumentoMutation,
   useDeleteDocumentoMutation,
