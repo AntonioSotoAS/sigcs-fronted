@@ -8,6 +8,7 @@ import {
   SidebarHeader,
 } from "@/components/ui/sidebar"
 import { UnidadGestionSwitcher } from "./unidad-gestion-switcher"
+import { NotificacionesPopover } from "@/components/notificaciones-popover"
 import { useAppSelector } from "@/store/hooks"
 import { useGetMisVistasQuery } from "@/modules/vista-modulo/api/vistaModuloApi"
 import { renderLucideIcon } from "@/lib/icon-helper"
@@ -86,7 +87,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   return (
     <Sidebar collapsible="offcanvas" {...props}>
       <SidebarHeader>
-        <UnidadGestionSwitcher />
+        <div className="flex items-center justify-between gap-1">
+          <div className="flex-1 min-w-0">
+            <UnidadGestionSwitcher />
+          </div>
+          <NotificacionesPopover />
+        </div>
       </SidebarHeader>
       <SidebarContent>
         <NavMain groups={dynamicNavGroups} />

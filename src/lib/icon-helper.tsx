@@ -32,6 +32,12 @@ import {
   FileSpreadsheet,
   Workflow,
   Lock,
+  ClipboardList,
+  Inbox,
+  FolderKanban,
+  SendHorizontal,
+  UserCheck,
+  FileCheck2,
 } from 'lucide-react';
 
 export interface IconOption {
@@ -44,6 +50,9 @@ export const AVAILABLE_ICONS: IconOption[] = [
   { value: 'LayersIcon', label: 'Estructura / Áreas' },
   { value: 'GitBranchIcon', label: 'Procedimientos / Ramas' },
   { value: 'FileTextIcon', label: 'Documentos' },
+  { value: 'ClipboardList', label: 'Solicitudes / Requerimientos' },
+  { value: 'Inbox', label: 'Bandeja de Entrada / Pendientes' },
+  { value: 'FolderKanban', label: 'Bandeja del Área' },
   { value: 'CalendarClock', label: 'Cronogramas' },
   { value: 'CheckSquare', label: 'Tareas / Checklist' },
   { value: 'ShieldCheck', label: 'Roles / Seguridad' },
@@ -70,7 +79,6 @@ export const AVAILABLE_ICONS: IconOption[] = [
 ];
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
-  // Lucide direct names and Alias variants
   LayoutDashboardIcon: LayoutDashboard,
   LayoutDashboard: LayoutDashboard,
   LayersIcon: Layers,
@@ -79,6 +87,12 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   GitBranch: GitBranch,
   FileTextIcon: FileText,
   FileText: FileText,
+  ClipboardList: ClipboardList,
+  Inbox: Inbox,
+  FolderKanban: FolderKanban,
+  SendHorizontal: SendHorizontal,
+  UserCheck: UserCheck,
+  FileCheck2: FileCheck2,
   CalendarClock: CalendarClock,
   CheckSquare: CheckSquare,
   ShieldCheck: ShieldCheck,
@@ -124,4 +138,3 @@ export function renderLucideIcon(
   const IconComponent = iconMap[iconName] || LayoutGrid;
   return <IconComponent className={className} />;
 }
-

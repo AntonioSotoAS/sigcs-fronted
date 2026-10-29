@@ -31,6 +31,10 @@ import { DocumentosEditarPage } from "@/pages/inicio/documentos/editar"
 import { TiposDocumentoPage } from "@/pages/inicio/tipos-documento/index"
 import { AuditoriaLoginPage } from "@/pages/inicio/auditoria-login/index"
 
+import { SolicitudesPage } from "@/pages/inicio/solicitudes/index"
+import { SolicitudesNuevaPage } from "@/pages/inicio/solicitudes/nueva"
+import { SolicitudesDetallePage } from "@/pages/inicio/solicitudes/detalle"
+
 import { ProtectedRoute, PublicRoute } from "@/components/protected-route"
 import { RequireUnidadGestion } from "@/components/require-unidad-gestion"
 
@@ -76,6 +80,13 @@ function App() {
             <Route path="/inicio/documentos/nuevo" element={<DocumentosNuevoPage />} />
             <Route path="/inicio/documentos/editar/:id" element={<DocumentosEditarPage />} />
             <Route path="/inicio/auditoria-login" element={<AuditoriaLoginPage />} />
+
+            {/* Solicitudes y Requerimientos de Apoyo */}
+            <Route path="/inicio/solicitudes" element={<SolicitudesPage />} />
+            <Route path="/inicio/solicitudes/nueva" element={<SolicitudesNuevaPage />} />
+            <Route path="/inicio/solicitudes/:id" element={<SolicitudesDetallePage />} />
+            <Route path="/inicio/solicitudes/pendientes" element={<Navigate to="/inicio/solicitudes?tab=mis-pendientes" replace />} />
+            <Route path="/inicio/solicitudes/bandeja-area" element={<Navigate to="/inicio/solicitudes?tab=bandeja-area" replace />} />
           </Route>
         </Route>
 

@@ -1,0 +1,1201 @@
+import { useState, useMemo } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { SidebarProvider, SidebarTrigger, SidebarInset } from '@/components/ui/sidebar';
+import { AppSidebar } from '@/components/app-sidebar';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '@/components/ui/breadcrumb';
+import { Separator } from '@/components/ui/separator';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Field, FieldLabel } from '@/components/ui/field';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  ClipboardList,
+  Loader2,
+  Building2,
+  GitBranch,
+  UserCheck,
+  Send,
+  FileCheck2,
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  History,
+  FileText,
+  UploadCloud,
+  ArrowLeft,
+  Calendar,
+  Lock,
+  ChevronRight,
+  User,
+  ShieldCheck,
+  Printer,
+} from 'lucide-react';
+import {
+  useGetSolicitudQuery,
+  useDerivarSolicitudMutation,
+  useIniciarAtencionMutation,
+  useCompletarEtapaMutation,
+  useDarConformidadMutation,
+  useObservarSolicitudMutation,
+  useSubirAdjuntoMutation,
+} from '@/modules/solicitud/api/solicitudApi';
+import { useGetUsuariosQuery } from '@/modules/usuario/api/usuarioApi';
+import { useAppSelector } from '@/store/hooks';
+import toast from 'react-hot-toast';
+
+export function SolicitudesDetallePage() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const solicitudId = id ? parseInt(id, 10) : 0;
+
+  const currentUser = useAppSelector((state) => state.auth.user);
+
+  const { data: solicitud, isLoading, isError } = useGetSolicitudQuery(solicitudId, {
+    skip: !solicitudId,
+    pollingInterval: 10000,
+  });
+
+  const { data: usuarios = [] } = useGetUsuariosQuery();
+
+  // Mutations
+  const [derivarSolicitud, { isLoading: isDerivando }] = useDerivarSolicitudMutation();
+  const [iniciarAtencion, { isLoading: isIniciando }] = useIniciarAtencionMutation();
+  const [completarEtapa, { isLoading: isCompletando }] = useCompletarEtapaMutation();
+  const [darConformidad, { isLoading: isConformando }] = useDarConformidadMutation();
+  const [observarSolicitud, { isLoading: isObservando }] = useObservarSolicitudMutation();
+  const [subirAdjunto, { isLoading: isSubiendoAdjunto }] = useSubirAdjuntoMutation();
+
+  // Dialog States
+  const [modalDerivarOpen, setModalDerivarOpen] = useState(false);
+  const [modalCompletarOpen, setModalCompletarOpen] = useState(false);
+  const [modalConformidadOpen, setModalConformidadOpen] = useState(false);
+  const [modalObservarOpen, setModalObservarOpen] = useState(false);
+  const [modalAdjuntoOpen, setModalAdjuntoOpen] = useState(false);
+
+  // Form states for modals
+  const [selectedTecnicoId, setSelectedTecnicoId] = useState<string>('');
+  const [derivarComentario, setDerivarComentario] = useState<string>('');
+
+  const [completarComentario, setCompletarComentario] = useState<string>('');
+  const [completarArchivoUrl, setCompletarArchivoUrl] = useState<string>('');
+  const [completarArchivoNombre, setCompletarArchivoNombre] = useState<string>('');
+  const [completarTipoArchivo, setCompletarTipoArchivo] = useState<string>('INFORME_TECNICO');
+
+  const [conformidadComentario, setConformidadComentario] = useState<string>('');
+  const [conformidadArchivoUrl, setConformidadArchivoUrl] = useState<string>('');
+  const [conformidadArchivoNombre, setConformidadArchivoNombre] = useState<string>('');
+
+  const [observacionMotivo, setObservacionMotivo] = useState<string>('');
+
+  const [adjuntoNombre, setAdjuntoNombre] = useState<string>('');
+  const [adjuntoUrl, setAdjuntoUrl] = useState<string>('');
+  const [adjuntoTipo, setAdjuntoTipo] = useState<string>('EVIDENCIA');
+  const [adjuntoDesc, setAdjuntoDesc] = useState<string>('');
+
+  // Technicians of the destination area
+  const tecnicosArea = useMemo(() => {
+    if (!solicitud?.areaDestino?.id) return [];
+    return usuarios.filter(
+      (u) => u.area?.id === solicitud.areaDestino.id && u.activo
+    );
+  }, [usuarios, solicitud]);
+
+  // Role permissions checks
+  const isSuperAdmin = useMemo(() => {
+    const rolName =
+      typeof currentUser?.rol === 'object' ? currentUser?.rol?.nombre : currentUser?.rol;
+    return (
+      rolName?.toUpperCase() === 'SUPERADMIN' ||
+      rolName?.toUpperCase() === 'SUPER ADMIN' ||
+      currentUser?.rol?.id === 1
+    );
+  }, [currentUser]);
+
+  const isJefeAreaDestino = useMemo(() => {
+    if (!currentUser || !solicitud) return false;
+    return (
+      isSuperAdmin ||
+      solicitud.areaDestino?.responsable?.id === currentUser.id
+    );
+  }, [currentUser, solicitud, isSuperAdmin]);
+
+  const isAsignadoActual = useMemo(() => {
+    if (!currentUser || !solicitud) return false;
+    return isSuperAdmin || solicitud.asignadoA?.id === currentUser.id;
+  }, [currentUser, solicitud, isSuperAdmin]);
+
+  const isSolicitante = useMemo(() => {
+    if (!currentUser || !solicitud) return false;
+    return isSuperAdmin || solicitud.solicitante?.id === currentUser.id;
+  }, [currentUser, solicitud, isSuperAdmin]);
+
+  // Handlers
+  const handleDerivar = async () => {
+    if (!selectedTecnicoId) {
+      toast.error('Selecciona el técnico o usuario responsable.');
+      return;
+    }
+    try {
+      await derivarSolicitud({
+        id: solicitudId,
+        data: {
+          tecnicoId: parseInt(selectedTecnicoId, 10),
+          comentario: derivarComentario || undefined,
+        },
+      }).unwrap();
+      toast.success('Solicitud derivada exitosamente.');
+      setModalDerivarOpen(false);
+      setDerivarComentario('');
+      setSelectedTecnicoId('');
+    } catch (err: any) {
+      toast.error(err?.data?.message || 'Error al derivar la solicitud.');
+    }
+  };
+
+  const handleIniciarAtencion = async () => {
+    try {
+      await iniciarAtencion(solicitudId).unwrap();
+      toast.success('Atención técnica iniciada.');
+    } catch (err: any) {
+      toast.error(err?.data?.message || 'Error al iniciar atención.');
+    }
+  };
+
+  const handleCompletarEtapa = async () => {
+    try {
+      await completarEtapa({
+        id: solicitudId,
+        data: {
+          comentario: completarComentario || undefined,
+          archivoUrl: completarArchivoUrl || undefined,
+          archivoNombre: completarArchivoNombre || undefined,
+          tipoArchivo: completarTipoArchivo,
+        },
+      }).unwrap();
+      toast.success('Paso completado satisfactoriamente.');
+      setModalCompletarOpen(false);
+      setCompletarComentario('');
+      setCompletarArchivoUrl('');
+      setCompletarArchivoNombre('');
+    } catch (err: any) {
+      toast.error(err?.data?.message || 'Error al completar etapa.');
+    }
+  };
+
+  const handleDarConformidad = async () => {
+    try {
+      await darConformidad({
+        id: solicitudId,
+        data: {
+          comentario: conformidadComentario || undefined,
+          archivoUrl: conformidadArchivoUrl || undefined,
+          archivoNombre: conformidadArchivoNombre || undefined,
+        },
+      }).unwrap();
+      toast.success('Conformidad otorgada. Solicitud cerrada exitosamente.');
+      setModalConformidadOpen(false);
+    } catch (err: any) {
+      toast.error(err?.data?.message || 'Error al dar conformidad.');
+    }
+  };
+
+  const handleObservar = async () => {
+    if (!observacionMotivo.trim()) {
+      toast.error('Ingresa el motivo de la observación.');
+      return;
+    }
+    try {
+      await observarSolicitud({
+        id: solicitudId,
+        data: { motivo: observacionMotivo },
+      }).unwrap();
+      toast.success('Observación enviada al técnico responsable.');
+      setModalObservarOpen(false);
+      setObservacionMotivo('');
+    } catch (err: any) {
+      toast.error(err?.data?.message || 'Error al observar solicitud.');
+    }
+  };
+
+  const handleSubirAdjunto = async () => {
+    if (!adjuntoNombre || !adjuntoUrl) {
+      toast.error('Nombre y URL del archivo son obligatorios.');
+      return;
+    }
+    try {
+      await subirAdjunto({
+        id: solicitudId,
+        data: {
+          nombre: adjuntoNombre,
+          archivoUrl: adjuntoUrl,
+          tipo: adjuntoTipo,
+          descripcion: adjuntoDesc || undefined,
+        },
+      }).unwrap();
+      toast.success('Evidencia adjuntada exitosamente.');
+      setModalAdjuntoOpen(false);
+      setAdjuntoNombre('');
+      setAdjuntoUrl('');
+      setAdjuntoDesc('');
+    } catch (err: any) {
+      toast.error(err?.data?.message || 'Error al subir adjunto.');
+    }
+  };
+
+  const getEstadoBadge = (estado: string) => {
+    switch (estado) {
+      case 'PENDIENTE_DERIVACION':
+      case 'REGISTRADA':
+        return <Badge className="bg-amber-100 text-amber-800 border-amber-300">Pendiente de Derivación</Badge>;
+      case 'EN_ATENCION':
+        return <Badge className="bg-blue-100 text-blue-800 border-blue-300">En Atención Técnica</Badge>;
+      case 'EN_REVISION':
+        return <Badge className="bg-purple-100 text-purple-800 border-purple-300">Esperando Conformidad</Badge>;
+      case 'OBSERVADA':
+        return <Badge variant="destructive">Observada</Badge>;
+      case 'CONFORME':
+      case 'CERRADA':
+        return <Badge className="bg-emerald-100 text-emerald-800 border-emerald-300">Cerrada / Conforme</Badge>;
+      default:
+        return <Badge variant="secondary">{estado}</Badge>;
+    }
+  };
+
+  const getEtapaEstadoBadge = (estado: string) => {
+    switch (estado) {
+      case 'COMPLETADO':
+        return (
+          <span className="flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
+            <CheckCircle2 className="h-3 w-3" /> Completado
+          </span>
+        );
+      case 'EN_PROCESO':
+        return (
+          <span className="flex items-center gap-1 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded animate-pulse">
+            <Clock className="h-3 w-3" /> En Curso
+          </span>
+        );
+      case 'OBSERVADO':
+        return (
+          <span className="flex items-center gap-1 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 px-2 py-0.5 rounded">
+            <AlertCircle className="h-3 w-3" /> Observado
+          </span>
+        );
+      case 'PENDIENTE':
+      default:
+        return (
+          <span className="text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded">
+            Pendiente
+          </span>
+        );
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <SidebarProvider>
+        <AppSidebar />
+        <SidebarInset>
+          <div className="flex flex-col items-center justify-center h-96 gap-3">
+            <Loader2 className="h-8 w-8 animate-spin text-red-700" />
+            <span className="text-sm text-muted-foreground">Cargando expediente de la solicitud...</span>
+          </div>
+        </SidebarInset>
+      </SidebarProvider>
+    );
+  }
+
+  if (isError || !solicitud) {
+    return (
+      <SidebarProvider>
+        <AppSidebar />
+        <SidebarInset>
+          <div className="p-8 text-center text-destructive">
+            <p>Error al cargar la solicitud.</p>
+            <Button variant="outline" onClick={() => navigate('/inicio/solicitudes')} className="mt-4">
+              Volver a solicitudes
+            </Button>
+          </div>
+        </SidebarInset>
+      </SidebarProvider>
+    );
+  }
+
+  const isClosed = solicitud.estado === 'CERRADA' || solicitud.estado === 'CONFORME';
+
+  return (
+    <SidebarProvider>
+      <AppSidebar />
+      <SidebarInset>
+        <header className="flex h-16 shrink-0 items-center justify-between gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 border-b px-4">
+          <div className="flex items-center gap-2">
+            <SidebarTrigger className="-ml-1" />
+            <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
+            <Breadcrumb>
+              <BreadcrumbList>
+                <BreadcrumbItem className="hidden md:block">
+                  <BreadcrumbLink href="/inicio">Inicio</BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator className="hidden md:block" />
+                <BreadcrumbItem className="hidden md:block">
+                  <BreadcrumbLink href="/inicio/solicitudes">Solicitudes</BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator className="hidden md:block" />
+                <BreadcrumbItem>
+                  <BreadcrumbPage>{solicitud.codigo}</BreadcrumbPage>
+                </BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => navigate('/inicio/solicitudes')} className="gap-1.5 text-xs">
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Bandeja
+          </Button>
+        </header>
+
+        <div className="flex flex-1 flex-col gap-6 p-4 pt-6 max-w-7xl w-full mx-auto">
+          {/* Header Card */}
+          <Card className="border shadow-xs">
+            <CardContent className="p-6">
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b pb-4">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <code className="text-sm font-mono font-bold text-red-700 bg-red-50 border border-red-200 px-2.5 py-0.5 rounded">
+                      {solicitud.codigo}
+                    </code>
+                    {getEstadoBadge(solicitud.estado)}
+                    <Badge variant="outline" className="font-semibold text-xs">
+                      Prioridad {solicitud.prioridad}
+                    </Badge>
+                  </div>
+                  <h1 className="text-xl md:text-2xl font-bold text-foreground mt-2">
+                    {solicitud.asunto}
+                  </h1>
+                </div>
+
+                {/* Contextual Action Buttons */}
+                {!isClosed && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {/* Jefe: Derivar */}
+                    {isJefeAreaDestino && (
+                      <Button
+                        onClick={() => setModalDerivarOpen(true)}
+                        className="gap-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-xs"
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                        Derivar a Técnico
+                      </Button>
+                    )}
+
+                    {/* Técnico: Iniciar Atención */}
+                    {isAsignadoActual && solicitud.estado === 'EN_ATENCION' && solicitud.pasoActual?.estado === 'PENDIENTE' && (
+                      <Button
+                        onClick={handleIniciarAtencion}
+                        disabled={isIniciando}
+                        className="gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs"
+                      >
+                        {isIniciando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Clock className="h-3.5 w-3.5" />}
+                        Iniciar Atención
+                      </Button>
+                    )}
+
+                    {/* Técnico: Completar Etapa / Finalizar */}
+                    {isAsignadoActual && (solicitud.estado === 'EN_ATENCION' || solicitud.estado === 'OBSERVADA') && (
+                      <Button
+                        onClick={() => setModalCompletarOpen(true)}
+                        className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        Completar Etapa
+                      </Button>
+                    )}
+
+                    {/* Solicitante: Dar Conformidad u Observar */}
+                    {isSolicitante && solicitud.estado === 'EN_REVISION' && (
+                      <>
+                        <Button
+                          onClick={() => setModalConformidadOpen(true)}
+                          className="gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shadow-xs"
+                        >
+                          <FileCheck2 className="h-3.5 w-3.5" />
+                          Dar Conformidad
+                        </Button>
+                        <Button
+                          variant="outline"
+                          onClick={() => setModalObservarOpen(true)}
+                          className="gap-1.5 text-xs font-semibold text-destructive border-destructive/30 hover:bg-destructive/10"
+                        >
+                          <AlertCircle className="h-3.5 w-3.5" />
+                          Observar
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Description & Dates row */}
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 pt-4 text-xs">
+                <div className="md:col-span-3">
+                  <span className="font-semibold text-muted-foreground block mb-1">Descripción:</span>
+                  <p className="text-foreground/90 whitespace-pre-wrap leading-relaxed bg-muted/30 p-3 rounded-md border border-muted-foreground/10">
+                    {solicitud.descripcion}
+                  </p>
+                </div>
+                <div className="space-y-2 border-l pl-4">
+                  <div>
+                    <span className="text-muted-foreground block text-[11px]">Fecha Radicación</span>
+                    <span className="font-semibold text-foreground">
+                      {new Date(solicitud.fechaSolicitud).toLocaleDateString()} · {new Date(solicitud.fechaSolicitud).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
+                  {solicitud.fechaCierre && (
+                    <div>
+                      <span className="text-muted-foreground block text-[11px]">Fecha Cierre</span>
+                      <span className="font-semibold text-emerald-700">
+                        {new Date(solicitud.fechaCierre).toLocaleDateString()}
+                      </span>
+                    </div>
+                  )}
+                  <div>
+                    <span className="text-muted-foreground block text-[11px]">Responsable Actual</span>
+                    <span className="font-semibold text-foreground">
+                      {solicitud.asignadoA
+                        ? `${solicitud.asignadoA.nombres} ${solicitud.asignadoA.apellidoPaterno}`
+                        : 'Sin asignar'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Context Info (Origen vs Destino) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Origen */}
+            <Card className="border shadow-xs">
+              <CardHeader className="bg-muted/30 py-2.5 px-4 border-b">
+                <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                  <Building2 className="h-3.5 w-3.5 text-red-700" />
+                  Origen del Requerimiento
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 space-y-2 text-xs">
+                <div className="flex justify-between py-1 border-b">
+                  <span className="text-muted-foreground">Unidad de Gestión:</span>
+                  <span className="font-semibold text-foreground">{solicitud.unidadGestion?.nombre}</span>
+                </div>
+                <div className="flex justify-between py-1 border-b">
+                  <span className="text-muted-foreground">Área Solicitante:</span>
+                  <span className="font-semibold text-foreground">{solicitud.areaSolicitante?.nombre}</span>
+                </div>
+                <div className="flex justify-between py-1 border-b">
+                  <span className="text-muted-foreground">Proceso Sustantivo Origen:</span>
+                  <span className="font-semibold text-foreground">{solicitud.procesoOrigen?.nombre || 'Operación General'}</span>
+                </div>
+                <div className="flex justify-between py-1">
+                  <span className="text-muted-foreground">Solicitado por:</span>
+                  <span className="font-semibold text-foreground">
+                    {solicitud.solicitante?.nombres} {solicitud.solicitante?.apellidoPaterno} ({solicitanteUsername(solicitud.solicitante)})
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Destino */}
+            <Card className="border shadow-xs">
+              <CardHeader className="bg-muted/30 py-2.5 px-4 border-b">
+                <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                  <GitBranch className="h-3.5 w-3.5 text-red-700" />
+                  Destino y Procedimiento SGC
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 space-y-2 text-xs">
+                <div className="flex justify-between py-1 border-b">
+                  <span className="text-muted-foreground">Área Destino:</span>
+                  <span className="font-semibold text-foreground">{solicitud.areaDestino?.nombre}</span>
+                </div>
+                <div className="flex justify-between py-1 border-b">
+                  <span className="text-muted-foreground">Jefe del Área:</span>
+                  <span className="font-semibold text-foreground">
+                    {solicitud.areaDestino?.responsable
+                      ? `${solicitud.areaDestino.responsable.nombres} ${solicitud.areaDestino.responsable.apellidoPaterno}`
+                      : 'No asignado'}
+                  </span>
+                </div>
+                <div className="flex justify-between py-1 border-b">
+                  <span className="text-muted-foreground">Procedimiento Normado:</span>
+                  <span className="font-semibold text-foreground">
+                    {solicitud.procedimientoDestino?.nombre} ({solicitud.procedimientoDestino?.codigo})
+                  </span>
+                </div>
+                <div className="flex justify-between py-1">
+                  <span className="text-muted-foreground">Técnico / Servidor Asignado:</span>
+                  <span className="font-semibold text-blue-700">
+                    {solicitud.asignadoA
+                      ? `${solicitud.asignadoA.nombres} ${solicitud.asignadoA.apellidoPaterno}`
+                      : 'Pendiente de derivación'}
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Stepper / Flujo de Etapas */}
+          <Card className="border shadow-xs">
+            <CardHeader className="bg-muted/30 py-3 px-4 border-b">
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                    <GitBranch className="h-4 w-4 text-red-700" />
+                    Flujo de Ejecución del Procedimiento (Etapas Instanciadas)
+                  </CardTitle>
+                  <CardDescription className="text-xs">
+                    Seguimiento paso a paso según el diseño normado del procedimiento.
+                  </CardDescription>
+                </div>
+                <span className="text-xs font-mono font-medium text-muted-foreground">
+                  {solicitud.etapas?.filter((e) => e.estado === 'COMPLETADO').length} de {solicitud.etapas?.length || 0} pasos completados
+                </span>
+              </div>
+            </CardHeader>
+            <CardContent className="p-4">
+              <div className="space-y-4">
+                {(solicitud.etapas || []).map((etapa, idx) => (
+                  <div
+                    key={etapa.id}
+                    className={`flex items-start gap-4 p-3.5 rounded-lg border transition-all ${
+                      etapa.estado === 'COMPLETADO'
+                        ? 'bg-emerald-50/30 border-emerald-200 dark:bg-emerald-950/10'
+                        : etapa.estado === 'EN_PROCESO'
+                        ? 'bg-blue-50/40 border-blue-300 dark:bg-blue-950/20 shadow-xs'
+                        : etapa.estado === 'OBSERVADO'
+                        ? 'bg-red-50/40 border-red-300'
+                        : 'bg-muted/20 border-border opacity-70'
+                    }`}
+                  >
+                    <div className="flex flex-col items-center">
+                      <div
+                        className={`h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold ${
+                          etapa.estado === 'COMPLETADO'
+                            ? 'bg-emerald-600 text-white'
+                            : etapa.estado === 'EN_PROCESO'
+                            ? 'bg-blue-600 text-white ring-4 ring-blue-100'
+                            : etapa.estado === 'OBSERVADO'
+                            ? 'bg-red-600 text-white'
+                            : 'bg-muted text-muted-foreground'
+                        }`}
+                      >
+                        {etapa.estado === 'COMPLETADO' ? '✓' : etapa.orden}
+                      </div>
+                    </div>
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-sm text-foreground">
+                            {etapa.nombre}
+                          </span>
+                          <Badge variant="outline" className="text-[10px] font-normal uppercase">
+                            {etapa.tipoPaso}
+                          </Badge>
+                        </div>
+                        {getEtapaEstadoBadge(etapa.estado)}
+                      </div>
+
+                      {etapa.descripcion && (
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          {etapa.descripcion}
+                        </p>
+                      )}
+
+                      {/* Responsable & Fechas */}
+                      <div className="flex flex-wrap items-center gap-4 mt-2 text-[11px] text-muted-foreground">
+                        {etapa.responsable && (
+                          <span className="flex items-center gap-1 font-medium text-foreground">
+                            <User className="h-3 w-3 text-muted-foreground" />
+                            {etapa.responsable.nombres} {etapa.responsable.apellidoPaterno}
+                          </span>
+                        )}
+                        {etapa.fechaInicio && (
+                          <span>Inicio: {new Date(etapa.fechaInicio).toLocaleDateString()}</span>
+                        )}
+                        {etapa.fechaFinalizacion && (
+                          <span className="text-emerald-700 font-medium">
+                            Completado: {new Date(etapa.fechaFinalizacion).toLocaleDateString()}
+                          </span>
+                        )}
+                      </div>
+
+                      {etapa.observacion && (
+                        <div className="mt-2 text-xs bg-muted/60 p-2 rounded border border-muted-foreground/10">
+                          <span className="font-semibold text-muted-foreground">Observaciones / Resultado:</span>
+                          <p className="text-foreground mt-0.5">{etapa.observacion}</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Tabs: Evidencias y Trazabilidad de Auditoría */}
+          <Tabs defaultValue="evidencias" className="w-full">
+            <div className="flex items-center justify-between border-b pb-2">
+              <TabsList>
+                <TabsTrigger value="evidencias" className="gap-2 text-xs">
+                  <FileText className="h-3.5 w-3.5" />
+                  Evidencias y Adjuntos ({solicitud.adjuntos?.length || 0})
+                </TabsTrigger>
+                <TabsTrigger value="auditoria" className="gap-2 text-xs">
+                  <History className="h-3.5 w-3.5" />
+                  Trazabilidad de Auditoría ({solicitud.movimientos?.length || 0})
+                </TabsTrigger>
+                <TabsTrigger value="ficha-auditoria" className="gap-2 text-xs font-semibold text-red-700">
+                  <ShieldCheck className="h-3.5 w-3.5 text-red-700" />
+                  Ficha Resumen Auditoría SGC
+                </TabsTrigger>
+              </TabsList>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setModalAdjuntoOpen(true)}
+                className="gap-1.5 text-xs"
+              >
+                <UploadCloud className="h-3.5 w-3.5" />
+                Subir Evidencia
+              </Button>
+            </div>
+
+            {/* Tab: Evidencias */}
+            <TabsContent value="evidencias" className="pt-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {(solicitud.adjuntos || []).length === 0 ? (
+                  <div className="col-span-full p-8 text-center text-xs text-muted-foreground border rounded-lg bg-card">
+                    No se han registrado archivos de evidencia o constancias para esta solicitud.
+                  </div>
+                ) : (
+                  solicitud.adjuntos?.map((adj) => (
+                    <div
+                      key={adj.id}
+                      className="p-3.5 rounded-lg border bg-card flex flex-col justify-between gap-3 shadow-xs"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                          <Badge variant="outline" className="text-[10px] uppercase font-semibold">
+                            {adj.tipo}
+                          </Badge>
+                          <span className="text-[10px] text-muted-foreground">
+                            {new Date(adj.createdAt).toLocaleDateString()}
+                          </span>
+                        </div>
+                        <h4 className="font-semibold text-xs text-foreground truncate" title={adj.nombre}>
+                          {adj.nombre}
+                        </h4>
+                        {adj.descripcion && (
+                          <p className="text-[11px] text-muted-foreground mt-1 line-clamp-2">
+                            {adj.descripcion}
+                          </p>
+                        )}
+                        <span className="text-[10px] text-muted-foreground block mt-2">
+                          Subido por: {adj.subidoPor ? `${adj.subidoPor.nombres} ${adj.subidoPor.apellidoPaterno}` : 'Sistema'}
+                        </span>
+                      </div>
+
+                      <a
+                        href={adj.archivoUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center justify-center gap-1.5 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 py-1.5 px-3 rounded border border-red-200 transition-colors"
+                      >
+                        <FileText className="h-3.5 w-3.5" />
+                        Ver / Descargar Documento
+                      </a>
+                    </div>
+                  ))
+                )}
+              </div>
+            </TabsContent>
+
+            {/* Tab: Auditoría */}
+            <TabsContent value="auditoria" className="pt-4">
+              <Card className="border shadow-xs">
+                <CardHeader className="py-3 px-4 border-b bg-muted/30">
+                  <CardTitle className="text-xs font-semibold uppercase text-muted-foreground">
+                    Bitácora Inmutable de Movimientos y Derivaciones
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-0 divide-y divide-border">
+                  {(solicitud.movimientos || []).length === 0 ? (
+                    <div className="p-6 text-center text-xs text-muted-foreground">
+                      No hay movimientos registrados.
+                    </div>
+                  ) : (
+                    solicitud.movimientos?.map((mov) => (
+                      <div key={mov.id} className="p-4 flex items-start gap-3 hover:bg-muted/20 transition-colors">
+                        <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center shrink-0 text-muted-foreground">
+                          <History className="h-4 w-4" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                            <div className="flex items-center gap-2">
+                              <Badge className="text-[10px] font-mono py-0">{mov.tipoMovimiento}</Badge>
+                              <span className="text-xs font-bold text-foreground">
+                                {mov.usuarioOrigen ? `${mov.usuarioOrigen.nombres} ${mov.usuarioOrigen.apellidoPaterno}` : 'Sistema'}
+                              </span>
+                              {mov.usuarioDestino && (
+                                <span className="text-xs text-muted-foreground flex items-center gap-1">
+                                  <ChevronRight className="h-3 w-3" />
+                                  {mov.usuarioDestino.nombres} {mov.usuarioDestino.apellidoPaterno}
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-[11px] font-mono text-muted-foreground">
+                              {new Date(mov.fecha).toLocaleDateString()} ·{' '}
+                              {new Date(mov.fecha).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                          </div>
+                          {mov.comentario && (
+                            <p className="text-xs text-muted-foreground mt-0.5">
+                              {mov.comentario}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Tab: Ficha Resumen de Auditoría SGC */}
+            <TabsContent value="ficha-auditoria" className="pt-4">
+              <Card className="border shadow-xs">
+                <CardHeader className="py-3.5 px-5 border-b bg-muted/30 flex flex-row items-center justify-between">
+                  <div>
+                    <CardTitle className="text-sm font-bold flex items-center gap-2">
+                      <ShieldCheck className="h-4 w-4 text-red-700" />
+                      Expediente de Auditoría y Trazabilidad SGC
+                    </CardTitle>
+                    <CardDescription className="text-xs">
+                      Resumen formal consolidado para auditores de calidad y órganos de control.
+                    </CardDescription>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => window.print()}
+                    className="gap-1.5 text-xs"
+                  >
+                    <Printer className="h-3.5 w-3.5" />
+                    Imprimir / Exportar
+                  </Button>
+                </CardHeader>
+                <CardContent className="p-5 space-y-4 text-xs">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Bloque 1: Origen */}
+                    <div className="p-3.5 rounded-lg border bg-muted/20 space-y-2">
+                      <h4 className="font-bold text-foreground flex items-center gap-1.5 text-xs text-red-700 uppercase tracking-wider">
+                        <Building2 className="h-3.5 w-3.5" /> 1. Origen y Solicitante
+                      </h4>
+                      <div className="flex justify-between py-1 border-b">
+                        <span className="text-muted-foreground">Unidad de Gestión:</span>
+                        <span className="font-semibold text-foreground">{solicitud.unidadGestion?.nombre}</span>
+                      </div>
+                      <div className="flex justify-between py-1 border-b">
+                        <span className="text-muted-foreground">Área de Origen:</span>
+                        <span className="font-semibold text-foreground">{solicitud.areaSolicitante?.nombre}</span>
+                      </div>
+                      <div className="flex justify-between py-1 border-b">
+                        <span className="text-muted-foreground">Proceso Sustantivo de Referencia:</span>
+                        <span className="font-semibold text-foreground">
+                          {solicitud.procesoOrigen?.nombre || 'Despacho Judicial / Gestión General'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between py-1">
+                        <span className="text-muted-foreground">Quién Solicitó:</span>
+                        <span className="font-semibold text-foreground">
+                          {solicitud.solicitante?.nombres} {solicitud.solicitante?.apellidoPaterno} (DNI: {solicitud.solicitante?.dni})
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Bloque 2: Destino */}
+                    <div className="p-3.5 rounded-lg border bg-muted/20 space-y-2">
+                      <h4 className="font-bold text-foreground flex items-center gap-1.5 text-xs text-red-700 uppercase tracking-wider">
+                        <GitBranch className="h-3.5 w-3.5" /> 2. Destino y Atención
+                      </h4>
+                      <div className="flex justify-between py-1 border-b">
+                        <span className="text-muted-foreground">Área Destino de Apoyo:</span>
+                        <span className="font-semibold text-foreground">{solicitud.areaDestino?.nombre}</span>
+                      </div>
+                      <div className="flex justify-between py-1 border-b">
+                        <span className="text-muted-foreground">Jefe Receptor:</span>
+                        <span className="font-semibold text-foreground">
+                          {solicitud.areaDestino?.responsable
+                            ? `${solicitud.areaDestino.responsable.nombres} ${solicitud.areaDestino.responsable.apellidoPaterno}`
+                            : 'No asignado'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between py-1 border-b">
+                        <span className="text-muted-foreground">Técnico / Responsable Derivado:</span>
+                        <span className="font-semibold text-blue-700">
+                          {solicitud.asignadoA
+                            ? `${solicitud.asignadoA.nombres} ${solicitud.asignadoA.apellidoPaterno}`
+                            : 'Pendiente de derivación'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between py-1">
+                        <span className="text-muted-foreground">Procedimiento Normado:</span>
+                        <span className="font-semibold text-foreground">{solicitud.procedimientoDestino?.nombre}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Bloque 3: Fechas y Cronología */}
+                  <div className="p-3.5 rounded-lg border bg-muted/20 space-y-2">
+                    <h4 className="font-bold text-foreground flex items-center gap-1.5 text-xs text-red-700 uppercase tracking-wider">
+                      <Clock className="h-3.5 w-3.5" /> 3. Fechas Clave y Trazabilidad Temporal
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="p-2.5 rounded bg-background border">
+                        <span className="text-muted-foreground text-[11px] block">Fecha y Hora de Radicación</span>
+                        <span className="font-semibold text-foreground">
+                          {new Date(solicitud.fechaSolicitud).toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="p-2.5 rounded bg-background border">
+                        <span className="text-muted-foreground text-[11px] block">Fecha y Hora de Derivación</span>
+                        <span className="font-semibold text-foreground">
+                          {(() => {
+                            const movDeriv = solicitud.movimientos?.find(m => m.tipoMovimiento === 'DERIVACION');
+                            return movDeriv ? new Date(movDeriv.fecha).toLocaleString() : 'Aún no derivada';
+                          })()}
+                        </span>
+                      </div>
+                      <div className="p-2.5 rounded bg-background border">
+                        <span className="text-muted-foreground text-[11px] block">Fecha y Hora de Cierre</span>
+                        <span className="font-semibold text-emerald-700">
+                          {solicitud.fechaCierre ? new Date(solicitud.fechaCierre).toLocaleString() : 'En curso'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Bloque 4: Conformidad y Cierre */}
+                  <div className="p-3.5 rounded-lg border bg-muted/20 space-y-2">
+                    <h4 className="font-bold text-foreground flex items-center gap-1.5 text-xs text-red-700 uppercase tracking-wider">
+                      <CheckCircle2 className="h-3.5 w-3.5" /> 4. Conformidad y Evidencias
+                    </h4>
+                    <div className="flex justify-between py-1 border-b">
+                      <span className="text-muted-foreground">Estado Actual:</span>
+                      <span>{getEstadoBadge(solicitud.estado)}</span>
+                    </div>
+                    <div className="flex justify-between py-1 border-b">
+                      <span className="text-muted-foreground">Conformidad del Usuario:</span>
+                      <span className="font-semibold text-foreground">
+                        {solicitud.estado === 'CERRADA' || solicitud.estado === 'CONFORME'
+                          ? `Otorgada por ${solicitud.solicitante?.nombres} ${solicitud.solicitante?.apellidoPaterno}`
+                          : 'Pendiente de confirmación del solicitante'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between py-1">
+                      <span className="text-muted-foreground">Evidencias Adjuntas al Expediente:</span>
+                      <span className="font-semibold text-foreground">
+                        {solicitud.adjuntos?.length || 0} archivo(s) registrado(s)
+                      </span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        </div>
+
+        {/* MODAL 1: Derivar Solicitud */}
+        <Dialog open={modalDerivarOpen} onOpenChange={setModalDerivarOpen}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Derivar Solicitud a Técnico / Servidor</DialogTitle>
+              <DialogDescription>
+                Asigna el técnico del área {solicitud.areaDestino?.nombre} que ejecutará la atención.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-2">
+              <Field>
+                <FieldLabel>Técnico / Servidor Asignado *</FieldLabel>
+                <Select value={selectedTecnicoId} onValueChange={(v) => setSelectedTecnicoId(v || '')}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Selecciona un técnico..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {tecnicosArea.map((u) => (
+                      <SelectItem key={u.id} value={String(u.id)}>
+                        {u.nombres} {u.apellidoPaterno} ({u.username})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+
+              <Field>
+                <FieldLabel>Instrucciones de Derivación (Opcional)</FieldLabel>
+                <Textarea
+                  placeholder="Instrucciones para el técnico..."
+                  value={derivarComentario}
+                  onChange={(e) => setDerivarComentario(e.target.value)}
+                  rows={3}
+                />
+              </Field>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setModalDerivarOpen(false)} disabled={isDerivando}>
+                Cancelar
+              </Button>
+              <Button onClick={handleDerivar} disabled={isDerivando} className="bg-amber-600 hover:bg-amber-700 text-white">
+                {isDerivando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Confirmar Derivación
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* MODAL 2: Completar Etapa */}
+        <Dialog open={modalCompletarOpen} onOpenChange={setModalCompletarOpen}>
+          <DialogContent className="sm:max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Completar Etapa: {solicitud.pasoActual?.nombre}</DialogTitle>
+              <DialogDescription>
+                Informa las acciones realizadas y adjunta las evidencias correspondientes.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-2">
+              <Field>
+                <FieldLabel>Informe o Detalle de lo Realizado</FieldLabel>
+                <Textarea
+                  placeholder="Detalla la labor técnica realizada, diagnóstico o resultado..."
+                  value={completarComentario}
+                  onChange={(e) => setCompletarComentario(e.target.value)}
+                  rows={3}
+                />
+              </Field>
+
+              <div className="grid grid-cols-2 gap-3">
+                <Field>
+                  <FieldLabel>Nombre de la Evidencia (Opcional)</FieldLabel>
+                  <Input
+                    placeholder="ej. Informe_Tecnico_01.pdf"
+                    value={completarArchivoNombre}
+                    onChange={(e) => setCompletarArchivoNombre(e.target.value)}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel>Tipo de Evidencia</FieldLabel>
+                  <Select value={completarTipoArchivo} onValueChange={(v) => setCompletarTipoArchivo(v || 'INFORME_TECNICO')}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="INFORME_TECNICO">Informe Técnico</SelectItem>
+                      <SelectItem value="ACTA_ENTREGA">Acta de Entrega</SelectItem>
+                      <SelectItem value="CARGO">Cargo Firmado</SelectItem>
+                      <SelectItem value="EVIDENCIA">Captura / Evidencia</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
+              </div>
+
+              <Field>
+                <FieldLabel>URL / Archivo de Evidencia (Opcional)</FieldLabel>
+                <Input
+                  placeholder="ej. /api/media/documentos/informe.pdf"
+                  value={completarArchivoUrl}
+                  onChange={(e) => setCompletarArchivoUrl(e.target.value)}
+                />
+              </Field>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setModalCompletarOpen(false)} disabled={isCompletando}>
+                Cancelar
+              </Button>
+              <Button onClick={handleCompletarEtapa} disabled={isCompletando} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+                {isCompletando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Guardar y Avanzar Etapa
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* MODAL 3: Dar Conformidad */}
+        <Dialog open={modalConformidadOpen} onOpenChange={setModalConformidadOpen}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Otorga tu Conformidad</DialogTitle>
+              <DialogDescription>
+                Confirma que el requerimiento fue atendido satisfactoriamente para cerrar el expediente.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-2">
+              <Field>
+                <FieldLabel>Comentarios de Conformidad (Opcional)</FieldLabel>
+                <Textarea
+                  placeholder="ej. Se verificó el funcionamiento correcto del equipo..."
+                  value={conformidadComentario}
+                  onChange={(e) => setConformidadComentario(e.target.value)}
+                  rows={3}
+                />
+              </Field>
+              <Field>
+                <FieldLabel>Documento de Conformidad o Firma (Opcional)</FieldLabel>
+                <Input
+                  placeholder="ej. /api/media/documentos/conformidad_firmada.pdf"
+                  value={conformidadArchivoUrl}
+                  onChange={(e) => setConformidadArchivoUrl(e.target.value)}
+                />
+              </Field>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setModalConformidadOpen(false)} disabled={isConformando}>
+                Cancelar
+              </Button>
+              <Button onClick={handleDarConformidad} disabled={isConformando} className="bg-emerald-700 hover:bg-emerald-800 text-white">
+                {isConformando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Firmar Conformidad y Cerrar
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* MODAL 4: Observar Solicitud */}
+        <Dialog open={modalObservarOpen} onOpenChange={setModalObservarOpen}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Observar Solicitud</DialogTitle>
+              <DialogDescription>
+                Indica qué puntos faltan o no quedaron conformes para que el técnico subsane.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-2">
+              <Field>
+                <FieldLabel>Motivo de la Observación *</FieldLabel>
+                <Textarea
+                  placeholder="Describe qué aspecto requiere corrección o atención adicional..."
+                  value={observacionMotivo}
+                  onChange={(e) => setObservacionMotivo(e.target.value)}
+                  rows={4}
+                  required
+                />
+              </Field>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setModalObservarOpen(false)} disabled={isObservando}>
+                Cancelar
+              </Button>
+              <Button onClick={handleObservar} disabled={isObservando} variant="destructive">
+                {isObservando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Enviar Observación
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* MODAL 5: Subir Evidencia Adicional */}
+        <Dialog open={modalAdjuntoOpen} onOpenChange={setModalAdjuntoOpen}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Adjuntar Evidencia Adicional</DialogTitle>
+              <DialogDescription>
+                Sube o enlaza un nuevo archivo al expediente de esta solicitud.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-2">
+              <Field>
+                <FieldLabel>Nombre del Archivo *</FieldLabel>
+                <Input
+                  placeholder="ej. Fotografia_Equipo.png"
+                  value={adjuntoNombre}
+                  onChange={(e) => setAdjuntoNombre(e.target.value)}
+                  required
+                />
+              </Field>
+              <Field>
+                <FieldLabel>URL del Archivo *</FieldLabel>
+                <Input
+                  placeholder="ej. /api/media/documentos/foto.png"
+                  value={adjuntoUrl}
+                  onChange={(e) => setAdjuntoUrl(e.target.value)}
+                  required
+                />
+              </Field>
+              <Field>
+                <FieldLabel>Tipo de Documento</FieldLabel>
+                <Select value={adjuntoTipo} onValueChange={(v) => setAdjuntoTipo(v || 'EVIDENCIA')}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="EVIDENCIA">Evidencia General</SelectItem>
+                    <SelectItem value="INFORME_TECNICO">Informe Técnico</SelectItem>
+                    <SelectItem value="ACTA_ENTREGA">Acta de Entrega</SelectItem>
+                    <SelectItem value="CARGO">Cargo</SelectItem>
+                    <SelectItem value="CONFORMIDAD">Conformidad</SelectItem>
+                    <SelectItem value="OTRO">Otro</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field>
+                <FieldLabel>Descripción (Opcional)</FieldLabel>
+                <Input
+                  placeholder="Breve nota explicativa..."
+                  value={adjuntoDesc}
+                  onChange={(e) => setAdjuntoDesc(e.target.value)}
+                />
+              </Field>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setModalAdjuntoOpen(false)} disabled={isSubiendoAdjunto}>
+                Cancelar
+              </Button>
+              <Button onClick={handleSubirAdjunto} disabled={isSubiendoAdjunto} className="bg-red-700 hover:bg-red-800 text-white">
+                {isSubiendoAdjunto && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Guardar Evidencia
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}
+
+function solicitanteUsername(user: any): string {
+  if (!user) return '';
+  return user.username || (user.correoInstitucional ? user.correoInstitucional.split('@')[0] : '');
+}
+
