@@ -29,6 +29,7 @@ import {
   Search,
   Loader2,
   ClipboardList,
+  Inbox,
   Clock,
   CheckCircle2,
   FolderKanban,
@@ -131,6 +132,9 @@ export function SolicitudesPage() {
   // Select list based on active tab
   const currentList: Solicitud[] = useMemo(() => {
     switch (activeTab) {
+      case 'mis-pendientes':
+        return misPendientes;
+      case 'bandeja-area':
       case 'pendientes-area':
         return pendientesAreaList;
       case 'derivadas':
