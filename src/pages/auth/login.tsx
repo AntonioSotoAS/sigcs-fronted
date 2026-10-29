@@ -5,6 +5,7 @@ import { GalleryVerticalEnd } from "lucide-react"
 
 import { useLoginMutation } from '@/modules/auth/api/authApi';
 import { setCredentials } from '@/modules/auth/store/authSlice';
+import { baseApi } from '@/store/api/baseApi';
 import { useAppDispatch } from '@/store/hooks';
 import toast from 'react-hot-toast';
 
@@ -26,7 +27,10 @@ export function LoginPage() {
 
     try {
       const result = await login({ username, password }).unwrap();
+      // Limpiar cache anterior de RTK Query para asegurar que las vistas y estados correspondan al nuevo usuario
+      dispatch(baseApi.util.resetApiState());
       dispatch(setCredentials({ user: result.usuario, token: result.access_token }));
+      window.dispatchEvent(new CustomEvent('sigcs:permissions-updated'));
       toast.success('¡Bienvenido!');
       navigate('/seleccionar-unidad');
     } catch (error: any) {

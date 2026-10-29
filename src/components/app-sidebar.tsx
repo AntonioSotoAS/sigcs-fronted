@@ -36,53 +36,78 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     )
   }, [currentUser])
 
-      // Cargar las vistas permitidas dinámicamente según el rol del usuario
-      const { data: misVistas = [] } = useGetMisVistasQuery()
+  // Cargar las vistas permitidas dinámicamente según el rol del usuario
+  const {
+    data: misVistas = [],
+    isLoading: isLoadingVistas,
+    refetch: refetchMisVistas,
+  } = useGetMisVistasQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+    refetchOnFocus: true,
+  })
 
-      const dynamicNavGroups = React.useMemo<NavGroup[]>(() => {
-        if (!misVistas || misVistas.length === 0) {
-          return []
-        }
+  // Escuchar evento personalizado de actualización de permisos para refrescar el menú instantáneamente
+  React.useEffect(() => {
+    const handlePermissionsUpdated = () => {
+      refetchMisVistas()
+    }
+    window.addEventListener("sigcs:permissions-updated", handlePermissionsUpdated)
+    return () => {
+      window.removeEventListener("sigcs:permissions-updated", handlePermissionsUpdated)
+    }
+  }, [refetchMisVistas])
 
-      // Filtrar solo las que están activas
-      const activas = misVistas.filter((v) => v.activo)
+  // Refrescar vistas cuando cambie el usuario autenticado o su rol
+  React.useEffect(() => {
+    if (currentUser?.id) {
+      refetchMisVistas()
+    }
+  }, [currentUser?.id, currentUser?.rol?.id, refetchMisVistas])
 
-      // Agrupar por sección
-      const groupsMap: Record<string, NavItem[]> = {}
+  const dynamicNavGroups = React.useMemo<NavGroup[]>(() => {
+    if (!misVistas || misVistas.length === 0) {
+      return []
+    }
 
-      for (const vista of activas) {
-        const seccion = vista.seccion || "Principal"
-        if (!groupsMap[seccion]) {
-          groupsMap[seccion] = []
-        }
+    // Filtrar solo las que están activas
+    const activas = misVistas.filter((v) => v.activo)
 
-        groupsMap[seccion].push({
-          title: vista.nombre,
-          url: vista.url,
-          icon: renderLucideIcon(vista.icono, "h-4 w-4 shrink-0"),
-        })
+    // Agrupar por sección
+    const groupsMap: Record<string, NavItem[]> = {}
+
+    for (const vista of activas) {
+      const seccion = vista.seccion || "Principal"
+      if (!groupsMap[seccion]) {
+        groupsMap[seccion] = []
       }
 
-      const result: NavGroup[] = []
+      groupsMap[seccion].push({
+        title: vista.nombre,
+        url: vista.url,
+        icon: renderLucideIcon(vista.icono, "h-4 w-4 shrink-0"),
+      })
+    }
 
-      // 1. Añadir primero la sección "Principal" sin label para que aparezca limpia arriba
-      if (groupsMap["Principal"]) {
-        result.push({
-          items: groupsMap["Principal"],
-        })
-        delete groupsMap["Principal"]
-      }
+    const result: NavGroup[] = []
 
-      // 2. Añadir el resto de secciones con su label correspondiente (ej: "Configuraciones", etc.)
-      for (const [seccionLabel, items] of Object.entries(groupsMap)) {
-        result.push({
-          label: seccionLabel,
-          items,
-        })
-      }
+    // 1. Añadir primero la sección "Principal" sin label para que aparezca limpia arriba
+    if (groupsMap["Principal"]) {
+      result.push({
+        items: groupsMap["Principal"],
+      })
+      delete groupsMap["Principal"]
+    }
 
-      return result
-    }, [misVistas, isSuperAdmin])
+    // 2. Añadir el resto de secciones con su label correspondiente (ej: "Configuraciones", etc.)
+    for (const [seccionLabel, items] of Object.entries(groupsMap)) {
+      result.push({
+        label: seccionLabel,
+        items,
+      })
+    }
+
+    return result
+  }, [misVistas, isSuperAdmin])
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>
@@ -95,7 +120,17 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </div>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain groups={dynamicNavGroups} />
+        {isLoadingVistas && (!misVistas || misVistas.length === 0) ? (
+          <div className="p-3 space-y-2">
+            <div className="h-4 bg-muted/60 animate-pulse rounded w-2/3 mb-3" />
+            <div className="h-8 bg-muted/40 animate-pulse rounded" />
+            <div className="h-8 bg-muted/40 animate-pulse rounded" />
+            <div className="h-8 bg-muted/40 animate-pulse rounded" />
+            <div className="h-8 bg-muted/40 animate-pulse rounded" />
+          </div>
+        ) : (
+          <NavMain groups={dynamicNavGroups} />
+        )}
       </SidebarContent>
       <SidebarFooter>
         <NavUser />

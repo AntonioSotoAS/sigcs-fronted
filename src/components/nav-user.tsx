@@ -23,6 +23,7 @@ import {
 import { EllipsisVerticalIcon, LogOutIcon, RefreshCwIcon, DownloadIcon } from "lucide-react"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import { logout } from "@/modules/auth/store/authSlice"
+import { baseApi } from "@/store/api/baseApi"
 import { useGetUsuarioQuery } from "@/modules/usuario/api/usuarioApi"
 
 export function NavUser({
@@ -126,6 +127,7 @@ export function NavUser({
   const handleLogout = () => {
     localStorage.removeItem("active_unidad_gestion")
     dispatch(logout())
+    dispatch(baseApi.util.resetApiState())
     navigate("/", { replace: true })
   }
 

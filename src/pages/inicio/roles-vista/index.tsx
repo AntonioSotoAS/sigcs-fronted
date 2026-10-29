@@ -152,6 +152,9 @@ export function RolesVistaPage() {
         data: { vistaIds: selectedVistaIds },
       }).unwrap();
 
+      // Notificar al menú lateral para que recargue inmediatamente las vistas
+      window.dispatchEvent(new CustomEvent('sigcs:permissions-updated'));
+
       toast.success(
         `Permisos actualizados para el rol ${selectedRole?.nombre || ''} exitosamente.`
       );
