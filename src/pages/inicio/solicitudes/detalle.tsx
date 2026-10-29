@@ -74,6 +74,8 @@ import {
 } from '@/modules/solicitud/api/solicitudApi';
 import { useGetUsuariosQuery } from '@/modules/usuario/api/usuarioApi';
 import { useAppSelector } from '@/store/hooks';
+import { MediaFileUploader } from '@/components/media-file-uploader';
+import { getFullMediaUrl } from '@/modules/media/api/mediaApi';
 import toast from 'react-hot-toast';
 
 export function SolicitudesDetallePage() {
@@ -108,6 +110,8 @@ export function SolicitudesDetallePage() {
   // Form states for modals
   const [selectedTecnicoId, setSelectedTecnicoId] = useState<string>('');
   const [derivarComentario, setDerivarComentario] = useState<string>('');
+  const [derivarArchivoUrl, setDerivarArchivoUrl] = useState<string>('');
+  const [derivarArchivoNombre, setDerivarArchivoNombre] = useState<string>('');
 
   const [completarComentario, setCompletarComentario] = useState<string>('');
   const [completarArchivoUrl, setCompletarArchivoUrl] = useState<string>('');
@@ -174,11 +178,15 @@ export function SolicitudesDetallePage() {
         data: {
           tecnicoId: parseInt(selectedTecnicoId, 10),
           comentario: derivarComentario || undefined,
+          archivoUrl: derivarArchivoUrl || undefined,
+          archivoNombre: derivarArchivoNombre || undefined,
         },
       }).unwrap();
       toast.success('Solicitud derivada exitosamente.');
       setModalDerivarOpen(false);
       setDerivarComentario('');
+      setDerivarArchivoUrl('');
+      setDerivarArchivoNombre('');
       setSelectedTecnicoId('');
     } catch (err: any) {
       toast.error(err?.data?.message || 'Error al derivar la solicitud.');
@@ -759,6 +767,40 @@ export function SolicitudesDetallePage() {
                             <p className="text-foreground mt-0.5">{etapa.observacion}</p>
                           </div>
                         )}
+
+                        {/* Documentos o evidencias adjuntas a esta etapa */}
+                        {(() => {
+                          const etapaAdjuntos = (solicitud.adjuntos || []).filter(
+                            (a) =>
+                              a.etapa?.id === etapa.id ||
+                              (etapa.orden === 4 && a.tipo === 'DERIVACION') ||
+                              (etapa.orden === 1 && a.tipo === 'SOLICITUD') ||
+                              (etapa.orden === 7 && a.tipo === 'CONFORMIDAD')
+                          );
+                          if (etapaAdjuntos.length === 0) return null;
+                          return (
+                            <div className="mt-2.5 pt-2 border-t border-border/50 flex flex-wrap items-center gap-2">
+                              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+                                <Paperclip className="h-3 w-3" />
+                                Adjunto en Media:
+                              </span>
+                              {etapaAdjuntos.map((a) => (
+                                <a
+                                  key={a.id}
+                                  href={getFullMediaUrl(a.archivoUrl)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-800 bg-emerald-100/80 hover:bg-emerald-200/90 dark:text-emerald-300 dark:bg-emerald-950/40 py-1 px-2.5 rounded border border-emerald-300 dark:border-emerald-800 transition-colors shadow-2xs"
+                                  title={`Ver archivo en ${a.archivoUrl}`}
+                                >
+                                  <FileText className="h-3 w-3 shrink-0" />
+                                  <span className="max-w-[200px] truncate">{a.nombre}</span>
+                                  <span className="text-[9px] opacity-75 font-mono">({a.tipo})</span>
+                                </a>
+                              ))}
+                            </div>
+                          );
+                        })()}
                       </div>
                     </div>
                   );
@@ -831,7 +873,7 @@ export function SolicitudesDetallePage() {
                       </div>
 
                       <a
-                        href={adj.archivoUrl}
+                        href={getFullMediaUrl(adj.archivoUrl)}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex items-center justify-center gap-1.5 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 py-1.5 px-3 rounded border border-red-200 transition-colors"
@@ -1042,11 +1084,11 @@ export function SolicitudesDetallePage() {
 
         {/* MODAL 1: Derivar Solicitud */}
         <Dialog open={modalDerivarOpen} onOpenChange={setModalDerivarOpen}>
-          <DialogContent className="sm:max-w-md">
+          <DialogContent className="sm:max-w-lg">
             <DialogHeader>
               <DialogTitle>Derivar Solicitud a Técnico / Servidor</DialogTitle>
               <DialogDescription>
-                Asigna el técnico del área {solicitud.areaDestino?.nombre} que ejecutará la atención.
+                Asigna el técnico del área {solicitud.areaDestino?.nombre} que ejecutará la atención y adjunta el proveído o memorando oficial de pase.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-2">
@@ -1075,6 +1117,24 @@ export function SolicitudesDetallePage() {
                   rows={3}
                 />
               </Field>
+
+              <div className="pt-2 border-t">
+                <MediaFileUploader
+                  targetPath="solicitudes/derivaciones"
+                  label="Documento de Derivación / Proveído / Memo (Opcional)"
+                  description="Sube el proveído o memorando oficial de asignación. Se guardará en /media/solicitudes/derivaciones."
+                  initialUrl={derivarArchivoUrl}
+                  initialName={derivarArchivoNombre}
+                  onFileUploaded={(data) => {
+                    setDerivarArchivoUrl(data.url);
+                    setDerivarArchivoNombre(data.originalName);
+                  }}
+                  onFileRemoved={() => {
+                    setDerivarArchivoUrl('');
+                    setDerivarArchivoNombre('');
+                  }}
+                />
+              </div>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setModalDerivarOpen(false)} disabled={isDerivando}>
@@ -1108,39 +1168,38 @@ export function SolicitudesDetallePage() {
                 />
               </Field>
 
-              <div className="grid grid-cols-2 gap-3">
-                <Field>
-                  <FieldLabel>Nombre de la Evidencia (Opcional)</FieldLabel>
-                  <Input
-                    placeholder="ej. Informe_Tecnico_01.pdf"
-                    value={completarArchivoNombre}
-                    onChange={(e) => setCompletarArchivoNombre(e.target.value)}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel>Tipo de Evidencia</FieldLabel>
-                  <Select value={completarTipoArchivo} onValueChange={(v) => setCompletarTipoArchivo(v || 'INFORME_TECNICO')}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="INFORME_TECNICO">Informe Técnico</SelectItem>
-                      <SelectItem value="ACTA_ENTREGA">Acta de Entrega</SelectItem>
-                      <SelectItem value="CARGO">Cargo Firmado</SelectItem>
-                      <SelectItem value="EVIDENCIA">Captura / Evidencia</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </Field>
-              </div>
-
               <Field>
-                <FieldLabel>URL / Archivo de Evidencia (Opcional)</FieldLabel>
-                <Input
-                  placeholder="ej. /api/media/documentos/informe.pdf"
-                  value={completarArchivoUrl}
-                  onChange={(e) => setCompletarArchivoUrl(e.target.value)}
-                />
+                <FieldLabel>Tipo de Evidencia</FieldLabel>
+                <Select value={completarTipoArchivo} onValueChange={(v) => setCompletarTipoArchivo(v || 'INFORME_TECNICO')}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="INFORME_TECNICO">Informe Técnico</SelectItem>
+                    <SelectItem value="ACTA_ENTREGA">Acta de Entrega</SelectItem>
+                    <SelectItem value="CARGO">Cargo Firmado</SelectItem>
+                    <SelectItem value="EVIDENCIA">Captura / Evidencia</SelectItem>
+                  </SelectContent>
+                </Select>
               </Field>
+
+              <div className="pt-2 border-t">
+                <MediaFileUploader
+                  targetPath="solicitudes/atenciones"
+                  label="Archivo de Evidencia o Informe Técnico (Opcional)"
+                  description="Sube el informe técnico, acta o constancia firmada. Se guardará en /media/solicitudes/atenciones."
+                  initialUrl={completarArchivoUrl}
+                  initialName={completarArchivoNombre}
+                  onFileUploaded={(data) => {
+                    setCompletarArchivoUrl(data.url);
+                    setCompletarArchivoNombre(data.originalName);
+                  }}
+                  onFileRemoved={() => {
+                    setCompletarArchivoUrl('');
+                    setCompletarArchivoNombre('');
+                  }}
+                />
+              </div>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setModalCompletarOpen(false)} disabled={isCompletando}>
@@ -1156,7 +1215,7 @@ export function SolicitudesDetallePage() {
 
         {/* MODAL 3: Dar Conformidad */}
         <Dialog open={modalConformidadOpen} onOpenChange={setModalConformidadOpen}>
-          <DialogContent className="sm:max-w-md">
+          <DialogContent className="sm:max-w-lg">
             <DialogHeader>
               <DialogTitle>Otorga tu Conformidad</DialogTitle>
               <DialogDescription>
@@ -1167,20 +1226,30 @@ export function SolicitudesDetallePage() {
               <Field>
                 <FieldLabel>Comentarios de Conformidad (Opcional)</FieldLabel>
                 <Textarea
-                  placeholder="ej. Se verificó el funcionamiento correcto del equipo..."
+                  placeholder="ej. Se verificó el funcionamiento correcto del equipo y se recibió el bien a entera satisfacción..."
                   value={conformidadComentario}
                   onChange={(e) => setConformidadComentario(e.target.value)}
                   rows={3}
                 />
               </Field>
-              <Field>
-                <FieldLabel>Documento de Conformidad o Firma (Opcional)</FieldLabel>
-                <Input
-                  placeholder="ej. /api/media/documentos/conformidad_firmada.pdf"
-                  value={conformidadArchivoUrl}
-                  onChange={(e) => setConformidadArchivoUrl(e.target.value)}
+
+              <div className="pt-2 border-t">
+                <MediaFileUploader
+                  targetPath="solicitudes/conformidades"
+                  label="Documento de Conformidad o Cargo Firmado (Opcional)"
+                  description="Sube el documento o constancia de recepción firmado por el solicitante. Se guardará en /media/solicitudes/conformidades."
+                  initialUrl={conformidadArchivoUrl}
+                  initialName={conformidadArchivoNombre}
+                  onFileUploaded={(data) => {
+                    setConformidadArchivoUrl(data.url);
+                    setConformidadArchivoNombre(data.originalName);
+                  }}
+                  onFileRemoved={() => {
+                    setConformidadArchivoUrl('');
+                    setConformidadArchivoNombre('');
+                  }}
                 />
-              </Field>
+              </div>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setModalConformidadOpen(false)} disabled={isConformando}>
@@ -1229,32 +1298,14 @@ export function SolicitudesDetallePage() {
 
         {/* MODAL 5: Subir Evidencia Adicional */}
         <Dialog open={modalAdjuntoOpen} onOpenChange={setModalAdjuntoOpen}>
-          <DialogContent className="sm:max-w-md">
+          <DialogContent className="sm:max-w-lg">
             <DialogHeader>
               <DialogTitle>Adjuntar Evidencia Adicional</DialogTitle>
               <DialogDescription>
-                Sube o enlaza un nuevo archivo al expediente de esta solicitud.
+                Sube un nuevo archivo al expediente digital de esta solicitud mediante el módulo Media.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-2">
-              <Field>
-                <FieldLabel>Nombre del Archivo *</FieldLabel>
-                <Input
-                  placeholder="ej. Fotografia_Equipo.png"
-                  value={adjuntoNombre}
-                  onChange={(e) => setAdjuntoNombre(e.target.value)}
-                  required
-                />
-              </Field>
-              <Field>
-                <FieldLabel>URL del Archivo *</FieldLabel>
-                <Input
-                  placeholder="ej. /api/media/documentos/foto.png"
-                  value={adjuntoUrl}
-                  onChange={(e) => setAdjuntoUrl(e.target.value)}
-                  required
-                />
-              </Field>
               <Field>
                 <FieldLabel>Tipo de Documento</FieldLabel>
                 <Select value={adjuntoTipo} onValueChange={(v) => setAdjuntoTipo(v || 'EVIDENCIA')}>
@@ -1267,10 +1318,12 @@ export function SolicitudesDetallePage() {
                     <SelectItem value="ACTA_ENTREGA">Acta de Entrega</SelectItem>
                     <SelectItem value="CARGO">Cargo</SelectItem>
                     <SelectItem value="CONFORMIDAD">Conformidad</SelectItem>
+                    <SelectItem value="DERIVACION">Proveído / Derivación</SelectItem>
                     <SelectItem value="OTRO">Otro</SelectItem>
                   </SelectContent>
                 </Select>
               </Field>
+
               <Field>
                 <FieldLabel>Descripción (Opcional)</FieldLabel>
                 <Input
@@ -1279,12 +1332,30 @@ export function SolicitudesDetallePage() {
                   onChange={(e) => setAdjuntoDesc(e.target.value)}
                 />
               </Field>
+
+              <div className="pt-2 border-t">
+                <MediaFileUploader
+                  targetPath="solicitudes/evidencias"
+                  label="Archivo a Adjuntar *"
+                  description="Sube el archivo en PDF, imagen, Word o Excel. Se guardará en /media/solicitudes/evidencias."
+                  initialUrl={adjuntoUrl}
+                  initialName={adjuntoNombre}
+                  onFileUploaded={(data) => {
+                    setAdjuntoUrl(data.url);
+                    setAdjuntoNombre(data.originalName);
+                  }}
+                  onFileRemoved={() => {
+                    setAdjuntoUrl('');
+                    setAdjuntoNombre('');
+                  }}
+                />
+              </div>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setModalAdjuntoOpen(false)} disabled={isSubiendoAdjunto}>
                 Cancelar
               </Button>
-              <Button onClick={handleSubirAdjunto} disabled={isSubiendoAdjunto} className="bg-red-700 hover:bg-red-800 text-white">
+              <Button onClick={handleSubirAdjunto} disabled={isSubiendoAdjunto || !adjuntoUrl} className="bg-red-700 hover:bg-red-800 text-white">
                 {isSubiendoAdjunto && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Guardar Evidencia
               </Button>

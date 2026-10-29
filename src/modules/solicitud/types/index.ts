@@ -94,6 +94,8 @@ export interface CreateSolicitudDto {
 export interface DerivarSolicitudDto {
   tecnicoId: number;
   comentario?: string;
+  archivoUrl?: string;
+  archivoNombre?: string;
 }
 
 export interface CompletarEtapaDto {

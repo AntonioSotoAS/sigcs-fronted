@@ -42,6 +42,7 @@ import { useGetUnidadesGestionQuery } from '@/modules/unidad-gestion/api/unidadG
 import { useCreateSolicitudMutation } from '@/modules/solicitud/api/solicitudApi';
 import { useAppSelector } from '@/store/hooks';
 import { FlujoIntegralBanner } from '@/components/flujo-integral-banner';
+import { MediaFileUploader } from '@/components/media-file-uploader';
 import toast from 'react-hot-toast';
 
 export function SolicitudesNuevaPage() {
@@ -78,6 +79,8 @@ export function SolicitudesNuevaPage() {
   const [prioridad, setPrioridad] = useState<string>('MEDIA');
   const [asunto, setAsunto] = useState<string>('');
   const [descripcion, setDescripcion] = useState<string>('');
+  const [archivoUrl, setArchivoUrl] = useState<string>('');
+  const [archivoNombre, setArchivoNombre] = useState<string>('');
 
   // Procedimientos filtrados según el área destino seleccionada
   const procedimientosDestinoDisponibles = useMemo(() => {
@@ -182,17 +185,15 @@ export function SolicitudesNuevaPage() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    const asunto = (formData.get('asunto') as string)?.trim();
-    const descripcion = (formData.get('descripcion') as string)?.trim();
-    const archivoUrl = (formData.get('archivoUrl') as string)?.trim();
-    const archivoNombre = (formData.get('archivoNombre') as string)?.trim();
+    const asuntoVal = (formData.get('asunto') as string)?.trim() || asunto;
+    const descVal = (formData.get('descripcion') as string)?.trim() || descripcion;
 
     if (!selectedUnidadId || !selectedAreaSolicitanteId || !selectedAreaDestinoId) {
       toast.error('Por favor selecciona la Unidad y el Área Destino.');
       return;
     }
 
-    if (!asunto || !descripcion) {
+    if (!asuntoVal || !descVal) {
       toast.error('El asunto y la descripción son obligatorios.');
       return;
     }
@@ -204,8 +205,8 @@ export function SolicitudesNuevaPage() {
         areaSolicitanteId: parseInt(selectedAreaSolicitanteId, 10),
         areaDestinoId: parseInt(selectedAreaDestinoId, 10),
         procedimientoDestinoId: selectedProcedimientoDestinoId ? parseInt(selectedProcedimientoDestinoId, 10) : undefined,
-        asunto,
-        descripcion,
+        asunto: asuntoVal,
+        descripcion: descVal,
         prioridad,
         archivoUrl: archivoUrl || undefined,
         archivoNombre: archivoNombre || undefined,
@@ -639,23 +640,22 @@ export function SolicitudesNuevaPage() {
                   />
                 </Field>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t">
-                  <Field>
-                    <FieldLabel htmlFor="archivoNombre">Nombre del Sustento / Adjunto (Opcional)</FieldLabel>
-                    <Input
-                      id="archivoNombre"
-                      name="archivoNombre"
-                      placeholder="ej. Solicitud_Firmada_SegundaSala.pdf"
-                    />
-                  </Field>
-                  <Field>
-                    <FieldLabel htmlFor="archivoUrl">URL / Archivo de Sustento (Opcional)</FieldLabel>
-                    <Input
-                      id="archivoUrl"
-                      name="archivoUrl"
-                      placeholder="ej. /api/media/documentos/requerimiento.pdf"
-                    />
-                  </Field>
+                <div className="pt-2 border-t">
+                  <MediaFileUploader
+                    targetPath="solicitudes/sustentos"
+                    label="Documento de Sustento o Requerimiento Formal (Opcional)"
+                    description="Sube la solicitud formal en PDF, proveído u oficio que sustenta este requerimiento. Se guardará en /media/solicitudes/sustentos."
+                    initialUrl={archivoUrl}
+                    initialName={archivoNombre}
+                    onFileUploaded={(data) => {
+                      setArchivoUrl(data.url);
+                      setArchivoNombre(data.originalName);
+                    }}
+                    onFileRemoved={() => {
+                      setArchivoUrl('');
+                      setArchivoNombre('');
+                    }}
+                  />
                 </div>
               </CardContent>
             </Card>
