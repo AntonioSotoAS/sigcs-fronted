@@ -245,7 +245,7 @@ export function SolicitudesNuevaPage() {
           </div>
         </header>
 
-        <div className="flex flex-1 flex-col gap-6 p-4 pt-8 max-w-4xl w-full mx-auto">
+        <div className="flex flex-1 flex-col gap-6 p-4 pt-8 max-w-5xl w-full mx-auto">
           <div>
             <h2 className="text-2xl font-bold tracking-tight flex items-center gap-2">
               <ClipboardList className="h-6 w-6 text-red-700" />
@@ -255,6 +255,12 @@ export function SolicitudesNuevaPage() {
               Registra una necesidad operativa hacia Logística, Informática o Gestión Humana con trazabilidad de calidad total.
             </p>
           </div>
+
+          {/* Mapa Visual del Flujo Integral */}
+          <FlujoIntegralBanner
+            defaultExpanded={true}
+            onSelectPillar={handleSelectPillar}
+          />
 
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* 1. Contexto de Origen */}
@@ -341,51 +347,186 @@ export function SolicitudesNuevaPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-4 space-y-4">
-                {/* 3 Support Pillar Shortcut Buttons */}
+                {/* 3 Support Pillar Shortcut Cards con diseño idéntico al diagrama oficial */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {/* Informática / TI */}
                   <div
                     onClick={() => handleSelectPillar('TI')}
-                    className="p-3.5 rounded-lg border-2 border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 cursor-pointer transition-all flex flex-col justify-between"
+                    className={`p-4 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between ${
+                      isTISelected
+                        ? 'border-blue-500 bg-blue-50/60 ring-2 ring-blue-300 shadow-sm dark:bg-blue-950/30'
+                        : 'border-slate-200 hover:border-blue-300 hover:bg-blue-50/20'
+                    }`}
                   >
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="p-2 rounded bg-blue-100 text-blue-700">
-                        <Laptop className="h-4 w-4" />
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          <div className="p-2 rounded-lg bg-blue-600 text-white shadow-xs">
+                            <Laptop className="h-4 w-4" />
+                          </div>
+                          <span className="font-bold text-sm text-blue-950 dark:text-blue-100">
+                            Informática / TI
+                          </span>
+                        </div>
+                        {isTISelected && <CheckCircle2 className="h-4 w-4 text-blue-600" />}
                       </div>
-                      <span className="font-bold text-sm text-foreground">Informática / TI</span>
+                      <p className="text-xs text-muted-foreground mb-3">
+                        Soporte técnico, cambio de clave, equipos e incidencias técnicas.
+                      </p>
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      Soporte técnico, cambio de clave, equipos, incidencias técnicas.
-                    </p>
+
+                    <div className="flex flex-wrap gap-1.5 pt-2 border-t border-blue-100 dark:border-blue-900/50">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSelectPillar('TI', 'Soporte técnico: Falla en equipo informático de Sala');
+                        }}
+                        className="text-[11px] font-medium bg-blue-100 hover:bg-blue-200 text-blue-800 px-2 py-0.5 rounded-md transition-colors"
+                      >
+                        • Soporte técnico
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSelectPillar('TI', 'Cambio de clave y restablecimiento de accesos institucionales');
+                        }}
+                        className="text-[11px] font-medium bg-blue-100 hover:bg-blue-200 text-blue-800 px-2 py-0.5 rounded-md transition-colors"
+                      >
+                        • Cambio de clave
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSelectPillar('TI', 'Requerimiento de equipo informático o periféricos');
+                        }}
+                        className="text-[11px] font-medium bg-blue-100 hover:bg-blue-200 text-blue-800 px-2 py-0.5 rounded-md transition-colors"
+                      >
+                        • Equipos
+                      </button>
+                    </div>
                   </div>
 
+                  {/* Logística */}
                   <div
                     onClick={() => handleSelectPillar('LOGISTICA')}
-                    className="p-3.5 rounded-lg border-2 border-slate-200 hover:border-amber-500 hover:bg-amber-50/50 cursor-pointer transition-all flex flex-col justify-between"
+                    className={`p-4 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between ${
+                      isLogisticaSelected
+                        ? 'border-emerald-500 bg-emerald-50/60 ring-2 ring-emerald-300 shadow-sm dark:bg-emerald-950/30'
+                        : 'border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/20'
+                    }`}
                   >
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="p-2 rounded bg-amber-100 text-amber-700">
-                        <PackageCheck className="h-4 w-4" />
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          <div className="p-2 rounded-lg bg-emerald-600 text-white shadow-xs">
+                            <PackageCheck className="h-4 w-4" />
+                          </div>
+                          <span className="font-bold text-sm text-emerald-950 dark:text-emerald-100">
+                            Logística
+                          </span>
+                        </div>
+                        {isLogisticaSelected && <CheckCircle2 className="h-4 w-4 text-emerald-600" />}
                       </div>
-                      <span className="font-bold text-sm text-foreground">Logística</span>
+                      <p className="text-xs text-muted-foreground mb-3">
+                        Tóner, materiales, suministros de oficina y requerimientos patrimoniales.
+                      </p>
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      Tóner, útiles de oficina, papelería, mobiliario, materiales.
-                    </p>
+
+                    <div className="flex flex-wrap gap-1.5 pt-2 border-t border-emerald-100 dark:border-emerald-900/50">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSelectPillar('LOGISTICA', 'Requerimiento de tóner para impresora de Sala');
+                        }}
+                        className="text-[11px] font-medium bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2 py-0.5 rounded-md transition-colors"
+                      >
+                        • Tóner
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSelectPillar('LOGISTICA', 'Solicitud de útiles y materiales de oficina');
+                        }}
+                        className="text-[11px] font-medium bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2 py-0.5 rounded-md transition-colors"
+                      >
+                        • Materiales
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSelectPillar('LOGISTICA', 'Requerimiento logístico y abastecimiento');
+                        }}
+                        className="text-[11px] font-medium bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-2 py-0.5 rounded-md transition-colors"
+                      >
+                        • Requerimientos
+                      </button>
+                    </div>
                   </div>
 
+                  {/* Gestión Humana */}
                   <div
                     onClick={() => handleSelectPillar('RRHH')}
-                    className="p-3.5 rounded-lg border-2 border-slate-200 hover:border-purple-500 hover:bg-purple-50/50 cursor-pointer transition-all flex flex-col justify-between"
+                    className={`p-4 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between ${
+                      isRRHHSelected
+                        ? 'border-orange-500 bg-orange-50/60 ring-2 ring-orange-300 shadow-sm dark:bg-orange-950/30'
+                        : 'border-slate-200 hover:border-orange-300 hover:bg-orange-50/20'
+                    }`}
                   >
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="p-2 rounded bg-purple-100 text-purple-700">
-                        <Users2 className="h-4 w-4" />
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          <div className="p-2 rounded-lg bg-orange-600 text-white shadow-xs">
+                            <Users2 className="h-4 w-4" />
+                          </div>
+                          <span className="font-bold text-sm text-orange-950 dark:text-orange-100">
+                            Gestión Humana
+                          </span>
+                        </div>
+                        {isRRHHSelected && <CheckCircle2 className="h-4 w-4 text-orange-600" />}
                       </div>
-                      <span className="font-bold text-sm text-foreground">Gestión Humana</span>
+                      <p className="text-xs text-muted-foreground mb-3">
+                        Capacitación, competencias, personal de apoyo y bienestar institucional.
+                      </p>
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      Capacitación, competencias, personal de apoyo, bienestar.
-                    </p>
+
+                    <div className="flex flex-wrap gap-1.5 pt-2 border-t border-orange-100 dark:border-orange-900/50">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSelectPillar('RRHH', 'Solicitud de capacitación en SGC ISO 9001');
+                        }}
+                        className="text-[11px] font-medium bg-orange-100 hover:bg-orange-200 text-orange-800 px-2 py-0.5 rounded-md transition-colors"
+                      >
+                        • Capacitación
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSelectPillar('RRHH', 'Requerimiento de personal y apoyo operativo');
+                        }}
+                        className="text-[11px] font-medium bg-orange-100 hover:bg-orange-200 text-orange-800 px-2 py-0.5 rounded-md transition-colors"
+                      >
+                        • Personal
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSelectPillar('RRHH', 'Evaluación y fortalecimiento de competencias');
+                        }}
+                        className="text-[11px] font-medium bg-orange-100 hover:bg-orange-200 text-orange-800 px-2 py-0.5 rounded-md transition-colors"
+                      >
+                        • Competencias
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -461,6 +602,8 @@ export function SolicitudesNuevaPage() {
                     <Input
                       id="asunto"
                       name="asunto"
+                      value={asunto}
+                      onChange={(e) => setAsunto(e.target.value)}
                       placeholder="ej. Requerimiento de 2 tóners negros para impresora del pool de secretaría"
                       maxLength={255}
                       required
@@ -488,6 +631,8 @@ export function SolicitudesNuevaPage() {
                   <Textarea
                     id="descripcion"
                     name="descripcion"
+                    value={descripcion}
+                    onChange={(e) => setDescripcion(e.target.value)}
                     placeholder="Detalla los ítems requeridos, la justificación de la necesidad o la falla experimentada..."
                     rows={4}
                     required

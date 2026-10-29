@@ -54,6 +54,14 @@ import {
   User,
   ShieldCheck,
   Printer,
+  PenTool,
+  Mail,
+  ClipboardCheck,
+  Wrench,
+  CheckCircle,
+  BarChart3,
+  Search,
+  Layers,
 } from 'lucide-react';
 import {
   useGetSolicitudQuery,
@@ -566,17 +574,109 @@ export function SolicitudesDetallePage() {
             </Card>
           </div>
 
-          {/* Stepper / Flujo de Etapas */}
+          {/* Resultado para Auditoría SGC ISO 9001 (Panel Oficial según Diagrama) */}
+          <Card className="border border-emerald-200 bg-emerald-50/40 dark:bg-emerald-950/20 shadow-xs">
+            <CardHeader className="py-3 px-4 border-b border-emerald-200/60 bg-emerald-100/40 dark:bg-emerald-900/30">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-sm font-bold text-emerald-950 dark:text-emerald-200 flex items-center gap-2">
+                  <CheckCircle className="h-4 w-4 text-emerald-700" />
+                  Resultado para auditoría (Control de Calidad ISO 9001)
+                </CardTitle>
+                <Badge variant="outline" className="border-emerald-300 text-emerald-800 bg-white dark:bg-slate-900 font-semibold text-[11px]">
+                  Ficha Forense Oficial
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="p-4 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
+              <div className="bg-white dark:bg-slate-900 p-3 rounded-lg border border-emerald-100 dark:border-emerald-950 shadow-2xs">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                  Quién solicitó
+                </span>
+                <span className="font-bold text-slate-900 dark:text-slate-100 block truncate">
+                  {solicitud.solicitante?.nombres} {solicitud.solicitante?.apellidoPaterno}
+                </span>
+                <span className="text-[11px] text-muted-foreground block truncate">
+                  {solicitud.areaSolicitante?.nombre}
+                </span>
+              </div>
+
+              <div className="bg-white dark:bg-slate-900 p-3 rounded-lg border border-emerald-100 dark:border-emerald-950 shadow-2xs">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                  Qué área atendió
+                </span>
+                <span className="font-bold text-slate-900 dark:text-slate-100 block truncate">
+                  {solicitud.areaDestino?.nombre}
+                </span>
+                <span className="text-[11px] text-blue-700 font-medium block truncate">
+                  {solicitud.procedimientoDestino?.codigo}
+                </span>
+              </div>
+
+              <div className="bg-white dark:bg-slate-900 p-3 rounded-lg border border-emerald-100 dark:border-emerald-950 shadow-2xs">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                  Quién recibió y derivó
+                </span>
+                <span className="font-bold text-slate-900 dark:text-slate-100 block truncate">
+                  {solicitud.areaDestino?.responsable
+                    ? `${solicitud.areaDestino.responsable.nombres} ${solicitud.areaDestino.responsable.apellidoPaterno}`
+                    : 'Jefatura de Área'}
+                </span>
+                <span className="text-[11px] text-muted-foreground block truncate">
+                  Jefe de Área Responsable
+                </span>
+              </div>
+
+              <div className="bg-white dark:bg-slate-900 p-3 rounded-lg border border-emerald-100 dark:border-emerald-950 shadow-2xs">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                  Documentos adjuntos
+                </span>
+                <span className="font-bold text-emerald-800 dark:text-emerald-300 block">
+                  {solicitud.adjuntos?.length || 0} evidencia(s)
+                </span>
+                <span className="text-[11px] text-muted-foreground block truncate">
+                  Informes, pecosas y actas
+                </span>
+              </div>
+
+              <div className="bg-white dark:bg-slate-900 p-3 rounded-lg border border-emerald-100 dark:border-emerald-950 shadow-2xs">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                  Cuándo se cerró
+                </span>
+                <span className="font-bold text-slate-900 dark:text-slate-100 block">
+                  {solicitud.fechaCierre
+                    ? new Date(solicitud.fechaCierre).toLocaleDateString()
+                    : 'En atención'}
+                </span>
+                <span className="text-[11px] text-muted-foreground block">
+                  {solicitud.fechaCierre ? 'Conforme SGC' : 'Plazo vigente'}
+                </span>
+              </div>
+
+              <div className="bg-white dark:bg-slate-900 p-3 rounded-lg border border-emerald-100 dark:border-emerald-950 shadow-2xs">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                  Trazabilidad completa
+                </span>
+                <span className="font-bold text-slate-900 dark:text-slate-100 block">
+                  {solicitud.movimientos?.length || 0} eventos
+                </span>
+                <span className="text-[11px] text-emerald-700 font-semibold block">
+                  Bitácora inmutable ✓
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Stepper / Flujo de Etapas (8 Pasos Oficiales) */}
           <Card className="border shadow-xs">
             <CardHeader className="bg-muted/30 py-3 px-4 border-b">
               <div className="flex items-center justify-between">
                 <div>
                   <CardTitle className="text-sm font-semibold flex items-center gap-2">
                     <GitBranch className="h-4 w-4 text-red-700" />
-                    Flujo de Ejecución del Procedimiento (Etapas Instanciadas)
+                    Flujo de Ejecución del Procedimiento (8 Pasos Oficiales)
                   </CardTitle>
                   <CardDescription className="text-xs">
-                    Seguimiento paso a paso según el diseño normado del procedimiento.
+                    Secuencia paso a paso de atención y auditoría institucional.
                   </CardDescription>
                 </div>
                 <span className="text-xs font-mono font-medium text-muted-foreground">
@@ -585,82 +685,84 @@ export function SolicitudesDetallePage() {
               </div>
             </CardHeader>
             <CardContent className="p-4">
-              <div className="space-y-4">
-                {(solicitud.etapas || []).map((etapa, idx) => (
-                  <div
-                    key={etapa.id}
-                    className={`flex items-start gap-4 p-3.5 rounded-lg border transition-all ${
-                      etapa.estado === 'COMPLETADO'
-                        ? 'bg-emerald-50/30 border-emerald-200 dark:bg-emerald-950/10'
-                        : etapa.estado === 'EN_PROCESO'
-                        ? 'bg-blue-50/40 border-blue-300 dark:bg-blue-950/20 shadow-xs'
-                        : etapa.estado === 'OBSERVADO'
-                        ? 'bg-red-50/40 border-red-300'
-                        : 'bg-muted/20 border-border opacity-70'
-                    }`}
-                  >
-                    <div className="flex flex-col items-center">
-                      <div
-                        className={`h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold ${
-                          etapa.estado === 'COMPLETADO'
-                            ? 'bg-emerald-600 text-white'
-                            : etapa.estado === 'EN_PROCESO'
-                            ? 'bg-blue-600 text-white ring-4 ring-blue-100'
-                            : etapa.estado === 'OBSERVADO'
-                            ? 'bg-red-600 text-white'
-                            : 'bg-muted text-muted-foreground'
-                        }`}
-                      >
-                        {etapa.estado === 'COMPLETADO' ? '✓' : etapa.orden}
+              <div className="space-y-3">
+                {(solicitud.etapas || []).map((etapa) => {
+                  return (
+                    <div
+                      key={etapa.id}
+                      className={`flex items-start gap-3.5 p-3.5 rounded-lg border transition-all ${
+                        etapa.estado === 'COMPLETADO'
+                          ? 'bg-emerald-50/40 border-emerald-200 dark:bg-emerald-950/15'
+                          : etapa.estado === 'EN_PROCESO'
+                          ? 'bg-blue-50/50 border-blue-400 dark:bg-blue-950/25 shadow-xs ring-1 ring-blue-300/60'
+                          : etapa.estado === 'OBSERVADO'
+                          ? 'bg-red-50/40 border-red-300'
+                          : 'bg-muted/15 border-border/80 opacity-70'
+                      }`}
+                    >
+                      <div className="flex flex-col items-center">
+                        <div
+                          className={`h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold ${
+                            etapa.estado === 'COMPLETADO'
+                              ? 'bg-emerald-600 text-white'
+                              : etapa.estado === 'EN_PROCESO'
+                              ? 'bg-blue-600 text-white ring-4 ring-blue-100'
+                              : etapa.estado === 'OBSERVADO'
+                              ? 'bg-red-600 text-white'
+                              : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                          }`}
+                        >
+                          {etapa.estado === 'COMPLETADO' ? '✓' : etapa.orden}
+                        </div>
+                      </div>
+
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold text-sm text-foreground">
+                              {etapa.nombre}
+                            </span>
+                            <Badge variant="outline" className="text-[10px] font-normal uppercase">
+                              {etapa.tipoPaso}
+                            </Badge>
+                          </div>
+                          {getEtapaEstadoBadge(etapa.estado)}
+                        </div>
+
+                        {etapa.descripcion && (
+                          <p className="text-xs text-muted-foreground mt-0.5">
+                            {etapa.descripcion}
+                          </p>
+                        )}
+
+                        {/* Responsable & Fechas */}
+                        <div className="flex flex-wrap items-center gap-4 mt-2 text-[11px] text-muted-foreground">
+                          {etapa.responsable && (
+                            <span className="flex items-center gap-1 font-medium text-foreground">
+                              <User className="h-3 w-3 text-muted-foreground" />
+                              {etapa.responsable.nombres} {etapa.responsable.apellidoPaterno}
+                            </span>
+                          )}
+                          {etapa.fechaInicio && (
+                            <span>Inicio: {new Date(etapa.fechaInicio).toLocaleDateString()}</span>
+                          )}
+                          {etapa.fechaFinalizacion && (
+                            <span className="text-emerald-700 font-medium">
+                              Completado: {new Date(etapa.fechaFinalizacion).toLocaleDateString()}
+                            </span>
+                          )}
+                        </div>
+
+                        {etapa.observacion && (
+                          <div className="mt-2 text-xs bg-muted/60 p-2 rounded border border-muted-foreground/10">
+                            <span className="font-semibold text-muted-foreground">Resultado / Detalle:</span>
+                            <p className="text-foreground mt-0.5">{etapa.observacion}</p>
+                          </div>
+                        )}
                       </div>
                     </div>
-
-                    <div className="flex-1 min-w-0">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-sm text-foreground">
-                            {etapa.nombre}
-                          </span>
-                          <Badge variant="outline" className="text-[10px] font-normal uppercase">
-                            {etapa.tipoPaso}
-                          </Badge>
-                        </div>
-                        {getEtapaEstadoBadge(etapa.estado)}
-                      </div>
-
-                      {etapa.descripcion && (
-                        <p className="text-xs text-muted-foreground mt-0.5">
-                          {etapa.descripcion}
-                        </p>
-                      )}
-
-                      {/* Responsable & Fechas */}
-                      <div className="flex flex-wrap items-center gap-4 mt-2 text-[11px] text-muted-foreground">
-                        {etapa.responsable && (
-                          <span className="flex items-center gap-1 font-medium text-foreground">
-                            <User className="h-3 w-3 text-muted-foreground" />
-                            {etapa.responsable.nombres} {etapa.responsable.apellidoPaterno}
-                          </span>
-                        )}
-                        {etapa.fechaInicio && (
-                          <span>Inicio: {new Date(etapa.fechaInicio).toLocaleDateString()}</span>
-                        )}
-                        {etapa.fechaFinalizacion && (
-                          <span className="text-emerald-700 font-medium">
-                            Completado: {new Date(etapa.fechaFinalizacion).toLocaleDateString()}
-                          </span>
-                        )}
-                      </div>
-
-                      {etapa.observacion && (
-                        <div className="mt-2 text-xs bg-muted/60 p-2 rounded border border-muted-foreground/10">
-                          <span className="font-semibold text-muted-foreground">Observaciones / Resultado:</span>
-                          <p className="text-foreground mt-0.5">{etapa.observacion}</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </CardContent>
           </Card>

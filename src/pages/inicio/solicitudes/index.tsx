@@ -35,6 +35,10 @@ import {
   ArrowRight,
   Send,
   UserCheck,
+  Archive,
+  User,
+  Wrench,
+  FileCheck2,
 } from 'lucide-react';
 import {
   useGetMisSolicitudesQuery,
@@ -44,6 +48,7 @@ import {
 } from '@/modules/solicitud/api/solicitudApi';
 import { useAppSelector } from '@/store/hooks';
 import { NotificacionesPopover } from '@/components/notificaciones-popover';
+import { FlujoIntegralBanner } from '@/components/flujo-integral-banner';
 import type { Solicitud } from '@/modules/solicitud/types';
 
 export function SolicitudesPage() {
@@ -89,20 +94,58 @@ export function SolicitudesPage() {
   const { data: todasSolicitudes = [], isLoading: isLoadingTodas } =
     useGetSolicitudesQuery(undefined, { skip: !isSuperAdminOrAuditor });
 
+  // 1. Mis Solicitudes (creadas por el usuario actual)
+  const misSolicitudesList = useMemo(() => {
+    return misSolicitudes;
+  }, [misSolicitudes]);
+
+  // Pool de solicitudes del área o del sistema
+  const poolSolicitudes = useMemo(() => {
+    if (isSuperAdminOrAuditor && todasSolicitudes.length > 0) return todasSolicitudes;
+    const combined = [...misSolicitudes, ...bandejaArea, ...misPendientes];
+    return Array.from(new Map(combined.map((item) => [item.id, item])).values());
+  }, [isSuperAdminOrAuditor, todasSolicitudes, misSolicitudes, bandejaArea, misPendientes]);
+
+  // 2. Pendientes del área (esperando revisión y derivación del jefe)
+  const pendientesAreaList = useMemo(() => {
+    return poolSolicitudes.filter(
+      (s) => s.estado === 'PENDIENTE_DERIVACION' || s.estado === 'REGISTRADA'
+    );
+  }, [poolSolicitudes]);
+
+  // 3. Derivadas (asignadas a un técnico en atención)
+  const derivadasList = useMemo(() => {
+    return poolSolicitudes.filter((s) => s.estado === 'EN_ATENCION');
+  }, [poolSolicitudes]);
+
+  // 4. Atendidas (atención culminada, esperando conformidad del usuario)
+  const atendidasList = useMemo(() => {
+    return poolSolicitudes.filter((s) => s.estado === 'EN_REVISION' || s.estado === 'OBSERVADA');
+  }, [poolSolicitudes]);
+
+  // 5. Cerradas (concluidas con conformidad y trazabilidad de auditoría)
+  const cerradasList = useMemo(() => {
+    return poolSolicitudes.filter((s) => s.estado === 'CERRADA' || s.estado === 'CONFORME');
+  }, [poolSolicitudes]);
+
   // Select list based on active tab
   const currentList: Solicitud[] = useMemo(() => {
     switch (activeTab) {
-      case 'mis-pendientes':
-        return misPendientes;
-      case 'bandeja-area':
-        return bandejaArea;
+      case 'pendientes-area':
+        return pendientesAreaList;
+      case 'derivadas':
+        return derivadasList;
+      case 'atendidas':
+        return atendidasList;
+      case 'cerradas':
+        return cerradasList;
       case 'todas':
-        return todasSolicitudes;
+        return poolSolicitudes;
       case 'mis-solicitudes':
       default:
-        return misSolicitudes;
+        return misSolicitudesList;
     }
-  }, [activeTab, misSolicitudes, misPendientes, bandejaArea, todasSolicitudes]);
+  }, [activeTab, misSolicitudesList, pendientesAreaList, derivadasList, atendidasList, cerradasList, poolSolicitudes]);
 
   const filteredList = useMemo(() => {
     const q = search.toLowerCase().trim();
@@ -120,16 +163,14 @@ export function SolicitudesPage() {
 
   // Overall Stats
   const stats = useMemo(() => {
-    const all = isSuperAdminOrAuditor ? todasSolicitudes : [...misSolicitudes, ...bandejaArea];
-    const unique = Array.from(new Map(all.map((item) => [item.id, item])).values());
-
     return {
-      total: unique.length,
-      pendientes: unique.filter((s) => s.estado === 'PENDIENTE_DERIVACION' || s.estado === 'REGISTRADA').length,
-      enAtencion: unique.filter((s) => s.estado === 'EN_ATENCION' || s.estado === 'EN_REVISION').length,
-      cerradas: unique.filter((s) => s.estado === 'CERRADA' || s.estado === 'CONFORME').length,
+      total: poolSolicitudes.length,
+      pendientes: pendientesAreaList.length,
+      derivadas: derivadasList.length,
+      atendidas: atendidasList.length,
+      cerradas: cerradasList.length,
     };
-  }, [misSolicitudes, bandejaArea, todasSolicitudes, isSuperAdmin]);
+  }, [poolSolicitudes, pendientesAreaList, derivadasList, atendidasList, cerradasList]);
 
   const getEstadoBadge = (estado: string) => {
     switch (estado) {
@@ -219,81 +260,109 @@ export function SolicitudesPage() {
             </Button>
           </div>
 
-          {/* Quick Metrics Cards */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <Card className="shadow-xs">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+          {/* Mapa Visual del Flujo Integral (Colapsable) */}
+          <FlujoIntegralBanner
+            defaultExpanded={false}
+            onSelectTab={(tab) => setActiveTab(tab)}
+          />
+
+          {/* Quick Metrics Cards - 5 Vistas del Sistema */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            <Card className="shadow-xs border-slate-200">
+              <CardHeader className="flex flex-row items-center justify-between pb-1.5 p-3.5">
+                <CardTitle className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                   Total Solicitudes
                 </CardTitle>
                 <ClipboardList className="h-4 w-4 text-slate-500" />
               </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{stats.total}</div>
+              <CardContent className="p-3.5 pt-0">
+                <div className="text-xl sm:text-2xl font-bold">{stats.total}</div>
                 <p className="text-[11px] text-muted-foreground mt-0.5">En el sistema</p>
               </CardContent>
             </Card>
 
-            <Card className="shadow-xs">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-semibold text-amber-700 uppercase tracking-wider">
-                  Por Derivar
+            <Card className="shadow-xs border-amber-200 bg-amber-50/20">
+              <CardHeader className="flex flex-row items-center justify-between pb-1.5 p-3.5">
+                <CardTitle className="text-[11px] font-semibold text-amber-700 uppercase tracking-wider">
+                  Pendientes Área
                 </CardTitle>
-                <Send className="h-4 w-4 text-amber-600" />
+                <Clock className="h-4 w-4 text-amber-600" />
               </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-amber-700">{stats.pendientes}</div>
-                <p className="text-[11px] text-muted-foreground mt-0.5">Esperando asignación</p>
+              <CardContent className="p-3.5 pt-0">
+                <div className="text-xl sm:text-2xl font-bold text-amber-700">{stats.pendientes}</div>
+                <p className="text-[11px] text-muted-foreground mt-0.5">Por revisar y derivar</p>
               </CardContent>
             </Card>
 
-            <Card className="shadow-xs">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-semibold text-blue-700 uppercase tracking-wider">
-                  En Atención
+            <Card className="shadow-xs border-blue-200 bg-blue-50/20">
+              <CardHeader className="flex flex-row items-center justify-between pb-1.5 p-3.5">
+                <CardTitle className="text-[11px] font-semibold text-blue-700 uppercase tracking-wider">
+                  Derivadas
                 </CardTitle>
-                <Clock className="h-4 w-4 text-blue-600" />
+                <ArrowRight className="h-4 w-4 text-blue-600" />
               </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-blue-700">{stats.enAtencion}</div>
-                <p className="text-[11px] text-muted-foreground mt-0.5">En curso técnico</p>
+              <CardContent className="p-3.5 pt-0">
+                <div className="text-xl sm:text-2xl font-bold text-blue-700">{stats.derivadas}</div>
+                <p className="text-[11px] text-muted-foreground mt-0.5">En atención técnica</p>
               </CardContent>
             </Card>
 
-            <Card className="shadow-xs">
-              <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-semibold text-emerald-700 uppercase tracking-wider">
+            <Card className="shadow-xs border-teal-200 bg-teal-50/20">
+              <CardHeader className="flex flex-row items-center justify-between pb-1.5 p-3.5">
+                <CardTitle className="text-[11px] font-semibold text-teal-700 uppercase tracking-wider">
+                  Atendidas
+                </CardTitle>
+                <CheckCircle2 className="h-4 w-4 text-teal-600" />
+              </CardHeader>
+              <CardContent className="p-3.5 pt-0">
+                <div className="text-xl sm:text-2xl font-bold text-teal-700">{stats.atendidas}</div>
+                <p className="text-[11px] text-muted-foreground mt-0.5">Por conformidad</p>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-xs border-emerald-200 bg-emerald-50/20">
+              <CardHeader className="flex flex-row items-center justify-between pb-1.5 p-3.5">
+                <CardTitle className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider">
                   Cerradas
                 </CardTitle>
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                <Archive className="h-4 w-4 text-emerald-600" />
               </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold text-emerald-700">{stats.cerradas}</div>
-                <p className="text-[11px] text-muted-foreground mt-0.5">Con conformidad final</p>
+              <CardContent className="p-3.5 pt-0">
+                <div className="text-xl sm:text-2xl font-bold text-emerald-700">{stats.cerradas}</div>
+                <p className="text-[11px] text-muted-foreground mt-0.5">Conformes y auditadas</p>
               </CardContent>
             </Card>
           </div>
 
-          {/* Tabs and Search */}
+          {/* Tabs and Search - 5 Vistas del Sistema Oficiales */}
           <div className="space-y-4">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
-              <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full md:w-auto">
-                <TabsList className="grid grid-cols-2 sm:flex w-full">
-                  <TabsTrigger value="mis-solicitudes" className="gap-1.5 text-xs font-medium">
-                    <ClipboardList className="h-3.5 w-3.5" />
-                    Mis Solicitudes ({misSolicitudes.length})
+            <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-3">
+              <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full xl:w-auto">
+                <TabsList className="grid grid-cols-2 sm:grid-cols-3 md:flex flex-wrap h-auto p-1 gap-1 w-full bg-slate-100 dark:bg-slate-900">
+                  <TabsTrigger value="mis-solicitudes" className="gap-1.5 text-xs font-semibold py-1.5">
+                    <User className="h-3.5 w-3.5 text-blue-600" />
+                    Mis solicitudes ({misSolicitudesList.length})
                   </TabsTrigger>
-                  <TabsTrigger value="mis-pendientes" className="gap-1.5 text-xs font-medium">
-                    <UserCheck className="h-3.5 w-3.5" />
-                    Mis Pendientes ({misPendientes.length})
+                  <TabsTrigger value="pendientes-area" className="gap-1.5 text-xs font-semibold py-1.5">
+                    <Clock className="h-3.5 w-3.5 text-amber-600" />
+                    Pendientes del área ({pendientesAreaList.length})
                   </TabsTrigger>
-                  <TabsTrigger value="bandeja-area" className="gap-1.5 text-xs font-medium">
-                    <FolderKanban className="h-3.5 w-3.5" />
-                    Bandeja del Área ({bandejaArea.length})
+                  <TabsTrigger value="derivadas" className="gap-1.5 text-xs font-semibold py-1.5">
+                    <ArrowRight className="h-3.5 w-3.5 text-purple-600" />
+                    Derivadas ({derivadasList.length})
+                  </TabsTrigger>
+                  <TabsTrigger value="atendidas" className="gap-1.5 text-xs font-semibold py-1.5">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-teal-600" />
+                    Atendidas ({atendidasList.length})
+                  </TabsTrigger>
+                  <TabsTrigger value="cerradas" className="gap-1.5 text-xs font-semibold py-1.5">
+                    <Archive className="h-3.5 w-3.5 text-emerald-600" />
+                    Cerradas ({cerradasList.length})
                   </TabsTrigger>
                   {isSuperAdminOrAuditor && (
-                    <TabsTrigger value="todas" className="gap-1.5 text-xs font-medium">
-                      Todas ({todasSolicitudes.length})
+                    <TabsTrigger value="todas" className="gap-1.5 text-xs font-semibold py-1.5">
+                      <ClipboardList className="h-3.5 w-3.5 text-slate-700" />
+                      Todas ({poolSolicitudes.length})
                     </TabsTrigger>
                   )}
                 </TabsList>
