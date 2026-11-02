@@ -74,6 +74,9 @@ import {
   useSubirAdjuntoMutation,
 } from '@/modules/solicitud/api/solicitudApi';
 import { useGetUsuariosQuery } from '@/modules/usuario/api/usuarioApi';
+import { FirmaDigitalCard } from '@/components/firma-digital-card';
+import { SolicitudPdfModal } from '@/components/solicitud-pdf-modal';
+import { useFirmarAtencionMutation } from '@/modules/solicitud/api/solicitudApi';
 import { useAppSelector } from '@/store/hooks';
 import { MediaFileUploader } from '@/components/media-file-uploader';
 import { getFullMediaUrl } from '@/modules/media/api/mediaApi';
@@ -107,6 +110,11 @@ export function SolicitudesDetallePage() {
   const [modalConformidadOpen, setModalConformidadOpen] = useState(false);
   const [modalObservarOpen, setModalObservarOpen] = useState(false);
   const [modalAdjuntoOpen, setModalAdjuntoOpen] = useState(false);
+  const [modalFirmarAtencionOpen, setModalFirmarAtencionOpen] = useState(false);
+  const [pdfModalOpen, setPdfModalOpen] = useState(false);
+  const [motivoFirmaAtencion, setMotivoFirmaAtencion] = useState('Atención y Solución Técnica del Requerimiento');
+  const [cargoFirmanteAtencion, setCargoFirmanteAtencion] = useState('');
+  const [firmarAtencion, { isLoading: isFirmandoAtencion }] = useFirmarAtencionMutation();
 
   // Form states for modals
   const [selectedTecnicoId, setSelectedTecnicoId] = useState<string>('');
@@ -203,6 +211,32 @@ export function SolicitudesDetallePage() {
     }
   };
 
+  const canSignAtencion = useMemo(() => {
+    if (!currentUser || !solicitud) return false;
+    return isSuperAdmin || isJefeAreaDestino || isAsignadoActual;
+  }, [currentUser, solicitud, isSuperAdmin, isJefeAreaDestino, isAsignadoActual]);
+
+  const canSignConformidad = useMemo(() => {
+    if (!currentUser || !solicitud) return false;
+    return isSuperAdmin || isSolicitante;
+  }, [currentUser, solicitud, isSuperAdmin, isSolicitante]);
+
+  const handleFirmarAtencion = async () => {
+    try {
+      await firmarAtencion({
+        id: solicitudId,
+        data: {
+          motivoFirma: motivoFirmaAtencion,
+          cargoFirmante: cargoFirmanteAtencion || undefined,
+        },
+      }).unwrap();
+      toast.success('Firma digital de atención estampada exitosamente.');
+      setModalFirmarAtencionOpen(false);
+    } catch (err: any) {
+      toast.error(err?.data?.message || 'Error al estampar firma de atención.');
+    }
+  };
+
   const handleCompletarEtapa = async () => {
     try {
       await completarEtapa({
@@ -212,6 +246,7 @@ export function SolicitudesDetallePage() {
           archivoUrl: completarArchivoUrl || undefined,
           archivoNombre: completarArchivoNombre || undefined,
           tipoArchivo: completarTipoArchivo,
+          firmarDigitalmente: true,
         },
       }).unwrap();
       toast.success('Paso completado satisfactoriamente.');
@@ -232,6 +267,7 @@ export function SolicitudesDetallePage() {
           comentario: conformidadComentario || undefined,
           archivoUrl: conformidadArchivoUrl || undefined,
           archivoNombre: conformidadArchivoNombre || undefined,
+          motivoFirma: 'Doy V°B° / Conformidad del Servicio Recibido',
         },
       }).unwrap();
       toast.success('Conformidad otorgada. Solicitud cerrada exitosamente.');
@@ -418,6 +454,15 @@ export function SolicitudesDetallePage() {
                 {/* Contextual Action Buttons */}
                 {!isClosed && (
                   <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      onClick={() => setPdfModalOpen(true)}
+                      variant="outline"
+                      className="gap-1.5 text-xs font-semibold bg-white text-slate-800 border-slate-300 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-100 shadow-xs"
+                    >
+                      <Printer className="h-3.5 w-3.5 text-red-700" />
+                      Expediente PDF con Firmas
+                    </Button>
                     {/* Jefe: Derivar */}
                     {isJefeAreaDestino && (
                       <Button
@@ -472,6 +517,19 @@ export function SolicitudesDetallePage() {
                         </Button>
                       </>
                     )}
+                  </div>
+                )}
+
+                {isClosed && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      onClick={() => setPdfModalOpen(true)}
+                      className="gap-1.5 text-xs font-bold bg-red-700 hover:bg-red-800 text-white shadow-xs"
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                      Expediente PDF con Firmas
+                    </Button>
                   </div>
                 )}
               </div>
@@ -581,6 +639,70 @@ export function SolicitudesDetallePage() {
                 </div>
               </CardContent>
             </Card>
+          </div>
+
+          {/* SECCIÓN DE FIRMAS DIGITALES INSTITUCIONALES (ESTILO FIRMA PERÚ / ONPE / PODER JUDICIAL) */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="p-1.5 rounded-lg bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300">
+                  <ShieldCheck className="h-4 w-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    Firmas Digitales Institucionales (Ley N° 27269 • SGC ISO 9001)
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground">
+                    Certificación de resolución técnica y conformidad del usuario con fecha, hora y validez legal.
+                  </p>
+                </div>
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setPdfModalOpen(true)}
+                className="gap-1.5 text-xs font-semibold text-red-700 border-red-200 hover:bg-red-50 dark:hover:bg-red-950/40"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                Ver / Descargar PDF Oficial
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* 1. Firma de Atención y Resolución Técnica */}
+              <FirmaDigitalCard
+                tipo="ATENCION"
+                titulo="Firma Digital • Resolución y Atención Técnica"
+                nombre={solicitud.firmaAtencionNombre}
+                dni={solicitud.firmaAtencionDni}
+                cargo={solicitud.firmaAtencionCargo}
+                motivo={solicitud.firmaAtencionMotivo}
+                fecha={solicitud.firmaAtencionFecha}
+                codigo={solicitud.firmaAtencionCodigo}
+                isFirmado={Boolean(solicitud.firmaAtencionFecha)}
+                canSign={canSignAtencion && !solicitud.firmaAtencionFecha}
+                onSignClick={() => setModalFirmarAtencionOpen(true)}
+                signButtonLabel="Firmar Atención Técnica"
+              />
+
+              {/* 2. Firma de Conformidad del Solicitante */}
+              <FirmaDigitalCard
+                tipo="CONFORMIDAD"
+                titulo="Firma Digital • Conformidad del Usuario Solicitante"
+                nombre={solicitud.firmaConformidadNombre}
+                dni={solicitud.firmaConformidadDni}
+                cargo={solicitud.firmaConformidadCargo}
+                motivo={solicitud.firmaConformidadMotivo}
+                fecha={solicitud.firmaConformidadFecha}
+                codigo={solicitud.firmaConformidadCodigo}
+                isFirmado={Boolean(solicitud.firmaConformidadFecha)}
+                canSign={canSignConformidad && !solicitud.firmaConformidadFecha}
+                onSignClick={() => setModalConformidadOpen(true)}
+                signButtonLabel="Firmar Conformidad y Cerrar"
+              />
+            </div>
           </div>
 
           {/* Resultado para Auditoría SGC ISO 9001 (Panel Oficial según Diagrama) */}
@@ -1368,6 +1490,72 @@ export function SolicitudesDetallePage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+      
+        {/* MODAL 6: Firmar Atención Técnica */}
+        <Dialog open={modalFirmarAtencionOpen} onOpenChange={setModalFirmarAtencionOpen}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <ShieldCheck className="h-5 w-5 text-blue-700" />
+                Firmar Atención y Solución Técnica
+              </DialogTitle>
+              <DialogDescription className="text-xs">
+                Estamparás tu firma digital institucional como resolutor técnico, registrando fecha, hora y código de auditoría SGC.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-3 py-2 text-xs">
+              <div className="p-3 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 space-y-1">
+                <p className="font-bold text-blue-950 dark:text-blue-200">
+                  Firmante: {currentUser?.nombres} {currentUser?.apellidoPaterno} {currentUser?.apellidoMaterno}
+                </p>
+                <p className="text-blue-800 dark:text-blue-300">
+                  DNI: <span className="font-mono">{currentUser?.dni || 'N/A'}</span> • Rol: {currentUser?.rol?.nombre || 'Técnico'}
+                </p>
+              </div>
+
+              <Field>
+                <FieldLabel>Motivo de la Firma</FieldLabel>
+                <Input
+                  value={motivoFirmaAtencion}
+                  onChange={(e) => setMotivoFirmaAtencion(e.target.value)}
+                  placeholder="Atención y Solución Técnica del Requerimiento"
+                />
+              </Field>
+
+              <Field>
+                <FieldLabel>Cargo en el Documento (Opcional)</FieldLabel>
+                <Input
+                  value={cargoFirmanteAtencion}
+                  onChange={(e) => setCargoFirmanteAtencion(e.target.value)}
+                  placeholder={`${currentUser?.rol?.nombre || 'Especialista'} - ${solicitud?.areaDestino?.nombre || 'Área Técnica'}`}
+                />
+              </Field>
+            </div>
+
+            <DialogFooter>
+              <Button variant="outline" size="sm" onClick={() => setModalFirmarAtencionOpen(false)} disabled={isFirmandoAtencion}>
+                Cancelar
+              </Button>
+              <Button
+                size="sm"
+                onClick={handleFirmarAtencion}
+                disabled={isFirmandoAtencion}
+                className="bg-blue-700 hover:bg-blue-800 text-white font-bold gap-1.5"
+              >
+                {isFirmandoAtencion ? <Loader2 className="h-4 w-4 animate-spin" /> : <PenTool className="h-4 w-4" />}
+                Confirmar y Estampar Firma
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Modal de Impresión y Exportación Oficial en PDF con Firmas ONPE / PJ */}
+        <SolicitudPdfModal
+          solicitud={solicitud}
+          open={pdfModalOpen}
+          onOpenChange={setPdfModalOpen}
+        />
       </SidebarInset>
     </SidebarProvider>
   );

@@ -34,19 +34,15 @@ import {
   Laptop,
   PackageCheck,
   Users2,
-  Info,
   CheckCircle2,
-  Download,
-  FileText,
+  Check,
 } from 'lucide-react';
 import { useGetAreasQuery } from '@/modules/area/api/areaApi';
 import { useGetProcedimientosQuery } from '@/modules/procedimiento/api/procedimientoApi';
 import { useGetUnidadesGestionQuery } from '@/modules/unidad-gestion/api/unidadGestionApi';
-import { useGetDocumentosByAreaQuery } from '@/modules/documento/api/documentoApi';
 import { useCreateSolicitudMutation } from '@/modules/solicitud/api/solicitudApi';
 import { useAppSelector } from '@/store/hooks';
 import { FlujoIntegralBanner } from '@/components/flujo-integral-banner';
-import { MediaFileUploader } from '@/components/media-file-uploader';
 import toast from 'react-hot-toast';
 
 export function SolicitudesNuevaPage() {
@@ -57,8 +53,8 @@ export function SolicitudesNuevaPage() {
   const activeUnidadRaw = localStorage.getItem('active_unidad_gestion');
   const activeUnidad = activeUnidadRaw ? JSON.parse(activeUnidadRaw) : null;
 
-  const { data: areas = [], isLoading: isLoadingAreas } = useGetAreasQuery();
-  const { data: procedimientosData, isLoading: isLoadingProcs } = useGetProcedimientosQuery();
+  const { data: areas = [] } = useGetAreasQuery();
+  const { data: procedimientosData } = useGetProcedimientosQuery();
   const { data: unidades = [] } = useGetUnidadesGestionQuery();
 
   const procedimientosList = useMemo(() => {
@@ -70,7 +66,6 @@ export function SolicitudesNuevaPage() {
   }, [procedimientosData]);
 
   const [createSolicitud, { isLoading: isSubmitting }] = useCreateSolicitudMutation();
-
 
   const [selectedUnidadId, setSelectedUnidadId] = useState<string>(
     activeUnidad ? String(activeUnidad.id) : '1'
@@ -84,93 +79,6 @@ export function SolicitudesNuevaPage() {
   const [prioridad, setPrioridad] = useState<string>('MEDIA');
   const [asunto, setAsunto] = useState<string>('');
   const [descripcion, setDescripcion] = useState<string>('');
-  const [archivoUrl, setArchivoUrl] = useState<string>('');
-  const [archivoNombre, setArchivoNombre] = useState<string>('');
-
-  const selectedAreaDestinoNum = selectedAreaDestinoId ? parseInt(selectedAreaDestinoId, 10) : undefined;
-  const { data: areaDocumentos = [], isLoading: isLoadingDocs } = useGetDocumentosByAreaQuery(
-    selectedAreaDestinoNum || 0,
-    { skip: !selectedAreaDestinoNum }
-  );
-
-  const downloadableFiles = useMemo(() => {
-    const list: Array<{
-      docId: number;
-      docCodigo: string;
-      docNombre: string;
-      docTipo?: string;
-      filePath: string;
-      fileName: string;
-      fileExt: string;
-      isWord: boolean;
-      isPdf: boolean;
-      isFormatoSoporte: boolean;
-    }> = [];
-
-    for (const doc of areaDocumentos) {
-      if (!Array.isArray(doc.pathArchivos)) continue;
-      for (const rawPath of doc.pathArchivos) {
-        if (!rawPath || typeof rawPath !== 'string') continue;
-        const rawFileName = rawPath.split('/').pop() || 'documento';
-        const cleanName = rawFileName.replace(/^[a-f0-9-]{36}_/, '');
-        const ext = cleanName.split('.').pop()?.toLowerCase() || '';
-        const isWord = ext === 'docx' || ext === 'doc';
-        const isPdf = ext === 'pdf';
-        const upper = cleanName.toUpperCase();
-        const isFormatoSoporte =
-          upper.includes('SOLICITUD') ||
-          upper.includes('ATENCI') ||
-          upper.includes('ANEXO') ||
-          upper.includes('BOLETA') ||
-          upper.includes('FORMATO') ||
-          upper.includes('SOPORTE');
-
-        let displayTitle = cleanName
-          .replace(/\.[^/.]+$/, '')
-          .replace(/_+/g, ' ')
-          .trim()
-          .replace(/ATENCI__N/g, 'ATENCIÓN')
-          .replace(/GESTIN/g, 'GESTIÓN');
-
-        list.push({
-          docId: doc.id,
-          docCodigo: doc.codigo,
-          docNombre: doc.nombre,
-          docTipo: doc.tipoDocumento?.nombre,
-          filePath: rawPath,
-          fileName: displayTitle ? `${displayTitle}.${ext}` : cleanName,
-          fileExt: ext.toUpperCase(),
-          isWord,
-          isPdf,
-          isFormatoSoporte,
-        });
-      }
-    }
-
-    return list.sort((a, b) => {
-      if (a.isFormatoSoporte && !b.isFormatoSoporte) return -1;
-      if (!a.isFormatoSoporte && b.isFormatoSoporte) return 1;
-      if (a.isWord && !b.isWord) return -1;
-      if (!a.isWord && b.isWord) return 1;
-      return 0;
-    });
-  }, [areaDocumentos]);
-
-  const handleDownloadFile = (filePath: string, fileName: string) => {
-    const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
-    const cleanPath = filePath.startsWith('/') ? filePath : `/${filePath}`;
-    const fullUrl = `http://${host}:3007${cleanPath}`;
-
-    const link = document.createElement('a');
-    link.href = fullUrl;
-    link.setAttribute('download', fileName);
-    link.target = '_blank';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast.success(`Descargando: ${fileName}`);
-  };
-
 
   // Procedimientos filtrados según el área destino seleccionada
   const procedimientosDestinoDisponibles = useMemo(() => {
@@ -212,12 +120,17 @@ export function SolicitudesNuevaPage() {
     return a ? a.nombre : undefined;
   }, [areas, selectedAreaDestinoId]);
 
-  const selectedProcedimientoDestinoNombre = useMemo(() => {
-    const p = procedimientosDestinoDisponibles.find(
+  const selectedProcedimientoDestino = useMemo(() => {
+    return procedimientosDestinoDisponibles.find(
       (item: any) => String(item.id) === selectedProcedimientoDestinoId
     );
-    return p ? `${p.nombre} (${p.codigo})` : undefined;
   }, [procedimientosDestinoDisponibles, selectedProcedimientoDestinoId]);
+
+  const selectedProcedimientoDestinoNombre = useMemo(() => {
+    return selectedProcedimientoDestino
+      ? `${selectedProcedimientoDestino.nombre} (${selectedProcedimientoDestino.codigo})`
+      : undefined;
+  }, [selectedProcedimientoDestino]);
 
   // Auto-seleccionar proceso de origen de referencia (ej. Vista de la Causa)
   useEffect(() => {
@@ -288,11 +201,11 @@ export function SolicitudesNuevaPage() {
 
     if (matchedArea) {
       setSelectedAreaDestinoId(String(matchedArea.id));
-      const proc = procedimientosList.find(
+      const procs = procedimientosList.filter(
         (p: any) => String(p.area?.id) === String(matchedArea.id) && p.activo
       );
-      if (proc) {
-        setSelectedProcedimientoDestinoId(String(proc.id));
+      if (procs.length > 0) {
+        setSelectedProcedimientoDestinoId(String(procs[0].id));
       } else {
         setSelectedProcedimientoDestinoId('');
       }
@@ -335,7 +248,7 @@ export function SolicitudesNuevaPage() {
     }
   }, [areasDestinoApoyo, selectedAreaDestinoId]);
 
-  // Auto-seleccionar procedimiento estándar cuando cambia el área destino
+  // Auto-seleccionar primer procedimiento cuando cambia el área destino
   useEffect(() => {
     if (selectedAreaDestinoId && !selectedProcedimientoDestinoId && procedimientosList.length > 0) {
       const proc = procedimientosList.find(
@@ -373,8 +286,6 @@ export function SolicitudesNuevaPage() {
         asunto: asuntoVal,
         descripcion: descVal,
         prioridad,
-        archivoUrl: archivoUrl || undefined,
-        archivoNombre: archivoNombre || undefined,
       }).unwrap();
 
       toast.success(`Solicitud ${created.codigo} radicada exitosamente.`);
@@ -418,7 +329,7 @@ export function SolicitudesNuevaPage() {
               Generar Solicitud de Apoyo Institucional
             </h2>
             <p className="text-sm text-muted-foreground mt-1">
-              Registra una necesidad operativa hacia Logística, Informática o Gestión Humana con trazabilidad de calidad total.
+              Selecciona el área de apoyo y el procedimiento correspondiente para radicar tu requerimiento con trazabilidad de calidad total.
             </p>
           </div>
 
@@ -507,28 +418,27 @@ export function SolicitudesNuevaPage() {
               </CardContent>
             </Card>
 
-            {/* 2. Área Destino (3 Pilares de Apoyo) */}
+            {/* 2. Área Destino y Procedimiento Normado */}
             <Card className="border shadow-xs">
               <CardHeader className="bg-muted/30 py-3 px-4 border-b">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
                   <GitBranch className="h-4 w-4 text-red-700" />
-                  2. ¿Hacia qué Área de Apoyo va dirigida la solicitud?
+                  2. ¿Hacia qué Área y Procedimiento va dirigida la solicitud?
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Selecciona directamente uno de los 3 pilares o elige el área en la lista.
+                  Selecciona uno de los 3 pilares y elige el procedimiento específico normado para tu necesidad.
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-4 space-y-4">
-                {/* 3 Support Pillar Shortcut Cards con diseño idéntico al diagrama oficial */}
+                {/* 3 Support Pillar Shortcut Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {/* Informática / TI */}
                   <div
                     onClick={() => handleSelectPillar('TI')}
-                    className={`p-4 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between ${
-                      isTISelected
-                        ? 'border-blue-500 bg-blue-50/60 ring-2 ring-blue-300 shadow-sm dark:bg-blue-950/30'
-                        : 'border-slate-200 hover:border-blue-300 hover:bg-blue-50/20'
-                    }`}
+                    className={`p-4 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between ${isTISelected
+                      ? 'border-blue-500 bg-blue-50/60 ring-2 ring-blue-300 shadow-sm dark:bg-blue-950/30'
+                      : 'border-slate-200 hover:border-blue-300 hover:bg-blue-50/20'
+                      }`}
                   >
                     <div>
                       <div className="flex items-center justify-between mb-2">
@@ -562,7 +472,7 @@ export function SolicitudesNuevaPage() {
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleSelectPillar('TI', 'Cambio de clave y restablecimiento de accesos institucionales');
+                          handleSelectPillar('TI', 'Cambio y reseteo de clave de usuario SIJ');
                         }}
                         className="text-[11px] font-medium bg-blue-100 hover:bg-blue-200 text-blue-800 px-2 py-0.5 rounded-md transition-colors"
                       >
@@ -572,7 +482,7 @@ export function SolicitudesNuevaPage() {
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleSelectPillar('TI', 'Requerimiento de equipo informático o periféricos');
+                          handleSelectPillar('TI', 'Mantenimiento y configuración de equipos de cómputo');
                         }}
                         className="text-[11px] font-medium bg-blue-100 hover:bg-blue-200 text-blue-800 px-2 py-0.5 rounded-md transition-colors"
                       >
@@ -584,11 +494,10 @@ export function SolicitudesNuevaPage() {
                   {/* Logística */}
                   <div
                     onClick={() => handleSelectPillar('LOGISTICA')}
-                    className={`p-4 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between ${
-                      isLogisticaSelected
-                        ? 'border-emerald-500 bg-emerald-50/60 ring-2 ring-emerald-300 shadow-sm dark:bg-emerald-950/30'
-                        : 'border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/20'
-                    }`}
+                    className={`p-4 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between ${isLogisticaSelected
+                      ? 'border-emerald-500 bg-emerald-50/60 ring-2 ring-emerald-300 shadow-sm dark:bg-emerald-950/30'
+                      : 'border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/20'
+                      }`}
                   >
                     <div>
                       <div className="flex items-center justify-between mb-2">
@@ -644,11 +553,10 @@ export function SolicitudesNuevaPage() {
                   {/* Gestión Humana */}
                   <div
                     onClick={() => handleSelectPillar('RRHH')}
-                    className={`p-4 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between ${
-                      isRRHHSelected
-                        ? 'border-orange-500 bg-orange-50/60 ring-2 ring-orange-300 shadow-sm dark:bg-orange-950/30'
-                        : 'border-slate-200 hover:border-orange-300 hover:bg-orange-50/20'
-                    }`}
+                    className={`p-4 rounded-xl border-2 transition-all cursor-pointer flex flex-col justify-between ${isRRHHSelected
+                      ? 'border-orange-500 bg-orange-50/60 ring-2 ring-orange-300 shadow-sm dark:bg-orange-950/30'
+                      : 'border-slate-200 hover:border-orange-300 hover:bg-orange-50/20'
+                      }`}
                   >
                     <div>
                       <div className="flex items-center justify-between mb-2">
@@ -729,31 +637,37 @@ export function SolicitudesNuevaPage() {
 
                   <Field>
                     <FieldLabel htmlFor="procedimientoDestinoId">
-                      Procedimiento Específico (Opcional)
+                      Procedimiento Específico Normado
                     </FieldLabel>
                     <Select
                       value={selectedProcedimientoDestinoId}
-                      onValueChange={(v) => setSelectedProcedimientoDestinoId(v || '')}
+                      onValueChange={(v) => {
+                        setSelectedProcedimientoDestinoId(v || '');
+                        const found = procedimientosDestinoDisponibles.find((p: any) => String(p.id) === v);
+                        if (found && !asunto) {
+                          setAsunto(`Requerimiento: ${found.nombre}`);
+                        }
+                      }}
                       disabled={!selectedAreaDestinoId}
                     >
-                      <SelectTrigger id="procedimientoDestinoId" className="w-full">
+                      <SelectTrigger id="procedimientoDestinoId" className="w-full font-medium">
                         <SelectValue
                           placeholder={
                             selectedAreaDestinoId
-                              ? 'Flujo estándar SGC (Automático si se omite)'
+                              ? 'Selecciona un procedimiento...'
                               : 'Primero selecciona el área destino'
                           }
                         >
                           {selectedProcedimientoDestinoNombre ||
                             (selectedAreaDestinoId
-                              ? 'Flujo estándar SGC (Automático si se omite)'
+                              ? 'Selecciona un procedimiento...'
                               : 'Primero selecciona el área destino')}
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         {procedimientosDestinoDisponibles.map((p: any) => (
                           <SelectItem key={p.id} value={String(p.id)}>
-                            {p.nombre} ({p.codigo})
+                            {p.codigo} — {p.nombre}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -761,108 +675,89 @@ export function SolicitudesNuevaPage() {
                   </Field>
                 </div>
 
-                {/* Repositorio Oficial de Documentos y Formatos del Área Destino */}
+                {/* Selección Directa e Intuitiva de Procedimientos en Tarjetas */}
                 {selectedAreaDestinoId && (
-                  <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800">
-                    <div className="flex items-center justify-between mb-3">
+                  <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                    <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <div className="p-1.5 rounded-lg bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300">
-                          <FileText className="h-4 w-4" />
+                        <div className="p-1.5 rounded-lg bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300">
+                          <GitBranch className="h-4 w-4" />
                         </div>
                         <div>
                           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
-                            Formatos y Documentos Oficiales para Descargar ({selectedAreaDestinoNombre || 'Área Destino'})
+                            Procedimientos Normados de {selectedAreaDestinoNombre || 'esta Área'}
                           </h4>
                           <p className="text-[11px] text-muted-foreground">
-                            Descarga el formato de soporte oficial, complétalo, fírmalo y luego adjúntalo en el Paso 3.
+                            Haz clic en el procedimiento que necesitas para vincularlo a tu requerimiento.
                           </p>
                         </div>
                       </div>
-                      {downloadableFiles.length > 0 && (
-                        <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200">
-                          {downloadableFiles.length} documento{downloadableFiles.length > 1 ? 's' : ''} disponible{downloadableFiles.length > 1 ? 's' : ''}
+                      {procedimientosDestinoDisponibles.length > 0 && (
+                        <Badge variant="outline" className="text-xs bg-slate-50 text-slate-700 border-slate-200 font-medium">
+                          {procedimientosDestinoDisponibles.length} disponible{procedimientosDestinoDisponibles.length > 1 ? 's' : ''}
                         </Badge>
                       )}
                     </div>
 
-                    {isLoadingDocs ? (
-                      <div className="flex items-center gap-2 py-4 text-xs text-muted-foreground justify-center">
-                        <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
-                        Cargando documentos oficiales del área...
-                      </div>
-                    ) : downloadableFiles.length > 0 ? (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {downloadableFiles.map((file, idx) => (
-                          <div
-                            key={`${file.docId}-${idx}`}
-                            className={`p-3 rounded-lg border transition-all flex items-center justify-between gap-3 ${
-                              file.isWord
-                                ? 'bg-blue-50/40 border-blue-200 hover:border-blue-400 dark:bg-blue-950/20 dark:border-blue-900'
-                                : file.isPdf
-                                ? 'bg-red-50/30 border-red-200 hover:border-red-400 dark:bg-red-950/20 dark:border-red-900'
-                                : 'bg-slate-50 border-slate-200 hover:border-slate-400 dark:bg-slate-900 dark:border-slate-800'
-                            }`}
-                          >
-                            <div className="flex items-start gap-2.5 min-w-0">
-                              <div
-                                className={`p-2 rounded-md shrink-0 text-white font-bold text-[10px] flex items-center justify-center ${
-                                  file.isWord
-                                    ? 'bg-blue-600'
-                                    : file.isPdf
-                                    ? 'bg-red-600'
-                                    : 'bg-slate-600'
+                    {procedimientosDestinoDisponibles.length > 0 ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                        {procedimientosDestinoDisponibles.map((proc: any) => {
+                          const isSelected = selectedProcedimientoDestinoId === String(proc.id);
+                          return (
+                            <div
+                              key={proc.id}
+                              role="button"
+                              tabIndex={0}
+                              onClick={() => {
+                                setSelectedProcedimientoDestinoId(String(proc.id));
+                                if (!asunto) {
+                                  setAsunto(`Requerimiento: ${proc.nombre}`);
+                                }
+                              }}
+                              className={`p-3.5 rounded-xl border-2 text-left transition-all flex flex-col justify-between gap-2.5 cursor-pointer select-none ${isSelected
+                                ? 'bg-red-50/90 border-red-600 ring-2 ring-red-500/20 shadow-xs dark:bg-red-950/40 dark:border-red-500'
+                                : 'bg-white hover:bg-slate-50/80 border-slate-200 hover:border-slate-300 dark:bg-slate-900 dark:border-slate-800'
                                 }`}
-                              >
-                                {file.fileExt || 'DOC'}
-                              </div>
-                              <div className="min-w-0">
-                                <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 truncate" title={file.fileName}>
-                                  {file.fileName}
-                                </p>
-                                <p className="text-[11px] text-muted-foreground truncate">
-                                  {file.docCodigo} • {file.docNombre} {file.docTipo ? `(${file.docTipo})` : ''}
-                                </p>
-                              </div>
-                            </div>
-
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleDownloadFile(file.filePath, file.fileName)}
-                              className={`shrink-0 text-xs font-medium gap-1.5 shadow-2xs ${
-                                file.isWord
-                                  ? 'bg-white hover:bg-blue-50 text-blue-700 border-blue-300 dark:bg-slate-800'
-                                  : 'bg-white hover:bg-red-50 text-red-700 border-red-300 dark:bg-slate-800'
-                              }`}
                             >
-                              <Download className="h-3.5 w-3.5" />
-                              <span>Descargar</span>
-                            </Button>
-                          </div>
-                        ))}
+                              <div className="flex items-center justify-between gap-2">
+                                <span
+                                  className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${isSelected
+                                    ? 'bg-red-700 text-white'
+                                    : 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200'
+                                    }`}
+                                >
+                                  {proc.codigo}
+                                </span>
+                                {isSelected ? (
+                                  <span className="flex items-center gap-1 text-[11px] font-bold text-red-700 dark:text-red-400">
+                                    <Check className="h-4 w-4" /> Seleccionado
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] text-muted-foreground font-medium">
+                                    {proc.version || 'v1.0'}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 leading-snug line-clamp-2">
+                                {proc.nombre}
+                              </p>
+                            </div>
+                          );
+                        })}
                       </div>
                     ) : (
-                      <div className="p-3 rounded-lg border border-dashed border-slate-200 bg-slate-50/60 dark:bg-slate-900/40 text-center">
+                      <div className="p-3.5 rounded-lg border border-dashed border-slate-200 bg-slate-50/60 dark:bg-slate-900/40 text-center">
                         <p className="text-xs text-muted-foreground">
-                          No hay formatos o documentos adjuntos subidos para {selectedAreaDestinoNombre || 'esta área'}.
-                          Puedes redactar los detalles directamente y adjuntar tu documento formal en el casillero de abajo.
+                          Se aplicará automáticamente el flujo de atención y control de calidad institucional para {selectedAreaDestinoNombre}.
                         </p>
                       </div>
                     )}
-
-                    <div className="mt-3 p-2.5 rounded-lg bg-amber-50/80 border border-amber-200 dark:bg-amber-950/30 dark:border-amber-900/50 flex items-center gap-2">
-                      <Info className="h-4 w-4 text-amber-700 shrink-0" />
-                      <p className="text-xs text-amber-800 dark:text-amber-300">
-                        <strong>Flujo SGC:</strong> 1. Descarga el formato de soporte &rarr; 2. Complétalo y fírmalo &rarr; 3. Adjúntalo abajo en el Paso 3 (<em>Documento de Sustento</em>).
-                      </p>
-                    </div>
                   </div>
                 )}
               </CardContent>
             </Card>
 
-            {/* 3. Detalle del Requerimiento */}
+            {/* 3. Detalle y Sustento del Requerimiento */}
             <Card className="border shadow-xs">
               <CardHeader className="bg-muted/30 py-3 px-4 border-b">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
@@ -870,7 +765,7 @@ export function SolicitudesNuevaPage() {
                   3. Detalle y Sustento del Requerimiento
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Especifica concretamente qué necesitas para que el área atienda tu pedido con precisión.
+                  Describe puntualmente lo que requieres para que el área resuelva y cierre tu atención con total precisión.
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-4 space-y-4">
@@ -882,7 +777,7 @@ export function SolicitudesNuevaPage() {
                       name="asunto"
                       value={asunto}
                       onChange={(e) => setAsunto(e.target.value)}
-                      placeholder="ej. Requerimiento de 2 tóners negros para impresora del pool de secretaría"
+                      placeholder="ej. Requerimiento de 2 tóners negros para impresora de secretaría"
                       maxLength={255}
                       required
                     />
@@ -896,10 +791,10 @@ export function SolicitudesNuevaPage() {
                           {prioridad === 'URGENTE'
                             ? 'Urgente'
                             : prioridad === 'ALTA'
-                            ? 'Alta'
-                            : prioridad === 'BAJA'
-                            ? 'Baja'
-                            : 'Media'}
+                              ? 'Alta'
+                              : prioridad === 'BAJA'
+                                ? 'Baja'
+                                : 'Media'}
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
@@ -925,22 +820,12 @@ export function SolicitudesNuevaPage() {
                   />
                 </Field>
 
-                <div className="pt-2 border-t">
-                  <MediaFileUploader
-                    targetPath="solicitudes/sustentos"
-                    label="Documento de Sustento o Requerimiento Formal (Opcional)"
-                    description="Sube la solicitud formal en PDF, proveído u oficio que sustenta este requerimiento. Se guardará en /media/solicitudes/sustentos."
-                    initialUrl={archivoUrl}
-                    initialName={archivoNombre}
-                    onFileUploaded={(data) => {
-                      setArchivoUrl(data.url);
-                      setArchivoNombre(data.originalName);
-                    }}
-                    onFileRemoved={() => {
-                      setArchivoUrl('');
-                      setArchivoNombre('');
-                    }}
-                  />
+                {/* Banner de confirmación de flujo digital sin papel */}
+                <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-2.5">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                  <p className="text-xs text-muted-foreground">
+                    Al estar normado por el procedimiento institucional seleccionado, <strong className="text-slate-800 dark:text-slate-200">no se requiere adjuntar ni imprimir documentos físicos</strong>. Tu solicitud ingresará directamente a la bandeja del área y se firmará digitalmente al culminar la atención y dar conformidad.
+                  </p>
                 </div>
               </CardContent>
             </Card>

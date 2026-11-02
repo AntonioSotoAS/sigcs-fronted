@@ -72,6 +72,20 @@ export interface Solicitud {
   fechaSolicitud: string;
   fechaLimite?: string | null;
   fechaCierre?: string | null;
+  // Metadatos de Firma Digital (Estilo Firma ONPE / PJ)
+  firmaAtencionNombre?: string | null;
+  firmaAtencionCargo?: string | null;
+  firmaAtencionDni?: string | null;
+  firmaAtencionFecha?: string | null;
+  firmaAtencionMotivo?: string | null;
+  firmaAtencionCodigo?: string | null;
+
+  firmaConformidadNombre?: string | null;
+  firmaConformidadCargo?: string | null;
+  firmaConformidadDni?: string | null;
+  firmaConformidadFecha?: string | null;
+  firmaConformidadMotivo?: string | null;
+  firmaConformidadCodigo?: string | null;
   movimientos?: MovimientoSolicitud[];
   adjuntos?: AdjuntoSolicitud[];
   createdAt: string;
@@ -89,6 +103,8 @@ export interface CreateSolicitudDto {
   prioridad?: string;
   archivoUrl?: string;
   archivoNombre?: string;
+  motivoFirma?: string;
+  cargoFirmante?: string;
 }
 
 export interface DerivarSolicitudDto {
@@ -103,12 +119,17 @@ export interface CompletarEtapaDto {
   archivoUrl?: string;
   archivoNombre?: string;
   tipoArchivo?: string;
+  firmarDigitalmente?: boolean;
+  motivoFirma?: string;
+  cargoFirmante?: string;
 }
 
 export interface ConformidadSolicitudDto {
   comentario?: string;
   archivoUrl?: string;
   archivoNombre?: string;
+  motivoFirma?: string;
+  cargoFirmante?: string;
 }
 
 export interface ObservarSolicitudDto {

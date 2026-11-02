@@ -111,6 +111,17 @@ export const solicitudApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Solicitud'],
     }),
+    firmarAtencion: builder.mutation<
+      Solicitud,
+      { id: number; data?: { motivoFirma?: string; cargoFirmante?: string } }
+    >({
+      query: ({ id, data = {} }) => ({
+        url: `/solicitudes/${id}/firmar-atencion`,
+        method: 'PATCH',
+        body: data,
+      }),
+      invalidatesTags: ['Solicitud', 'Notificacion'],
+    }),
   }),
 });
 
@@ -127,5 +138,6 @@ export const {
   useDarConformidadMutation,
   useObservarSolicitudMutation,
   useSubirAdjuntoMutation,
+  useFirmarAtencionMutation,
 } = solicitudApi;
 
