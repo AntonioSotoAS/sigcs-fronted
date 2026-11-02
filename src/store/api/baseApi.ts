@@ -2,12 +2,20 @@ import { createApi, fetchBaseQuery, type BaseQueryFn, type FetchArgs, type Fetch
 import type { RootState } from '..';
 import { logout } from '../../modules/auth/store/authSlice';
 
-const getApiBaseUrl = () => {
-  if (typeof window !== 'undefined') {
-    const host = window.location.hostname;
-    return `http://${host}:3007/api`;
+const getApiBaseUrl = (): string => {
+  const configuredUrl =
+    import.meta.env.VITE_API_URL?.trim();
+
+  if (configuredUrl) {
+    return configuredUrl.replace(/\/+$/, '');
   }
-  return import.meta.env.VITE_API_URL || 'http://localhost:3007/api';
+
+  const hostname =
+    typeof window !== 'undefined'
+      ? window.location.hostname
+      : 'localhost';
+
+  return `http://${hostname}:3007/api`;
 };
 
 const baseQuery = fetchBaseQuery({

@@ -28,10 +28,17 @@ const authSlice = createSlice({
       state,
       action: PayloadAction<{ user: Usuario; token: string }>
     ) => {
+      localStorage.removeItem('active_unidad_gestion');
+      localStorage.removeItem('usuario');
+
       state.user = action.payload.user;
       state.token = action.payload.token;
+
       localStorage.setItem('token', action.payload.token);
-      localStorage.setItem('user', JSON.stringify(action.payload.user));
+      localStorage.setItem(
+        'user',
+        JSON.stringify(action.payload.user),
+      );
     },
     updateUser: (state, action: PayloadAction<Partial<Usuario>>) => {
       if (state.user) {
@@ -42,8 +49,11 @@ const authSlice = createSlice({
     logout: (state) => {
       state.user = null;
       state.token = null;
+
       localStorage.removeItem('token');
       localStorage.removeItem('user');
+      localStorage.removeItem('usuario');
+      localStorage.removeItem('active_unidad_gestion');
     },
   },
 });

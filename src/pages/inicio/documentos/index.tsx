@@ -13,9 +13,12 @@ import { Separator } from "@/components/ui/separator"
 import { DocumentosTable } from "@/components/documentos-table"
 import { useNavigate } from "react-router-dom"
 import { PlusIcon } from "lucide-react"
+import { usePermisosGestion } from "@/modules/acceso-gestion/hooks/use-permisos-gestion"
 
 export function DocumentosPage() {
   const navigate = useNavigate()
+  const { tienePermiso } = usePermisosGestion()
+
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -43,10 +46,15 @@ export function DocumentosPage() {
               <h2 className="text-2xl font-bold tracking-tight">Gestión de Documentos</h2>
               <p className="text-sm text-muted-foreground mt-1">Administra la documentación del sistema de gestión de calidad.</p>
             </div>
-            <Button onClick={() => navigate("/inicio/documentos/nuevo")} className="gap-2 bg-red-700 hover:bg-red-800 text-white">
-              <PlusIcon className="h-4 w-4" />
-              Subir Nuevo Documento
-            </Button>
+            {tienePermiso('documentos.crear') && (
+              <Button
+                onClick={() => navigate('/inicio/documentos/nuevo')}
+                className="gap-2 bg-red-700 hover:bg-red-800 text-white"
+              >
+                <PlusIcon className="h-4 w-4" />
+                Subir Nuevo Documento
+              </Button>
+            )}
           </div>
           <DocumentosTable />
         </div>

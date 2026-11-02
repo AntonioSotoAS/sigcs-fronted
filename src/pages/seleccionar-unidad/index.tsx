@@ -7,42 +7,64 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Building2, ArrowRight, Calendar, ShieldCheck, LogOut, Sparkles } from "lucide-react"
 import toast from "react-hot-toast"
-import { useAppDispatch } from "@/store/hooks"
+import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import { logout } from "@/modules/auth/store/authSlice"
+import { baseApi } from "@/store/api/baseApi"
+import { esSuperadmin } from "@/modules/auth/utils/es-superadmin"
 
 export default function SeleccionarUnidadPage() {
   const navigate = useNavigate()
   const dispatch = useAppDispatch()
-  const { data: unidades = [], isLoading } = useGetMisUnidadesGestionQuery()
+  const {
+    data: unidades = [],
+    isLoading,
+    isFetching,
+    isError,
+    refetch,
+  } = useGetMisUnidadesGestionQuery(undefined, {
+    refetchOnMountOrArgChange: true,
+  })
   const [selectedId, setSelectedId] = useState<number | null>(null)
 
-  const currentUser = (() => {
-    try {
-      const raw = localStorage.getItem("user") || localStorage.getItem("usuario")
-      return raw ? JSON.parse(raw) : null
-    } catch {
-      return null
-    }
-  })()
+  const currentUser = useAppSelector(
+    (state) => state.auth.user,
+  )
 
-  const isSuperAdmin =
-    currentUser?.rol?.nombre?.toUpperCase() === "SUPERADMIN" ||
-    currentUser?.rol?.nombre?.toUpperCase() === "SUPER ADMIN" ||
-    currentUser?.rol?.nombre?.toUpperCase() === "SUPER_ADMIN" ||
-    currentUser?.rol?.nombre?.toUpperCase() === "ADMINISTRADOR" ||
-    currentUser?.rol?.nombre?.toUpperCase() === "ADMIN" ||
-    !currentUser?.area?.id
+  const isSuperAdmin = esSuperadmin(currentUser)
 
   const handleSelectUnidad = (unidad: UnidadGestion) => {
-    localStorage.setItem("active_unidad_gestion", JSON.stringify(unidad))
-    toast.success(`Unidad activa: ${unidad.nombre}`)
-    navigate("/inicio")
+    const autorizada = unidades.find(
+      (item) => item.id === unidad.id && item.activo,
+    )
+
+    if (isFetching || isError || !autorizada) {
+      toast.error(
+        'No se pudo validar el acceso a esta gestión.',
+      )
+      return
+    }
+
+    localStorage.setItem(
+      'active_unidad_gestion',
+      JSON.stringify(autorizada),
+    )
+
+    // Elimina resultados correspondientes a la gestión anterior.
+    dispatch(baseApi.util.resetApiState())
+
+    toast.success(`Unidad activa: ${autorizada.nombre}`)
+    navigate('/inicio', { replace: true })
   }
 
   const handleContinueWithoutUnidad = () => {
-    localStorage.removeItem("active_unidad_gestion")
-    toast.success("Ingresando a Consola de Administración (SuperAdmin)")
-    navigate("/inicio")
+    if (!isSuperAdmin) {
+      return
+    }
+
+    localStorage.removeItem('active_unidad_gestion')
+    dispatch(baseApi.util.resetApiState())
+
+    navigate('/inicio', { replace: true })
   }
 
   const handleLogout = () => {
@@ -117,8 +139,22 @@ export default function SeleccionarUnidadPage() {
           </div>
         )}
 
+        {isError && (
+          <div className="space-y-3 rounded-xl border p-6 text-center">
+            <p>No se pudieron consultar tus gestiones.</p>
+
+            <Button
+              variant="outline"
+              onClick={() => void refetch()}
+              disabled={isFetching}
+            >
+              Reintentar
+            </Button>
+          </div>
+        )}
+
         {/* Estado 0 unidades */}
-        {!isLoading && unidades.length === 0 && (
+        {!isLoading && !isFetching && !isError && unidades.length === 0 && (
           <div className="text-center py-10 max-w-md mx-auto bg-card border rounded-2xl p-8 shadow-xs space-y-4">
             <Building2 className="h-12 w-12 text-muted-foreground mx-auto" />
             <h3 className="font-bold text-lg text-foreground">No hay Unidades de Gestión registradas</h3>

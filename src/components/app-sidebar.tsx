@@ -1,190 +1,181 @@
-import * as React from "react"
-import { NavMain, type NavGroup, type NavItem } from "@/components/nav-main"
-import { NavUser } from "@/components/nav-user"
+import * as React from 'react';
+
+import {
+  NavMain,
+  type NavGroup,
+  type NavItem,
+} from '@/components/nav-main';
+
+import { NavUser } from '@/components/nav-user';
+
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
-} from "@/components/ui/sidebar"
-import { UnidadGestionSwitcher } from "./unidad-gestion-switcher"
-import { NotificacionesPopover } from "@/components/notificaciones-popover"
-import { useAppSelector } from "@/store/hooks"
-import { useGetMisVistasQuery } from "@/modules/vista-modulo/api/vistaModuloApi"
-import { useGetUsuarioQuery } from "@/modules/usuario/api/usuarioApi"
-import { renderLucideIcon } from "@/lib/icon-helper"
+} from '@/components/ui/sidebar';
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const reduxUser = useAppSelector((state) => state.auth.user)
+import { UnidadGestionSwitcher } from './unidad-gestion-switcher';
+import { NotificacionesPopover } from '@/components/notificaciones-popover';
+import { useAppSelector } from '@/store/hooks';
+import { renderLucideIcon } from '@/lib/icon-helper';
+import { esSuperadmin } from '@/modules/auth/utils/es-superadmin';
 
-  const cachedUser = React.useMemo(() => {
-    if (reduxUser) return reduxUser
-    try {
-      const raw = localStorage.getItem("user") || localStorage.getItem("usuario")
-      return raw ? JSON.parse(raw) : null
-    } catch {
-      return null
+import {
+  useGetVistasNavegacionQuery,
+} from '@/modules/acceso-gestion/api/accesoGestionApi';
+
+function obtenerGestionId(): number | null {
+  try {
+    const raw = localStorage.getItem('active_unidad_gestion');
+
+    if (!raw) return null;
+
+    const parsed: unknown = JSON.parse(raw);
+
+    if (
+      typeof parsed !== 'object' ||
+      parsed === null ||
+      !('id' in parsed)
+    ) {
+      return null;
     }
-  }, [reduxUser])
 
-  const userId = cachedUser?.id ? Number(cachedUser.id) : 0
-  const { data: freshUser } = useGetUsuarioQuery(userId, {
-    skip: !userId,
-  })
+    const id = parsed.id;
 
-  const currentUser = freshUser || cachedUser
+    return typeof id === 'number' &&
+      Number.isSafeInteger(id) &&
+      id > 0
+      ? id
+      : null;
+  } catch {
+    return null;
+  }
+}
 
-  const isSuperAdmin = React.useMemo(() => {
-    const rolName = typeof currentUser?.rol === "object" ? currentUser?.rol?.nombre : currentUser?.rol
-    return (
-      rolName?.toUpperCase() === "SUPERADMIN" ||
-      rolName?.toUpperCase() === "SUPER ADMIN" ||
-      currentUser?.rol?.id === 1 ||
-      currentUser?.rolId === 1
-    )
-  }, [currentUser])
+export function AppSidebar({
+  ...props
+}: React.ComponentProps<typeof Sidebar>) {
+  const { user, token } = useAppSelector(
+    (state) => state.auth,
+  );
 
-  // Cargar las vistas permitidas dinámicamente según el rol del usuario
+  const gestionId = obtenerGestionId();
+  const isSuperAdmin = esSuperadmin(user);
+
+  const omitirConsulta =
+    !token || (gestionId === null && !isSuperAdmin);
+
   const {
-    data: misVistas = [],
-    isLoading: isLoadingVistas,
-    refetch: refetchMisVistas,
-  } = useGetMisVistasQuery(undefined, {
+    currentData: vistas,
+    isFetching,
+    isError,
+    refetch,
+  } = useGetVistasNavegacionQuery(gestionId, {
+    skip: omitirConsulta,
     refetchOnMountOrArgChange: true,
     refetchOnFocus: true,
-  })
+  });
 
-  // Escuchar evento personalizado de actualización de permisos para refrescar el menú instantáneamente
   React.useEffect(() => {
-    const handlePermissionsUpdated = () => {
-      refetchMisVistas()
-    }
-    window.addEventListener("sigcs:permissions-updated", handlePermissionsUpdated)
+    if (omitirConsulta) return;
+
+    const actualizar = () => {
+      void refetch();
+    };
+
+    window.addEventListener(
+      'sigcs:permissions-updated',
+      actualizar,
+    );
+
     return () => {
-      window.removeEventListener("sigcs:permissions-updated", handlePermissionsUpdated)
-    }
-  }, [refetchMisVistas])
+      window.removeEventListener(
+        'sigcs:permissions-updated',
+        actualizar,
+      );
+    };
+  }, [omitirConsulta, refetch]);
 
-  // Refrescar vistas cuando cambie el usuario autenticado o su rol
-  React.useEffect(() => {
-    if (currentUser?.id) {
-      refetchMisVistas()
-    }
-  }, [currentUser?.id, currentUser?.rol?.id, refetchMisVistas])
+  const grupos = React.useMemo<NavGroup[]>(() => {
+    const porSeccion = new Map<string, NavItem[]>();
 
-  const activeUnidadRaw = typeof window !== 'undefined' ? localStorage.getItem('active_unidad_gestion') : null
-  const isSegundaSalaCivil = React.useMemo(() => {
-    if (!activeUnidadRaw) return false
-    try {
-      const u = JSON.parse(activeUnidadRaw)
-      const name = (u.nombre || '').toLowerCase()
-      return name.includes('segunda sala civil') || name.includes('sala civil') || u.id === 1 || u.id === 5
-    } catch {
-      return false
-    }
-  }, [activeUnidadRaw])
+    const ordenadas = [...(vistas ?? [])].sort(
+      (a, b) =>
+        a.seccion.localeCompare(b.seccion) ||
+        a.orden - b.orden ||
+        a.id - b.id,
+    );
 
-  const dynamicNavGroups = React.useMemo<NavGroup[]>(() => {
-    if ((!misVistas || misVistas.length === 0) && isSegundaSalaCivil) {
-      return [
-        {
-          items: [
-            {
-              title: 'Expedientes SIJ',
-              url: '/inicio/expedientes-sij',
-              icon: renderLucideIcon('Scale', 'h-4 w-4 shrink-0'),
-            },
-          ],
-        },
-      ]
-    }
-    if (!misVistas || misVistas.length === 0) {
-      return []
-    }
+    for (const vista of ordenadas) {
+      const seccion = vista.seccion || 'Principal';
+      const items = porSeccion.get(seccion) ?? [];
 
-    // Filtrar solo las que están activas
-    const activas = misVistas.filter((v) => v.activo)
-
-    // Agrupar por sección
-    const groupsMap: Record<string, NavItem[]> = {}
-
-    for (const vista of activas) {
-      const seccion = vista.seccion || "Principal"
-      if (!groupsMap[seccion]) {
-        groupsMap[seccion] = []
-      }
-
-      groupsMap[seccion].push({
+      items.push({
         title: vista.nombre,
         url: vista.url,
-        icon: renderLucideIcon(vista.icono, "h-4 w-4 shrink-0"),
-      })
+        icon: renderLucideIcon(
+          vista.icono,
+          'h-4 w-4 shrink-0',
+        ),
+      });
+
+      porSeccion.set(seccion, items);
     }
 
-    // Garantizar acceso directo para Segunda Sala Civil
-    if (isSegundaSalaCivil) {
-      if (!groupsMap['Principal']) {
-        groupsMap['Principal'] = []
-      }
-      const alreadyHasSij = Object.values(groupsMap).some((items) =>
-        items.some((it) => it.url === '/inicio/expedientes-sij')
-      )
-      if (!alreadyHasSij) {
-        groupsMap['Principal'].push({
-          title: 'Expedientes SIJ',
-          url: '/inicio/expedientes-sij',
-          icon: renderLucideIcon('Scale', 'h-4 w-4 shrink-0'),
-        })
-      }
-    }
-
-    const result: NavGroup[] = []
-
-    // 1. Añadir primero la sección "Principal" sin label para que aparezca limpia arriba
-    if (groupsMap["Principal"]) {
-      result.push({
-        items: groupsMap["Principal"],
-      })
-      delete groupsMap["Principal"]
-    }
-
-    // 2. Añadir el resto de secciones con su label correspondiente (ej: "Configuraciones", etc.)
-    for (const [seccionLabel, items] of Object.entries(groupsMap)) {
-      result.push({
-        label: seccionLabel,
+    return [...porSeccion.entries()].map(
+      ([seccion, items]) => ({
+        label: seccion === 'Principal' ? undefined : seccion,
         items,
-      })
-    }
-
-    return result
-  }, [misVistas, isSuperAdmin])
+      }),
+    );
+  }, [vistas]);
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>
       <SidebarHeader>
         <div className="flex items-center justify-between gap-1">
-          <div className="flex-1 min-w-0">
+          <div className="min-w-0 flex-1">
             <UnidadGestionSwitcher />
           </div>
+
           <NotificacionesPopover />
         </div>
       </SidebarHeader>
+
       <SidebarContent>
-        {isLoadingVistas && (!misVistas || misVistas.length === 0) ? (
-          <div className="p-3 space-y-2">
-            <div className="h-4 bg-muted/60 animate-pulse rounded w-2/3 mb-3" />
-            <div className="h-8 bg-muted/40 animate-pulse rounded" />
-            <div className="h-8 bg-muted/40 animate-pulse rounded" />
-            <div className="h-8 bg-muted/40 animate-pulse rounded" />
-            <div className="h-8 bg-muted/40 animate-pulse rounded" />
+        {omitirConsulta ? (
+          <p className="p-4 text-sm text-muted-foreground">
+            Selecciona una gestión para consultar sus opciones.
+          </p>
+        ) : isFetching ? (
+          <p className="p-4 text-sm text-muted-foreground">
+            Actualizando opciones…
+          </p>
+        ) : isError ? (
+          <div className="space-y-2 p-4 text-sm">
+            <p>No se pudieron consultar tus vistas.</p>
+
+            <button
+              type="button"
+              className="underline"
+              onClick={() => void refetch()}
+            >
+              Reintentar
+            </button>
           </div>
+        ) : grupos.length === 0 ? (
+          <p className="p-4 text-sm text-muted-foreground">
+            No tienes vistas asignadas.
+          </p>
         ) : (
-          <NavMain groups={dynamicNavGroups} />
+          <NavMain groups={grupos} />
         )}
       </SidebarContent>
+
       <SidebarFooter>
         <NavUser />
       </SidebarFooter>
     </Sidebar>
-  )
+  );
 }

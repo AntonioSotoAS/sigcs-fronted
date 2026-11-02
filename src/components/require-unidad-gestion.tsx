@@ -1,29 +1,104 @@
-import { Navigate, Outlet } from "react-router-dom"
+import { Navigate, Outlet } from 'react-router-dom';
+
+import { useAppSelector } from '@/store/hooks';
+import { useGetMisUnidadesGestionQuery } from '@/modules/unidad-gestion/api/unidadGestionApi';
+import { esSuperadmin } from '@/modules/auth/utils/es-superadmin';
+
+function obtenerGestionId(): number | null {
+  try {
+    const raw = localStorage.getItem('active_unidad_gestion');
+
+    if (!raw) {
+      return null;
+    }
+
+    const parsed: unknown = JSON.parse(raw);
+
+    if (
+      typeof parsed !== 'object' ||
+      parsed === null ||
+      !('id' in parsed)
+    ) {
+      return null;
+    }
+
+    const id = parsed.id;
+
+    return typeof id === 'number' &&
+      Number.isSafeInteger(id) &&
+      id > 0
+      ? id
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 export function RequireUnidadGestion() {
-  const activeUnidad = localStorage.getItem("active_unidad_gestion")
+  const { user, token } = useAppSelector(
+    (state) => state.auth,
+  );
 
-  const currentUser = (() => {
-    try {
-      const raw = localStorage.getItem("usuario")
-      return raw ? JSON.parse(raw) : null
-    } catch {
-      return null
-    }
-  })()
+  const gestionId = obtenerGestionId();
 
-  const isSuperAdmin =
-    currentUser?.rol?.nombre?.toUpperCase() === "SUPERADMIN" ||
-    currentUser?.rol?.nombre?.toUpperCase() === "SUPER ADMIN" ||
-    currentUser?.rol?.nombre?.toUpperCase() === "SUPER_ADMIN" ||
-    currentUser?.rol?.nombre?.toUpperCase() === "ADMINISTRADOR" ||
-    currentUser?.rol?.nombre?.toUpperCase() === "ADMIN" ||
-    !currentUser?.area?.id
+  const consolaGlobal =
+    esSuperadmin(user) && gestionId === null;
 
-  // Si no hay unidad seleccionada y NO es SuperAdmin, redirigir a selección
-  if (!activeUnidad && !isSuperAdmin) {
-    return <Navigate to="/seleccionar-unidad" replace />
+  const {
+    data: unidades,
+    isFetching,
+    isError,
+    refetch,
+  } = useGetMisUnidadesGestionQuery(undefined, {
+    skip: !token || consolaGlobal || gestionId === null,
+    refetchOnMountOrArgChange: true,
+  });
+
+  if (!token) {
+    return <Navigate to="/" replace />;
   }
 
-  return <Outlet />
+  if (consolaGlobal) {
+    return <Outlet />;
+  }
+
+  if (gestionId === null) {
+    return <Navigate to="/seleccionar-unidad" replace />;
+  }
+
+  if (isFetching) {
+    return <p className="p-6">Validando acceso a la gestión…</p>;
+  }
+
+  if (isError) {
+    return (
+      <div className="space-y-3 p-6">
+        <p>No se pudo validar el acceso a la gestión.</p>
+
+        <button
+          type="button"
+          className="underline"
+          onClick={() => void refetch()}
+        >
+          Reintentar
+        </button>
+      </div>
+    );
+  }
+
+  if (!unidades) {
+    return <p className="p-6">Validando acceso a la gestión…</p>;
+  }
+
+  const autorizada = unidades.some(
+    (unidad) =>
+      unidad.id === gestionId &&
+      unidad.activo,
+  );
+
+  if (!autorizada) {
+    return <Navigate to="/seleccionar-unidad" replace />;
+  }
+
+  return <Outlet />;
 }

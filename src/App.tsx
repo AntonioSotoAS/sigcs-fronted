@@ -40,6 +40,7 @@ import { ExpedientesSijPage } from "@/pages/inicio/expedientes-sij"
 
 import { ProtectedRoute, PublicRoute } from "@/components/protected-route"
 import { RequireUnidadGestion } from "@/components/require-unidad-gestion"
+import { RequirePermisos } from "@/components/require-permisos"
 
 function App() {
   return (
@@ -79,9 +80,40 @@ function App() {
             <Route path="/inicio/procesos/editar/:id" element={<ProcesosEditarPage />} />
             <Route path="/inicio/procesos/detalle/:id" element={<ProcesoDetallePage />} />
             <Route path="/inicio/tipos-documento" element={<TiposDocumentoPage />} />
-            <Route path="/inicio/documentos" element={<DocumentosPage />} />
-            <Route path="/inicio/documentos/nuevo" element={<DocumentosNuevoPage />} />
-            <Route path="/inicio/documentos/editar/:id" element={<DocumentosEditarPage />} />
+
+            <Route
+              element={
+                <RequirePermisos permisos={['documentos.leer']} />
+              }
+            >
+              <Route
+                path="/inicio/documentos"
+                element={<DocumentosPage />}
+              />
+            </Route>
+
+            <Route
+              element={
+                <RequirePermisos permisos={['documentos.crear']} />
+              }
+            >
+              <Route
+                path="/inicio/documentos/nuevo"
+                element={<DocumentosNuevoPage />}
+              />
+            </Route>
+
+            <Route
+              element={
+                <RequirePermisos permisos={['documentos.editar']} />
+              }
+            >
+              <Route
+                path="/inicio/documentos/editar/:id"
+                element={<DocumentosEditarPage />}
+              />
+            </Route>
+
             <Route path="/inicio/auditoria-login" element={<AuditoriaLoginPage />} />
 
             {/* Solicitudes y Requerimientos de Apoyo */}
