@@ -10,25 +10,41 @@ import type {
 
 export const solicitudApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getMisSolicitudes: builder.query<Solicitud[], void>({
-      query: () => '/solicitudes/mis-solicitudes',
+    getMisSolicitudes: builder.query<Solicitud[], number>({
+      query: (unidadGestionId) => ({
+        url: '/solicitudes/mis-solicitudes',
+        params: { unidadGestionId },
+      }),
       providesTags: ['Solicitud'],
     }),
-    getMisPendientes: builder.query<Solicitud[], void>({
-      query: () => '/solicitudes/mis-pendientes',
+
+    getMisPendientes: builder.query<Solicitud[], number>({
+      query: (unidadGestionId) => ({
+        url: '/solicitudes/mis-pendientes',
+        params: { unidadGestionId },
+      }),
       providesTags: ['Solicitud'],
     }),
-    getBandejaArea: builder.query<Solicitud[], number>({
-      query: (areaId) => `/solicitudes/bandeja-area/${areaId}`,
+
+    getBandejaArea: builder.query<
+      Solicitud[],
+      { areaId: number; unidadGestionId: number }
+    >({
+      query: ({ areaId, unidadGestionId }) => ({
+        url: `/solicitudes/bandeja-area/${areaId}`,
+        params: { unidadGestionId },
+      }),
       providesTags: ['Solicitud'],
     }),
-    getSolicitudes: builder.query<Solicitud[], number | void>({
-      query: (unidadGestionId) =>
-        unidadGestionId
-          ? `/solicitudes?unidadGestionId=${unidadGestionId}`
-          : '/solicitudes',
+
+    getSolicitudes: builder.query<Solicitud[], number>({
+      query: (unidadGestionId) => ({
+        url: '/solicitudes',
+        params: { unidadGestionId },
+      }),
       providesTags: ['Solicitud'],
     }),
+
     getSolicitud: builder.query<Solicitud, number>({
       query: (id) => `/solicitudes/${id}`,
       providesTags: (_result, _error, id) => [{ type: 'Solicitud', id }],
@@ -140,4 +156,3 @@ export const {
   useSubirAdjuntoMutation,
   useFirmarAtencionMutation,
 } = solicitudApi;
-
