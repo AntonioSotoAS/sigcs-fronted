@@ -72,6 +72,7 @@ import {
   useDarConformidadMutation,
   useObservarSolicitudMutation,
   useSubirAdjuntoMutation,
+  useDescargarAdjuntoMutation,
   useGetCandidatosDerivacionQuery,
 } from '@/modules/solicitud/api/solicitudApi';
 import { skipToken } from '@reduxjs/toolkit/query';
@@ -83,8 +84,9 @@ import { FirmaDigitalCard } from '@/components/firma-digital-card';
 import { SolicitudPdfModal } from '@/components/solicitud-pdf-modal';
 import { useFirmarAtencionMutation } from '@/modules/solicitud/api/solicitudApi';
 import { useAppSelector } from '@/store/hooks';
-import { MediaFileUploader } from '@/components/media-file-uploader';
-import { getFullMediaUrl } from '@/modules/media/api/mediaApi';
+import {
+  useAccionesAtencion,
+} from '@/modules/solicitud/hooks/use-acciones-atencion';
 import toast from 'react-hot-toast';
 
 export function SolicitudesDetallePage() {
@@ -94,6 +96,7 @@ export function SolicitudesDetallePage() {
 
   const currentUser = useAppSelector((state) => state.auth.user);
   const { gestionId, tienePermiso } = usePermisosGestion();
+  const { puedeIniciar, puedeCompletar } = useAccionesAtencion();
 
   const { data: solicitud, isLoading, isError } = useGetSolicitudQuery(solicitudId, {
     skip: !solicitudId,
@@ -133,6 +136,30 @@ export function SolicitudesDetallePage() {
   );
 
   const [modalCompletarOpen, setModalCompletarOpen] = useState(false);
+  const [contextoCompletar, setContextoCompletar] = useState<{
+    solicitudId: number;
+    etapaId: number;
+    ciclo: number;
+  } | null>(null);
+
+  const abrirCompletarEtapa = () => {
+    if (
+      !solicitud ||
+      !puedeCompletar(solicitud) ||
+      !solicitud.pasoActual
+    ) {
+      return;
+    }
+
+    setContextoCompletar({
+      solicitudId: solicitud.id,
+      etapaId: solicitud.pasoActual.id,
+      ciclo: solicitud.ciclo,
+    });
+
+    setCompletarComentario('');
+    setModalCompletarOpen(true);
+  };
   const [modalConformidadOpen, setModalConformidadOpen] = useState(false);
   const [modalObservarOpen, setModalObservarOpen] = useState(false);
   const [modalAdjuntoOpen, setModalAdjuntoOpen] = useState(false);
@@ -154,16 +181,111 @@ export function SolicitudesDetallePage() {
 
   const [completarComentario, setCompletarComentario] = useState<string>('');
 
-  const [conformidadComentario, setConformidadComentario] = useState<string>('');
-  const [conformidadArchivoUrl, setConformidadArchivoUrl] = useState<string>('');
-  const [conformidadArchivoNombre, setConformidadArchivoNombre] = useState<string>('');
+  const [contextoRevision, setContextoRevision] = useState<{
+    solicitudId: number;
+    etapaId: number;
+    ciclo: number;
+  } | null>(null);
 
+  const [conformidadComentario, setConformidadComentario] = useState<string>('');
   const [observacionMotivo, setObservacionMotivo] = useState<string>('');
 
-  const [adjuntoNombre, setAdjuntoNombre] = useState<string>('');
-  const [adjuntoUrl, setAdjuntoUrl] = useState<string>('');
-  const [adjuntoTipo, setAdjuntoTipo] = useState<string>('EVIDENCIA');
+  const [archivoEvidencia, setArchivoEvidencia] = useState<File | null>(null);
+  const [contextoEvidencia, setContextoEvidencia] = useState<{
+    solicitudId: number;
+    etapaId: number;
+    ciclo: number;
+  } | null>(null);
+
+  const [descargarAdjunto] = useDescargarAdjuntoMutation();
   const [adjuntoDesc, setAdjuntoDesc] = useState<string>('');
+
+  const puedeAdjuntarEvidencia =
+    tienePermiso('solicitudes.adjuntar_evidencia') &&
+    solicitud?.unidadGestion.id === gestionId &&
+    solicitud?.asignadoA?.id === currentUser?.id &&
+    solicitud?.estado === 'EN_ATENCION' &&
+    solicitud.pasoActual?.estado === 'EN_PROCESO' &&
+    ['EJECUCION', 'EVIDENCIA'].includes(
+      solicitud.pasoActual.tipoPaso,
+    ) &&
+    (
+      !solicitud.pasoActual.responsable ||
+      solicitud.pasoActual.responsable.id === currentUser?.id
+    );
+
+  const abrirEvidencia = () => {
+    if (
+      !solicitud ||
+      !puedeAdjuntarEvidencia ||
+      !solicitud.pasoActual
+    ) {
+      return;
+    }
+
+    setContextoEvidencia({
+      solicitudId: solicitud.id,
+      etapaId: solicitud.pasoActual.id,
+      ciclo: solicitud.ciclo,
+    });
+
+    setArchivoEvidencia(null);
+    setAdjuntoDesc('');
+    setModalAdjuntoOpen(true);
+  };
+
+  const esRevisionDelSolicitante =
+    Boolean(currentUser) &&
+    solicitud?.unidadGestion.id === gestionId &&
+    solicitud?.solicitante.id === currentUser?.id &&
+    solicitud?.estado === 'EN_REVISION' &&
+    solicitud.pasoActual?.tipoPaso === 'CONFORMIDAD' &&
+    solicitud.pasoActual.estado === 'EN_PROCESO';
+
+  const puedeDarConformidad =
+    esRevisionDelSolicitante &&
+    tienePermiso('solicitudes.dar_conformidad');
+
+  const puedeObservar =
+    esRevisionDelSolicitante &&
+    tienePermiso('solicitudes.observar');
+
+  const abrirRevision = (
+    accion: 'conformidad' | 'observar',
+  ) => {
+    const autorizado =
+      accion === 'conformidad'
+        ? puedeDarConformidad
+        : puedeObservar;
+
+    if (!autorizado || !solicitud?.pasoActual) {
+      return;
+    }
+
+    setContextoRevision({
+      solicitudId: solicitud.id,
+      etapaId: solicitud.pasoActual.id,
+      ciclo: solicitud.ciclo,
+    });
+
+    if (accion === 'conformidad') {
+      setConformidadComentario('');
+      setModalConformidadOpen(true);
+    } else {
+      setObservacionMotivo('');
+      setModalObservarOpen(true);
+    }
+  };
+
+  const revisionSigueVigente = () =>
+    Boolean(
+      solicitud &&
+      contextoRevision &&
+      contextoRevision.solicitudId === solicitud.id &&
+      contextoRevision.etapaId === solicitud.pasoActual?.id &&
+      contextoRevision.ciclo === solicitud.ciclo &&
+      esRevisionDelSolicitante,
+    );
 
   // Role permissions checks
   const isSuperAdmin = useMemo(() => {
@@ -194,23 +316,6 @@ export function SolicitudesDetallePage() {
     return isSuperAdmin || solicitud.solicitante?.id === currentUser.id;
   }, [currentUser, solicitud, isSuperAdmin]);
 
-  const puedeIniciarAtencion =
-    tienePermiso('solicitudes.iniciar_atencion') &&
-    solicitud?.unidadGestion.id === gestionId &&
-    (isAsignadoActual || isSuperAdmin) &&
-    solicitud?.estado === 'ASIGNADA' &&
-    solicitud?.pasoActual?.tipoPaso === 'EJECUCION' &&
-    solicitud?.pasoActual?.estado === 'PENDIENTE';
-
-  const puedeCompletarEtapa =
-    tienePermiso('solicitudes.completar_etapa') &&
-    solicitud?.unidadGestion.id === gestionId &&
-    (isAsignadoActual || isSuperAdmin) &&
-    solicitud?.estado === 'EN_ATENCION' &&
-    Boolean(solicitud?.pasoActual?.id) &&
-    solicitud?.pasoActual?.estado === 'EN_PROCESO' &&
-    ['EJECUCION', 'EVIDENCIA'].includes(solicitud?.pasoActual?.tipoPaso ?? '');
-
   // Handlers
   const handleDerivar = async () => {
     if (
@@ -240,18 +345,22 @@ export function SolicitudesDetallePage() {
   };
 
   const handleIniciarAtencion = async () => {
-    if (!solicitud || !puedeIniciarAtencion) {
-      toast.error('No se puede iniciar la atención de esta solicitud.');
+    if (!solicitud || !puedeIniciar(solicitud)) {
+      toast.error('Esta solicitud no está disponible para iniciar.');
       return;
     }
+
     try {
       await iniciarAtencion({
-        id: solicitudId,
+        id: solicitud.id,
         data: { ciclo: solicitud.ciclo },
       }).unwrap();
-      toast.success('Atención técnica iniciada.');
-    } catch (err: any) {
-      toast.error(err?.data?.message || 'Error al iniciar atención.');
+
+      toast.success('Atención iniciada.');
+    } catch (error: any) {
+      toast.error(
+        error?.data?.message || 'No se pudo iniciar la atención.',
+      );
     }
   };
 
@@ -259,11 +368,6 @@ export function SolicitudesDetallePage() {
     if (!currentUser || !solicitud) return false;
     return isSuperAdmin || isJefeAreaDestino || isAsignadoActual;
   }, [currentUser, solicitud, isSuperAdmin, isJefeAreaDestino, isAsignadoActual]);
-
-  const canSignConformidad = useMemo(() => {
-    if (!currentUser || !solicitud) return false;
-    return isSuperAdmin || isSolicitante;
-  }, [currentUser, solicitud, isSuperAdmin, isSolicitante]);
 
   const handleFirmarAtencion = async () => {
     try {
@@ -282,85 +386,186 @@ export function SolicitudesDetallePage() {
   };
 
   const handleCompletarEtapa = async () => {
-    if (!solicitud?.pasoActual?.id || !puedeCompletarEtapa) {
-      toast.error('No se puede completar la etapa actual.');
+    if (
+      !solicitud ||
+      !contextoCompletar ||
+      !puedeCompletar(solicitud) ||
+      contextoCompletar.solicitudId !== solicitud.id ||
+      contextoCompletar.etapaId !== solicitud.pasoActual?.id ||
+      contextoCompletar.ciclo !== solicitud.ciclo
+    ) {
+      toast.error(
+        'La etapa cambió o ya no está disponible. Cierra y vuelve a abrir el formulario.',
+      );
       return;
     }
+
     try {
       await completarEtapa({
-        id: solicitudId,
+        id: contextoCompletar.solicitudId,
         data: {
-          ciclo: solicitud.ciclo,
-          etapaId: solicitud.pasoActual.id,
+          etapaId: contextoCompletar.etapaId,
+          ciclo: contextoCompletar.ciclo,
           comentario: completarComentario.trim() || undefined,
         },
       }).unwrap();
-      toast.success('Paso completado satisfactoriamente.');
+
+      toast.success('Etapa completada.');
       setModalCompletarOpen(false);
+      setContextoCompletar(null);
       setCompletarComentario('');
-    } catch (err: any) {
-      toast.error(err?.data?.message || 'Error al completar etapa.');
+    } catch (error: any) {
+      toast.error(
+        error?.data?.message || 'No se pudo completar la etapa.',
+      );
     }
   };
 
-    const handleDarConformidad = async () => {
-      try {
-        await darConformidad({
-          id: solicitudId,
-          data: {
-            comentario: conformidadComentario || undefined,
-            archivoUrl: conformidadArchivoUrl || undefined,
-            archivoNombre: conformidadArchivoNombre || undefined,
-            motivoFirma: 'Doy V°B° / Conformidad del Servicio Recibido',
-          },
-        }).unwrap();
-        toast.success('Conformidad otorgada. Solicitud cerrada exitosamente.');
-        setModalConformidadOpen(false);
-      } catch (err: any) {
-        toast.error(err?.data?.message || 'Error al dar conformidad.');
-      }
-    };
+  const handleDarConformidad = async () => {
+    if (
+      !puedeDarConformidad ||
+      !contextoRevision ||
+      !revisionSigueVigente()
+    ) {
+      toast.error(
+        'La revisión cambió. Cierra y vuelve a abrir el formulario.',
+      );
+      return;
+    }
 
-    const handleObservar = async () => {
-      if (!observacionMotivo.trim()) {
-        toast.error('Ingresa el motivo de la observación.');
-        return;
-      }
-      try {
-        await observarSolicitud({
-          id: solicitudId,
-          data: { motivo: observacionMotivo },
-        }).unwrap();
-        toast.success('Observación enviada al técnico responsable.');
-        setModalObservarOpen(false);
-        setObservacionMotivo('');
-      } catch (err: any) {
-        toast.error(err?.data?.message || 'Error al observar solicitud.');
-      }
-    };
+    try {
+      await darConformidad({
+        id: contextoRevision.solicitudId,
+        data: {
+          ciclo: contextoRevision.ciclo,
+          comentario: conformidadComentario.trim() || undefined,
+        },
+      }).unwrap();
+
+      toast.success('Conformidad registrada. Solicitud cerrada.');
+      setModalConformidadOpen(false);
+      setContextoRevision(null);
+      setConformidadComentario('');
+    } catch (error: any) {
+      toast.error(
+        error?.data?.message ||
+          'No se pudo registrar la conformidad.',
+      );
+    }
+  };
+
+  const handleObservar = async () => {
+    if (
+      !puedeObservar ||
+      !contextoRevision ||
+      !revisionSigueVigente()
+    ) {
+      toast.error(
+        'La revisión cambió. Cierra y vuelve a abrir el formulario.',
+      );
+      return;
+    }
+
+    const motivo = observacionMotivo.trim();
+
+    if (!motivo) {
+      toast.error('Indica qué necesita corregirse.');
+      return;
+    }
+
+    try {
+      await observarSolicitud({
+        id: contextoRevision.solicitudId,
+        data: {
+          ciclo: contextoRevision.ciclo,
+          etapaId: contextoRevision.etapaId,
+          motivo,
+        },
+      }).unwrap();
+
+      toast.success(
+        'Observación registrada. La atención vuelve al técnico.',
+      );
+
+      setModalObservarOpen(false);
+      setContextoRevision(null);
+      setObservacionMotivo('');
+    } catch (error: any) {
+      toast.error(
+        error?.data?.message ||
+          'No se pudo registrar la observación.',
+      );
+    }
+  };
 
     const handleSubirAdjunto = async () => {
-      if (!adjuntoNombre || !adjuntoUrl) {
-        toast.error('Nombre y URL del archivo son obligatorios.');
+      if (
+        !solicitud ||
+        !puedeAdjuntarEvidencia ||
+        !contextoEvidencia ||
+        contextoEvidencia.solicitudId !== solicitud.id ||
+        contextoEvidencia.etapaId !== solicitud.pasoActual?.id ||
+        contextoEvidencia.ciclo !== solicitud.ciclo
+      ) {
+        toast.error(
+          'La etapa cambió. Cierra y vuelve a abrir el formulario.',
+        );
         return;
       }
+
+      if (!archivoEvidencia) {
+        toast.error('Selecciona un archivo.');
+        return;
+      }
+
+      if (archivoEvidencia.size > 10 * 1024 * 1024) {
+        toast.error('El archivo debe pesar como máximo 10 MB.');
+        return;
+      }
+
       try {
         await subirAdjunto({
-          id: solicitudId,
-          data: {
-            nombre: adjuntoNombre,
-            archivoUrl: adjuntoUrl,
-            tipo: adjuntoTipo,
-            descripcion: adjuntoDesc || undefined,
-          },
+          id: contextoEvidencia.solicitudId,
+          etapaId: contextoEvidencia.etapaId,
+          ciclo: contextoEvidencia.ciclo,
+          file: archivoEvidencia,
+          descripcion: adjuntoDesc.trim() || undefined,
         }).unwrap();
-        toast.success('Evidencia adjuntada exitosamente.');
+
+        toast.success('Evidencia registrada.');
         setModalAdjuntoOpen(false);
-        setAdjuntoNombre('');
-        setAdjuntoUrl('');
+        setContextoEvidencia(null);
+        setArchivoEvidencia(null);
         setAdjuntoDesc('');
-      } catch (err: any) {
-        toast.error(err?.data?.message || 'Error al subir adjunto.');
+      } catch (error: any) {
+        toast.error(
+          error?.data?.message || 'No se pudo subir la evidencia.',
+        );
+      }
+    };
+
+    const handleDescargarAdjunto = async (
+      adjuntoId: number,
+      nombre: string,
+    ) => {
+      try {
+        const { url } = await descargarAdjunto({
+          solicitudId,
+          adjuntoId,
+        }).unwrap();
+
+        try {
+          const enlace = document.createElement('a');
+          enlace.href = url;
+          enlace.download = nombre;
+          document.body.appendChild(enlace);
+          enlace.click();
+          enlace.remove();
+        } finally {
+          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+      } catch {
+        toast.error('No se pudo descargar el archivo.');
       }
     };
 
@@ -519,7 +724,7 @@ export function SolicitudesDetallePage() {
                       )}
 
                       {/* Técnico: Iniciar Atención */}
-                      {puedeIniciarAtencion && (
+                      {puedeIniciar(solicitud) && (
                         <Button
                           onClick={handleIniciarAtencion}
                           disabled={isIniciando}
@@ -531,9 +736,9 @@ export function SolicitudesDetallePage() {
                       )}
 
                       {/* Técnico: Completar Etapa / Finalizar */}
-                      {puedeCompletarEtapa && (
+                      {puedeCompletar(solicitud) && (
                         <Button
-                          onClick={() => setModalCompletarOpen(true)}
+                          onClick={abrirCompletarEtapa}
                           className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
@@ -542,24 +747,22 @@ export function SolicitudesDetallePage() {
                       )}
 
                       {/* Solicitante: Dar Conformidad u Observar */}
-                      {isSolicitante && solicitud.estado === 'EN_REVISION' && (
-                        <>
-                          <Button
-                            onClick={() => setModalConformidadOpen(true)}
-                            className="gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shadow-xs"
-                          >
-                            <FileCheck2 className="h-3.5 w-3.5" />
-                            Dar Conformidad
-                          </Button>
-                          <Button
-                            variant="outline"
-                            onClick={() => setModalObservarOpen(true)}
-                            className="gap-1.5 text-xs font-semibold text-destructive border-destructive/30 hover:bg-destructive/10"
-                          >
-                            <AlertCircle className="h-3.5 w-3.5" />
-                            Observar
-                          </Button>
-                        </>
+                      {puedeDarConformidad && (
+                        <Button
+                          onClick={() => abrirRevision('conformidad')}
+                          className="bg-emerald-700 text-white hover:bg-emerald-800"
+                        >
+                          Dar conformidad
+                        </Button>
+                      )}
+
+                      {puedeObservar && (
+                        <Button
+                          variant="destructive"
+                          onClick={() => abrirRevision('observar')}
+                        >
+                          Observar atención
+                        </Button>
                       )}
                     </div>
                   )}
@@ -731,21 +934,18 @@ export function SolicitudesDetallePage() {
                   signButtonLabel="Firmar Atención Técnica"
                 />
 
-                {/* 2. Firma de Conformidad del Solicitante */}
-                <FirmaDigitalCard
-                  tipo="CONFORMIDAD"
-                  titulo="Firma Digital • Conformidad del Usuario Solicitante"
-                  nombre={solicitud.firmaConformidadNombre}
-                  dni={solicitud.firmaConformidadDni}
-                  cargo={solicitud.firmaConformidadCargo}
-                  motivo={solicitud.firmaConformidadMotivo}
-                  fecha={solicitud.firmaConformidadFecha}
-                  codigo={solicitud.firmaConformidadCodigo}
-                  isFirmado={Boolean(solicitud.firmaConformidadFecha)}
-                  canSign={canSignConformidad && !solicitud.firmaConformidadFecha}
-                  onSignClick={() => setModalConformidadOpen(true)}
-                  signButtonLabel="Firmar Conformidad y Cerrar"
-                />
+                {/* 2. Conformidad del Solicitante */}
+                <div className="rounded-xl border bg-card p-4">
+                  <h3 className="font-semibold">
+                    Conformidad del solicitante
+                  </h3>
+
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {solicitud.estado === 'CERRADA'
+                      ? 'Solicitud cerrada con conformidad.'
+                      : 'La conformidad se registra al terminar la atención.'}
+                  </p>
+                </div>
               </div>
             </div>
 
@@ -950,18 +1150,17 @@ export function SolicitudesDetallePage() {
                                   Adjunto en Media:
                                 </span>
                                 {etapaAdjuntos.map((a) => (
-                                  <a
+                                  <Button
                                     key={a.id}
-                                    href={getFullMediaUrl(a.archivoUrl)}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-800 bg-emerald-100/80 hover:bg-emerald-200/90 dark:text-emerald-300 dark:bg-emerald-950/40 py-1 px-2.5 rounded border border-emerald-300 dark:border-emerald-800 transition-colors shadow-2xs"
-                                    title={`Ver archivo en ${a.archivoUrl}`}
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                      handleDescargarAdjunto(a.id, a.nombre)
+                                    }
                                   >
-                                    <FileText className="h-3 w-3 shrink-0" />
-                                    <span className="max-w-[200px] truncate">{a.nombre}</span>
-                                    <span className="text-[9px] opacity-75 font-mono">({a.tipo})</span>
-                                  </a>
+                                    Descargar
+                                  </Button>
                                 ))}
                               </div>
                             );
@@ -991,15 +1190,17 @@ export function SolicitudesDetallePage() {
                     Ficha Resumen Auditoría SGC
                   </TabsTrigger>
                 </TabsList>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => setModalAdjuntoOpen(true)}
-                  className="gap-1.5 text-xs"
-                >
-                  <UploadCloud className="h-3.5 w-3.5" />
-                  Subir Evidencia
-                </Button>
+                {puedeAdjuntarEvidencia && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={abrirEvidencia}
+                    className="gap-1.5 text-xs"
+                  >
+                    <UploadCloud className="h-3.5 w-3.5" />
+                    Adjuntar evidencia
+                  </Button>
+                )}
               </div>
 
               {/* Tab: Evidencias */}
@@ -1037,15 +1238,16 @@ export function SolicitudesDetallePage() {
                           </span>
                         </div>
 
-                        <a
-                          href={getFullMediaUrl(adj.archivoUrl)}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center justify-center gap-1.5 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 py-1.5 px-3 rounded border border-red-200 transition-colors"
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            handleDescargarAdjunto(adj.id, adj.nombre)
+                          }
                         >
-                          <FileText className="h-3.5 w-3.5" />
-                          Ver / Descargar Documento
-                        </a>
+                          Descargar
+                        </Button>
                       </div>
                     ))
                   )}
@@ -1380,7 +1582,8 @@ export function SolicitudesDetallePage() {
               <DialogHeader>
                 <DialogTitle>Otorga tu Conformidad</DialogTitle>
                 <DialogDescription>
-                  Confirma que el requerimiento fue atendido satisfactoriamente para cerrar el expediente.
+                  Confirma que la atención recibida es conforme. Esta acción
+                  registrará tu conformidad y cerrará la solicitud.
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4 py-2">
@@ -1393,32 +1596,22 @@ export function SolicitudesDetallePage() {
                     rows={3}
                   />
                 </Field>
-
-                <div className="pt-2 border-t">
-                  <MediaFileUploader
-                    targetPath="solicitudes/conformidades"
-                    label="Documento de Conformidad o Cargo Firmado (Opcional)"
-                    description="Sube el documento o constancia de recepción firmado por el solicitante. Se guardará en /media/solicitudes/conformidades."
-                    initialUrl={conformidadArchivoUrl}
-                    initialName={conformidadArchivoNombre}
-                    onFileUploaded={(data) => {
-                      setConformidadArchivoUrl(data.url);
-                      setConformidadArchivoNombre(data.originalName);
-                    }}
-                    onFileRemoved={() => {
-                      setConformidadArchivoUrl('');
-                      setConformidadArchivoNombre('');
-                    }}
-                  />
-                </div>
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setModalConformidadOpen(false)} disabled={isConformando}>
                   Cancelar
                 </Button>
-                <Button onClick={handleDarConformidad} disabled={isConformando} className="bg-emerald-700 hover:bg-emerald-800 text-white">
+                <Button
+                  onClick={handleDarConformidad}
+                  disabled={
+                    isConformando ||
+                    !puedeDarConformidad ||
+                    !revisionSigueVigente()
+                  }
+                  className="bg-emerald-700 hover:bg-emerald-800 text-white"
+                >
                   {isConformando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Firmar Conformidad y Cerrar
+                  Dar conformidad y cerrar
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -1449,7 +1642,16 @@ export function SolicitudesDetallePage() {
                 <Button variant="outline" onClick={() => setModalObservarOpen(false)} disabled={isObservando}>
                   Cancelar
                 </Button>
-                <Button onClick={handleObservar} disabled={isObservando} variant="destructive">
+                <Button
+                  onClick={handleObservar}
+                  disabled={
+                    isObservando ||
+                    !puedeObservar ||
+                    !revisionSigueVigente() ||
+                    !observacionMotivo.trim()
+                  }
+                  variant="destructive"
+                >
                   {isObservando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Enviar Observación
                 </Button>
@@ -1463,26 +1665,26 @@ export function SolicitudesDetallePage() {
               <DialogHeader>
                 <DialogTitle>Adjuntar Evidencia Adicional</DialogTitle>
                 <DialogDescription>
-                  Sube un nuevo archivo al expediente digital de esta solicitud mediante el módulo Media.
+                  El archivo quedará asociado a la etapa y al ciclo de atención que estaban activos al abrir este formulario.
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4 py-2">
                 <Field>
-                  <FieldLabel>Tipo de Documento</FieldLabel>
-                  <Select value={adjuntoTipo} onValueChange={(v) => setAdjuntoTipo(v || 'EVIDENCIA')}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="EVIDENCIA">Evidencia General</SelectItem>
-                      <SelectItem value="INFORME_TECNICO">Informe Técnico</SelectItem>
-                      <SelectItem value="ACTA_ENTREGA">Acta de Entrega</SelectItem>
-                      <SelectItem value="CARGO">Cargo</SelectItem>
-                      <SelectItem value="CONFORMIDAD">Conformidad</SelectItem>
-                      <SelectItem value="DERIVACION">Proveído / Derivación</SelectItem>
-                      <SelectItem value="OTRO">Otro</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <FieldLabel htmlFor="archivo-evidencia">
+                    Archivo de evidencia *
+                  </FieldLabel>
+                  <Input
+                    id="archivo-evidencia"
+                    type="file"
+                    accept=".pdf,.png,.jpg,.jpeg,.docx,.xlsx"
+                    disabled={isSubiendoAdjunto}
+                    onChange={(event) =>
+                      setArchivoEvidencia(event.target.files?.[0] ?? null)
+                    }
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Tamaño máximo: 10 MB.
+                  </p>
                 </Field>
 
                 <Field>
@@ -1493,30 +1695,20 @@ export function SolicitudesDetallePage() {
                     onChange={(e) => setAdjuntoDesc(e.target.value)}
                   />
                 </Field>
-
-                <div className="pt-2 border-t">
-                  <MediaFileUploader
-                    targetPath="solicitudes/evidencias"
-                    label="Archivo a Adjuntar *"
-                    description="Sube el archivo en PDF, imagen, Word o Excel. Se guardará en /media/solicitudes/evidencias."
-                    initialUrl={adjuntoUrl}
-                    initialName={adjuntoNombre}
-                    onFileUploaded={(data) => {
-                      setAdjuntoUrl(data.url);
-                      setAdjuntoNombre(data.originalName);
-                    }}
-                    onFileRemoved={() => {
-                      setAdjuntoUrl('');
-                      setAdjuntoNombre('');
-                    }}
-                  />
-                </div>
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setModalAdjuntoOpen(false)} disabled={isSubiendoAdjunto}>
                   Cancelar
                 </Button>
-                <Button onClick={handleSubirAdjunto} disabled={isSubiendoAdjunto || !adjuntoUrl} className="bg-red-700 hover:bg-red-800 text-white">
+                <Button
+                  onClick={handleSubirAdjunto}
+                  disabled={
+                    isSubiendoAdjunto ||
+                    !archivoEvidencia ||
+                    !puedeAdjuntarEvidencia
+                  }
+                  className="bg-red-700 hover:bg-red-800 text-white"
+                >
                   {isSubiendoAdjunto && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Guardar Evidencia
                 </Button>

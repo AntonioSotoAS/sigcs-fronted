@@ -1,6 +1,7 @@
 import { baseApi } from '@/store/api/baseApi';
 import type {
   Solicitud,
+  AdjuntoSolicitud,
   CreateSolicitudDto,
   DerivarSolicitudDto,
   IniciarAtencionDto,
@@ -131,23 +132,71 @@ export const solicitudApi = baseApi.injectEndpoints({
       invalidatesTags: ['Solicitud', 'Notificacion'],
     }),
     subirAdjunto: builder.mutation<
-      any,
+      AdjuntoSolicitud,
       {
         id: number;
-        data: {
-          nombre: string;
-          archivoUrl: string;
-          tipo?: string;
-          descripcion?: string;
-        };
+        file: File;
+        etapaId: number;
+        ciclo: number;
+        descripcion?: string;
       }
     >({
-      query: ({ id, data }) => ({
-        url: `/solicitudes/${id}/adjuntos`,
-        method: 'POST',
-        body: data,
-      }),
+      query: ({ id, file, etapaId, ciclo, descripcion }) => {
+        const body = new FormData();
+
+        body.append('file', file);
+        body.append('etapaId', String(etapaId));
+        body.append('ciclo', String(ciclo));
+
+        if (descripcion) {
+          body.append('descripcion', descripcion);
+        }
+
+        return {
+          url: `/solicitudes/${id}/adjuntos`,
+          method: 'POST',
+          body,
+        };
+      },
       invalidatesTags: ['Solicitud'],
+    }),
+    descargarAdjunto: builder.mutation<
+      { url: string },
+      { solicitudId: number; adjuntoId: number }
+    >({
+      async queryFn(
+        { solicitudId, adjuntoId },
+        _api,
+        _extraOptions,
+        fetchWithBQ,
+      ) {
+        const resultado = await fetchWithBQ({
+          url:
+            `/solicitudes/${solicitudId}` +
+            `/adjuntos/${adjuntoId}/descargar`,
+          responseHandler: (response) =>
+            response.ok ? response.blob() : response.text(),
+        });
+
+        if (resultado.error) {
+          return { error: resultado.error };
+        }
+
+        if (!(resultado.data instanceof Blob)) {
+          return {
+            error: {
+              status: 'CUSTOM_ERROR',
+              error: 'La respuesta no contiene un archivo.',
+            },
+          };
+        }
+
+        return {
+          data: {
+            url: URL.createObjectURL(resultado.data),
+          },
+        };
+      },
     }),
     firmarAtencion: builder.mutation<
       Solicitud,
@@ -177,5 +226,6 @@ export const {
   useDarConformidadMutation,
   useObservarSolicitudMutation,
   useSubirAdjuntoMutation,
+  useDescargarAdjuntoMutation,
   useFirmarAtencionMutation,
 } = solicitudApi;

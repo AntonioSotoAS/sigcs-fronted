@@ -41,6 +41,7 @@ export interface AdjuntoSolicitud {
   tipo: string; // SOLICITUD, INFORME_TECNICO, ACTA_ENTREGA, CARGO, CONFORMIDAD, EVIDENCIA, OTRO
   subidoPor: Usuario;
   descripcion?: string;
+  ciclo: number;
   createdAt: string;
   etapa?: SolicitudEtapa | null;
 }
@@ -125,13 +126,12 @@ export interface CompletarEtapaDto {
 }
 
 export interface ConformidadSolicitudDto {
+  ciclo: number;
   comentario?: string;
-  archivoUrl?: string;
-  archivoNombre?: string;
-  motivoFirma?: string;
-  cargoFirmante?: string;
 }
 
 export interface ObservarSolicitudDto {
+  ciclo: number;
+  etapaId: number;
   motivo: string;
 }

@@ -73,11 +73,13 @@ import type { Solicitud } from '@/modules/solicitud/types';
 import toast from 'react-hot-toast';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { usePermisosGestion } from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
+import { useAccionesAtencion } from '@/modules/solicitud/hooks/use-acciones-atencion';
 
 export function MisPendientesPage() {
   const navigate = useNavigate();
   const currentUser = useAppSelector((state) => state.auth.user);
   const { gestionId, tienePermiso } = usePermisosGestion();
+  const { puedeIniciar, puedeCompletar } = useAccionesAtencion();
 
   // Queries & Mutations
   const {
@@ -235,45 +237,53 @@ export function MisPendientesPage() {
 
   // Quick Action: Iniciar Atención
   const handleConfirmarInicioAtencion = async () => {
-    if (!solicitudToStart) return;
+    if (!solicitudToStart || !puedeIniciar(solicitudToStart)) {
+      toast.error('Esta solicitud no está disponible para iniciar.');
+      return;
+    }
+
     try {
       await iniciarAtencion({
         id: solicitudToStart.id,
         data: { ciclo: solicitudToStart.ciclo },
       }).unwrap();
-      toast.success(
-        `Atención técnica iniciada para ${solicitudToStart.codigo}. La solicitud pasa a estado En Atención.`
-      );
+
+      toast.success('Atención iniciada.');
       setSolicitudToStart(null);
-      refetch();
-    } catch (err: any) {
+    } catch (error: any) {
       toast.error(
-        err?.data?.message || 'Ocurrió un error al intentar iniciar la atención de la solicitud.'
+        error?.data?.message || 'No se pudo iniciar la atención.',
       );
     }
   };
 
   // Quick Action: Completar Etapa
   const handleConfirmarCompletarEtapa = async () => {
-    if (!solicitudToComplete || !solicitudToComplete.pasoActual?.id) return;
+    if (
+      !solicitudToComplete ||
+      !puedeCompletar(solicitudToComplete) ||
+      !solicitudToComplete.pasoActual
+    ) {
+      toast.error('Esta etapa no está disponible para completar.');
+      return;
+    }
+
     try {
       await completarEtapa({
         id: solicitudToComplete.id,
         data: {
-          ciclo: solicitudToComplete.ciclo,
           etapaId: solicitudToComplete.pasoActual.id,
+          ciclo: solicitudToComplete.ciclo,
           comentario: completarComentario.trim() || undefined,
         },
       }).unwrap();
-      toast.success(
-        `Etapa completada con éxito para la solicitud ${solicitudToComplete.codigo}.`
-      );
+
+      toast.success('Etapa completada.');
       setSolicitudToComplete(null);
       setCompletarComentario('');
-      refetch();
-    } catch (err: any) {
+    } catch (error: any) {
       toast.error(
-        err?.data?.message || 'Ocurrió un error al intentar completar la etapa.'
+        error?.data?.message || 'No se pudo completar la etapa.',
       );
     }
   };
@@ -732,8 +742,7 @@ export function MisPendientesPage() {
                         <TableCell>{getEstadoBadge(sol.estado)}</TableCell>
                         <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center justify-end gap-1.5">
-                            {sol.estado === 'PENDIENTE_DERIVACION' ||
-                            sol.estado === 'REGISTRADA' ? (
+                            {puedeIniciar(sol) && (
                               <Button
                                 size="sm"
                                 variant="outline"
@@ -743,7 +752,9 @@ export function MisPendientesPage() {
                                 <Play className="h-3 w-3" />
                                 <span>Iniciar</span>
                               </Button>
-                            ) : sol.estado === 'EN_ATENCION' ? (
+                            )}
+
+                            {puedeCompletar(sol) && (
                               <Button
                                 size="sm"
                                 variant="outline"
@@ -753,7 +764,7 @@ export function MisPendientesPage() {
                                 <FileCheck2 className="h-3 w-3" />
                                 <span>Avanzar</span>
                               </Button>
-                            ) : null}
+                            )}
 
                             <Button
                               size="sm"
