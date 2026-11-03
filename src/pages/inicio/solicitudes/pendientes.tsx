@@ -69,7 +69,6 @@ import {
 } from '@/modules/solicitud/api/solicitudApi';
 import { useAppSelector } from '@/store/hooks';
 import { NotificacionesPopover } from '@/components/notificaciones-popover';
-import { MediaFileUploader } from '@/components/media-file-uploader';
 import type { Solicitud } from '@/modules/solicitud/types';
 import toast from 'react-hot-toast';
 import { skipToken } from '@reduxjs/toolkit/query';
@@ -109,8 +108,6 @@ export function MisPendientesPage() {
   const [solicitudToStart, setSolicitudToStart] = useState<Solicitud | null>(null);
   const [solicitudToComplete, setSolicitudToComplete] = useState<Solicitud | null>(null);
   const [completarComentario, setCompletarComentario] = useState<string>('');
-  const [completarArchivoUrl, setCompletarArchivoUrl] = useState<string>('');
-  const [completarArchivoNombre, setCompletarArchivoNombre] = useState<string>('');
 
   // Breakdown by statuses
   const porIniciarList = useMemo(
@@ -240,7 +237,10 @@ export function MisPendientesPage() {
   const handleConfirmarInicioAtencion = async () => {
     if (!solicitudToStart) return;
     try {
-      await iniciarAtencion(solicitudToStart.id).unwrap();
+      await iniciarAtencion({
+        id: solicitudToStart.id,
+        data: { ciclo: solicitudToStart.ciclo },
+      }).unwrap();
       toast.success(
         `Atención técnica iniciada para ${solicitudToStart.codigo}. La solicitud pasa a estado En Atención.`
       );
@@ -255,14 +255,14 @@ export function MisPendientesPage() {
 
   // Quick Action: Completar Etapa
   const handleConfirmarCompletarEtapa = async () => {
-    if (!solicitudToComplete) return;
+    if (!solicitudToComplete || !solicitudToComplete.pasoActual?.id) return;
     try {
       await completarEtapa({
         id: solicitudToComplete.id,
         data: {
-          comentario: completarComentario || 'Etapa completada desde Mis Pendientes',
-          archivoUrl: completarArchivoUrl || undefined,
-          archivoNombre: completarArchivoNombre || undefined,
+          ciclo: solicitudToComplete.ciclo,
+          etapaId: solicitudToComplete.pasoActual.id,
+          comentario: completarComentario.trim() || undefined,
         },
       }).unwrap();
       toast.success(
@@ -270,8 +270,6 @@ export function MisPendientesPage() {
       );
       setSolicitudToComplete(null);
       setCompletarComentario('');
-      setCompletarArchivoUrl('');
-      setCompletarArchivoNombre('');
       refetch();
     } catch (err: any) {
       toast.error(
@@ -875,26 +873,9 @@ export function MisPendientesPage() {
                   />
                 </Field>
 
-                <div>
-                  <FieldLabel className="text-xs font-semibold mb-1.5 block">
-                    Evidencia o Informe Técnico Adjunto (Opcional)
-                  </FieldLabel>
-                  <MediaFileUploader
-                    targetPath="solicitudes/evidencias"
-                    label="Subir Evidencia Técnica"
-                    description="Informe en PDF, acta de entrega, foto de equipo, etc."
-                    initialUrl={completarArchivoUrl}
-                    initialName={completarArchivoNombre}
-                    onFileUploaded={({ url, originalName }) => {
-                      setCompletarArchivoUrl(url);
-                      setCompletarArchivoNombre(originalName);
-                    }}
-                    onFileRemoved={() => {
-                      setCompletarArchivoUrl('');
-                      setCompletarArchivoNombre('');
-                    }}
-                  />
-                </div>
+                <p className="text-xs text-muted-foreground">
+                  Nota: Para adjuntar archivos o evidencias técnicas digitales, ingresa al detalle de la solicitud y utiliza la opción &quot;Adjuntar Evidencia&quot;.
+                </p>
               </div>
             )}
 
