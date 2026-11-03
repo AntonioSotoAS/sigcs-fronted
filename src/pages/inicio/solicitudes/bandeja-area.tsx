@@ -67,7 +67,7 @@ import {
   useGetBandejaAreaQuery,
   useDerivarSolicitudMutation,
 } from '@/modules/solicitud/api/solicitudApi';
-import { useGetAreasQuery } from '@/modules/area/api/areaApi';
+import { useGetAreasGestionQuery } from '@/modules/area/api/areaApi';
 import { useGetUsuariosQuery } from '@/modules/usuario/api/usuarioApi';
 import { useAppSelector } from '@/store/hooks';
 import { NotificacionesPopover } from '@/components/notificaciones-popover';
@@ -83,45 +83,51 @@ export function BandejaAreaPage() {
   const currentUser = useAppSelector((state) => state.auth.user);
   const { gestionId, tienePermiso } = usePermisosGestion();
 
-  // Check superadmin / admin role
-  const isSuperAdminOrAdmin = useMemo(() => {
-    const rolName =
-      typeof currentUser?.rol === 'object' ? currentUser?.rol?.nombre : currentUser?.rol;
-    return (
-      rolName?.toUpperCase() === 'SUPERADMIN' ||
-      rolName?.toUpperCase() === 'SUPER ADMIN' ||
-      rolName?.toUpperCase() === 'ADMIN' ||
-      currentUser?.rol?.id === 1
-    );
-  }, [currentUser]);
+  const puedeLeerBandeja =
+    tienePermiso('solicitudes.leer_bandeja');
 
-  // Load all areas for switcher (especially useful for SuperAdmin/Admin)
-  const { data: areas = [] } = useGetAreasQuery();
-
-  // Active Area selection
-  const userAreaId = currentUser?.area?.id || (areas.length > 0 ? areas[0].id : 1);
-  const areaQueryParam = searchParams.get('areaId');
-  const [selectedAreaId, setSelectedAreaId] = useState<number>(
-    areaQueryParam ? parseInt(areaQueryParam, 10) : userAreaId
+  const {
+    currentData: areas = [],
+    isFetching: cargandoAreas,
+    isError: errorAreas,
+    refetch: recargarAreas,
+  } = useGetAreasGestionQuery(
+    gestionId !== null && puedeLeerBandeja
+      ? gestionId
+      : skipToken,
   );
 
-  useEffect(() => {
-    if (areaQueryParam) {
-      setSelectedAreaId(parseInt(areaQueryParam, 10));
-    } else if (currentUser?.area?.id) {
-      setSelectedAreaId(currentUser.area.id);
-    }
-  }, [areaQueryParam, currentUser?.area?.id]);
+  const areaQueryParam = searchParams.get('areaId');
+
+  const areaSolicitadaId =
+    areaQueryParam !== null
+      ? Number(areaQueryParam)
+      : currentUser?.area?.id;
+
+  const selectedAreaId =
+    typeof areaSolicitadaId === 'number' &&
+    Number.isSafeInteger(areaSolicitadaId) &&
+    areaSolicitadaId > 0 &&
+    areas.some((area) => area.id === areaSolicitadaId)
+      ? areaSolicitadaId
+      : null;
+
+  const selectedAreaObj = areas.find(
+    (area) => area.id === selectedAreaId,
+  );
 
   const handleSelectArea = (id: number) => {
-    setSelectedAreaId(id);
-    setSearchParams({ areaId: id.toString() });
-  };
+    if (
+      !puedeLeerBandeja ||
+      !areas.some((area) => area.id === id)
+    ) {
+      return;
+    }
 
-  const selectedAreaObj = useMemo(
-    () => areas.find((a) => a.id === selectedAreaId) || currentUser?.area,
-    [areas, selectedAreaId, currentUser?.area]
-  );
+    const nuevosParametros = new URLSearchParams(searchParams);
+    nuevosParametros.set('areaId', String(id));
+    setSearchParams(nuevosParametros);
+  };
 
   // Data Queries
   const {
@@ -131,9 +137,10 @@ export function BandejaAreaPage() {
     refetch,
   } = useGetBandejaAreaQuery(
     gestionId !== null &&
-    Number.isSafeInteger(selectedAreaId) &&
-    selectedAreaId > 0 &&
-    tienePermiso('solicitudes.leer_bandeja')
+    selectedAreaId !== null &&
+    puedeLeerBandeja &&
+    !cargandoAreas &&
+    !errorAreas
       ? {
           unidadGestionId: gestionId,
           areaId: selectedAreaId,
@@ -423,9 +430,9 @@ export function BandejaAreaPage() {
                     <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
                       Bandeja del Área
                     </h1>
-                    {isSuperAdminOrAdmin && areas.length > 0 ? (
+                    {puedeLeerBandeja && areas.length > 0 ? (
                       <Select
-                        value={selectedAreaId.toString()}
+                        value={selectedAreaId === null ? '' : String(selectedAreaId)}
                         onValueChange={(val) => val && handleSelectArea(parseInt(val, 10))}
                       >
                         <SelectTrigger className="h-8 text-xs font-semibold bg-white dark:bg-slate-900 border-amber-300 text-amber-900 dark:text-amber-200 w-auto min-w-[200px]">
@@ -452,6 +459,29 @@ export function BandejaAreaPage() {
                       </Badge>
                     )}
                   </div>
+                  {errorAreas ? (
+                    <div className="space-y-2 text-sm">
+                      <p>No se pudieron consultar las áreas de esta gestión.</p>
+
+                      <button
+                        type="button"
+                        className="underline"
+                        onClick={() => void recargarAreas()}
+                      >
+                        Reintentar
+                      </button>
+                    </div>
+                  ) : cargandoAreas ? (
+                    <p className="text-sm text-muted-foreground">
+                      Cargando áreas…
+                    </p>
+                  ) : puedeLeerBandeja && selectedAreaId === null ? (
+                    <p className="text-sm text-muted-foreground">
+                      {areas.length > 0
+                        ? 'Selecciona un área para consultar su bandeja.'
+                        : 'Esta gestión no tiene áreas activas asociadas.'}
+                    </p>
+                  ) : null}
                   <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
                     Recepción y derivación institucional de requerimientos. Asigna técnicos y monitorea el cumplimiento.
                   </p>
@@ -464,7 +494,13 @@ export function BandejaAreaPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => refetch()}
-                disabled={isFetching}
+                disabled={
+                  isFetching ||
+                  cargandoAreas ||
+                  errorAreas ||
+                  selectedAreaId === null ||
+                  !puedeLeerBandeja
+                }
                 className="gap-1.5 text-xs h-9"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
