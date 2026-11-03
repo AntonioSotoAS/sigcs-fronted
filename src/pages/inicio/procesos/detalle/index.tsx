@@ -1,3 +1,6 @@
+import {usePermisosGestion} from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
+import {gestionActivaId} from '@/modules/archivos/archivoLogic';
+import {useArchivoAutorizado, usePdfProcedimiento} from '@/modules/archivos/useArchivoAutorizado';
 import { useParams, useNavigate } from "react-router-dom"
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
@@ -39,45 +42,22 @@ import toast from "react-hot-toast"
 export function ProcesoDetallePage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const {descargar}=useArchivoAutorizado();
+  const {tienePermiso}=usePermisosGestion();
   const procesoId = id ? parseInt(id, 10) : 0
 
   const { data: proceso, isLoading, isError } = useGetProcesoQuery(procesoId, {
     skip: !procesoId,
   })
 
-  const getFullFileUrl = (path: string) => {
-    if (!path) return ""
-    if (path.startsWith("http://") || path.startsWith("https://")) return path
-    const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:3000"
-    const cleanPath = path.startsWith("/") ? path : `/${path}`
-    return `${baseUrl}${cleanPath}`
-  }
-
-  const handleDownloadFile = async (url: string, defaultName: string) => {
-    const fullUrl = getFullFileUrl(url)
-    const fileName = url.split("/").pop() || defaultName
-
-    try {
-      toast.loading("Iniciando descarga...", { id: "dl-toast" })
-      const response = await fetch(fullUrl)
-      if (!response.ok) throw new Error("No se pudo obtener el archivo")
-
-      const blob = await response.blob()
-      const blobUrl = window.URL.createObjectURL(blob)
-      const a = document.createElement("a")
-      a.href = blobUrl
-      a.download = fileName
-      document.body.appendChild(a)
-      a.click()
-
-      window.URL.revokeObjectURL(blobUrl)
-      document.body.removeChild(a)
-      toast.success("Descarga completada", { id: "dl-toast" })
-    } catch {
-      toast.error("Error al descargar", { id: "dl-toast" })
-      window.open(fullUrl, "_blank")
-    }
-  }
+  const getFullFileUrl=(path:string)=> {
+    const i=(proceso?.pathFormatos||[]).indexOf(path);
+    if(i>=0)return `/procedimiento/${procesoId}/formatos/${i}`;
+    const tareas=[...(proceso?.tareas||[]),...(proceso?.cronogramas||[]).flatMap(c=>c.tareas||[])];
+    for(const t of tareas){const index=(t.pathEvidencias||[]).indexOf(path);if(index>=0)return `/procedimiento/tareas/${t.id}/evidencias/${index}`;}
+    return '';
+  };
+  const handleDownloadFile=(path:string,name:string)=>descargar(getFullFileUrl(path),path.split('/').pop()||name);
 
   if (isLoading) {
     return (
@@ -93,7 +73,7 @@ export function ProcesoDetallePage() {
     )
   }
 
-  if (isError || !proceso) {
+  if (isError || !proceso || proceso.unidadGestion?.id !== gestionActivaId()) {
     return (
       <SidebarProvider>
         <AppSidebar />
@@ -198,7 +178,7 @@ export function ProcesoDetallePage() {
                 <h1 className="text-2xl font-bold tracking-tight text-foreground pt-1">{proceso.nombre}</h1>
               </div>
 
-              <Button onClick={() => navigate(`/inicio/procesos/editar/${proceso.id}`)} variant="outline" className="gap-1.5 font-semibold shrink-0">
+              <Button disabled={!tienePermiso('procedimientos.editar')} onClick={() => navigate(`/inicio/procesos/editar/${proceso.id}`)} variant="outline" className="gap-1.5 font-semibold shrink-0">
                 Editar Procedimiento
               </Button>
             </div>
@@ -326,7 +306,7 @@ export function ProcesoDetallePage() {
                           <Button
                             variant="ghost"
                             size="icon-xs"
-                            onClick={() => window.open(fullUrl, "_blank")}
+                            onClick={() => void descargar(fullUrl,"archivo",true)}
                             title="Ver en nueva pestaña"
                           >
                             <Eye className="h-4 w-4" />
@@ -456,7 +436,7 @@ export function ProcesoDetallePage() {
                                           key={evIdx}
                                           variant="secondary"
                                           className="gap-1 cursor-pointer hover:bg-muted font-normal text-[11px]"
-                                          onClick={() => window.open(fullUrl, "_blank")}
+                                          onClick={() => void descargar(fullUrl,"archivo",true)}
                                           title={`Ver ${fn}`}
                                         >
                                           <FileText className="h-3 w-3 text-emerald-600" />
@@ -537,7 +517,7 @@ export function ProcesoDetallePage() {
                                       key={evIdx}
                                       variant="secondary"
                                       className="gap-1 cursor-pointer hover:bg-muted font-normal text-[11px]"
-                                      onClick={() => window.open(fullUrl, "_blank")}
+                                      onClick={() => void descargar(fullUrl,"archivo",true)}
                                       title={`Ver ${fn}`}
                                     >
                                       <FileText className="h-3 w-3 text-emerald-600" />

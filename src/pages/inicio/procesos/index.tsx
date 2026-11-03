@@ -1,3 +1,9 @@
+import {useEffect} from 'react';
+import {skipToken} from '@reduxjs/toolkit/query';
+import {usePermisosGestion} from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
+import {ManualGestionPanel} from '@/components/manual-gestion-panel';
+import {useGetAreasGestionQuery} from '@/modules/area/api/areaApi';
+import {gestionActivaId} from '@/modules/archivos/archivoLogic';
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -44,6 +50,9 @@ import {
 
 export function ProcesosPage() {
   const navigate = useNavigate();
+  const {gestionId,tienePermiso}=usePermisosGestion();
+  const [page,setPage]=useState(1);
+  useEffect(()=>{setPage(1);setFlowStep('biblioteca');setSelectedProceso(null);},[gestionId]);
 
   // Paso del Flujo: 1. 'biblioteca' | 2. 'portada' | 3. 'abierto'
   const [flowStep, setFlowStep] = useState<'biblioteca' | 'portada' | 'abierto'>('biblioteca');
@@ -59,19 +68,19 @@ export function ProcesosPage() {
   const [selectedProceso, setSelectedProceso] = useState<Procedimiento | null>(null);
 
   // Consulta de procedimientos 100% REALES de la Base de Datos
-  const { data: dbData, isLoading: isLoadingProcesos, refetch } = useGetProcesosQuery();
+  const { currentData: dbData, isLoading: isLoadingProcesos, isFetching, isError, refetch } = useGetProcesosQuery(gestionId?{unidadGestionId:gestionId,page,limit:20,search:search.trim()||undefined,areaId:selectedArea==='ALL'?undefined:Number(selectedArea)}:skipToken);
   const dbProcesos: Procedimiento[] = useMemo(() => {
     if (!dbData) return [];
     return Array.isArray(dbData) ? dbData : (dbData.items || []);
   }, [dbData]);
 
   // Consulta de áreas para el filtro dinámico
-  const { data: areasData = [] } = useGetAreasQuery();
+  const { currentData: areasData = [] } = useGetAreasGestionQuery(gestionId??skipToken);
 
   // Mapear procedimientos reales con estado visual
   const allProcedures = useMemo(() => {
     return dbProcesos.map((p) => {
-      const areaName = (p.area?.nombre || 'INFORMÁTICA').toUpperCase();
+      const areaName = (p.area?.nombre || 'Sin área').toUpperCase();
       return {
         ...p,
         areaNombreCustom: areaName,
@@ -80,51 +89,12 @@ export function ProcesosPage() {
     });
   }, [dbProcesos]);
 
-  // Filtrado por buscador y por área
-  const filteredProcedures = useMemo(() => {
-    return allProcedures.filter((p) => {
-      const areaName = (p.areaNombreCustom || p.area?.nombre || '').toUpperCase();
-      const codeMatch = p.codigo.toLowerCase().includes(search.toLowerCase());
-      const nameMatch = p.nombre.toLowerCase().includes(search.toLowerCase());
-      const matchesSearch = !search.trim() || codeMatch || nameMatch;
-
-      const matchesArea =
-        selectedArea === 'ALL' ||
-        areaName.includes(selectedArea.toUpperCase()) ||
-        (selectedArea === 'UPD' && areaName.includes('UPD')) ||
-        (selectedArea === 'INFORMATICA' && (areaName.includes('INFOR') || areaName.includes('TI'))) ||
-        (selectedArea === 'SALA_CIVIL' && (areaName.includes('SALA') || areaName.includes('CIVIL')));
-
-      return matchesSearch && matchesArea;
-    });
-  }, [allProcedures, search, selectedArea]);
-
-  // Agrupación por estante (Informática, UPD, Segunda Sala Civil y dinámicas)
-  const groupedByArea = useMemo(() => {
-    const groups: Record<string, typeof filteredProcedures> = {
-      INFORMÁTICA: [],
-      UPD: [],
-      'SEGUNDA SALA CIVIL': [],
-    };
-
-    for (const p of filteredProcedures) {
-      const area = (p.areaNombreCustom || p.area?.nombre || 'OTRAS ÁREAS').toUpperCase();
-      if (area.includes('INFOR') || area.includes('TI')) {
-        groups.INFORMÁTICA.push(p);
-      } else if (area.includes('UPD') || area.includes('CALIDAD')) {
-        groups.UPD.push(p);
-      } else if (area.includes('SALA') || area.includes('CIVIL')) {
-        groups['SEGUNDA SALA CIVIL'].push(p);
-      } else {
-        if (!groups[area]) {
-          groups[area] = [];
-        }
-        groups[area].push(p);
-      }
-    }
-
+  const filteredProcedures=allProcedures;
+  const groupedByArea=useMemo(()=>{
+    const groups:Record<string,typeof allProcedures>={};
+    for(const p of allProcedures){const nombre=p.area?.nombre||'Sin área';(groups[nombre]??=[]).push(p);}
     return groups;
-  }, [filteredProcedures]);
+  },[allProcedures]);
 
   // Paso 1 -> Paso 2: Al hacer clic en un archivador del estante, ir a su carátula
   const handleSelectProcedimiento = (p: Procedimiento) => {
@@ -151,29 +121,9 @@ export function ProcesosPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Abrir compendio general de procedimientos como libro
-  const handleOpenCompendioGeneral = () => {
-    const compendioProc: any = {
-      id: 9999,
-      codigo: 'MANUAL-SGC-001',
-      nombre: 'Compendio General de Procedimientos Institucionales ISO 9001:2015',
-      version: '2026.1',
-      esPrincipal: true,
-      activo: true,
-      area: { id: 1, nombre: 'Gestión Integral de Calidad', activo: true },
-      pathPdf: '/media/PROCEDIMIENTO DE REQUERIMIENTO Y ASIGNACION DE EQUIPOS INFORMATICOS.pdf',
-      objetivo: 'Documento unificado y compendio que consolida los procedimientos vigentes del Distrito Judicial.',
-      alcance: 'Todas las Unidades de Gestión Jurisdiccionales y Administrativas.',
-      pathFormatos: ['/media/PROCEDIMIENTO DE REQUERIMIENTO Y ASIGNACION DE EQUIPOS INFORMATICOS.pdf'],
-    };
-    setSelectedProceso(compendioProc);
-    setFlowStep('portada');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
   const handleClearFilters = () => {
     setSearch('');
-    setSelectedArea('ALL');
+    setSelectedArea('ALL');setPage(1);
   };
 
   const hasActiveFilters = Boolean(search || selectedArea !== 'ALL');
@@ -276,6 +226,8 @@ export function ProcesosPage() {
 
         {/* CONTENEDOR PRINCIPAL */}
         <div className="flex flex-1 flex-col gap-5 p-4 md:p-6 max-w-7xl mx-auto w-full">
+          {flowStep==='biblioteca'&&<ManualGestionPanel/>}
+          {isError&&<p role="alert">No se pudieron consultar los procedimientos. <button className="underline" onClick={()=>void refetch()}>Reintentar</button></p>}
           {/* ========================================================= */}
           {/* PASO 1: BIBLIOTECA DE ESTANTES */}
           {/* ========================================================= */}
@@ -287,7 +239,7 @@ export function ProcesosPage() {
                   <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-foreground flex items-center gap-2.5">
                     <span>Biblioteca de Procedimientos</span>
                     <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-red-600/10 text-red-700 border border-red-200">
-                      {allProcedures.length} en Base de Datos
+                      {dbData?.total ?? 0} procedimientos
                     </span>
                   </h1>
                   <p className="text-sm text-muted-foreground mt-1">
@@ -296,17 +248,9 @@ export function ProcesosPage() {
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0 flex-wrap">
-                  <Button
-                    onClick={handleOpenCompendioGeneral}
-                    variant="outline"
-                    className="gap-2 border-amber-600/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 hover:bg-amber-500/20 font-bold text-xs shadow-xs"
-                  >
-                    <BookOpen className="h-4 w-4 text-amber-600" />
-                    Compendio General
-                  </Button>
 
                   <Button
-                    onClick={() => navigate('/inicio/procesos/nuevo')}
+                    disabled={!tienePermiso('procedimientos.crear')} onClick={() => navigate('/inicio/procesos/nuevo')}
                     className="gap-2 bg-red-700 hover:bg-red-800 text-white font-bold shadow-md transition-all active:scale-95 text-xs"
                   >
                     <PlusIcon className="h-4 w-4" />
@@ -324,7 +268,7 @@ export function ProcesosPage() {
                     type="text"
                     placeholder="Buscar procedimiento por código o nombre..."
                     value={search}
-                    onChange={(e) => setSearch(e.target.value)}
+                    onChange={(e) => {setSearch(e.target.value);setPage(1);}}
                     className="pl-10 h-10 text-xs md:text-sm bg-card border shadow-2xs rounded-lg"
                   />
                   {search && (
@@ -339,24 +283,13 @@ export function ProcesosPage() {
 
                 {/* Selector por Área */}
                 <div className="w-full sm:w-64">
-                  <Select value={selectedArea} onValueChange={(val) => setSelectedArea(val || 'ALL')}>
+                  <Select value={selectedArea} onValueChange={(val) => {setSelectedArea(val || 'ALL');setPage(1);}}>
                     <SelectTrigger className="h-10 text-xs md:text-sm bg-card border shadow-2xs rounded-lg font-medium">
                       <SelectValue placeholder="Todas las áreas" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="ALL">Todas las Áreas</SelectItem>
-                      <SelectItem value="INFORMATICA">Informática / TI</SelectItem>
-                      <SelectItem value="UPD">UPD (Calidad y Planificación)</SelectItem>
-                      <SelectItem value="SALA_CIVIL">Segunda Sala Civil</SelectItem>
-                      {areasData
-                        .filter(
-                          (a) => !['INFORMATICA', 'UPD', 'SEGUNDA SALA CIVIL'].includes(a.nombre.toUpperCase())
-                        )
-                        .map((a) => (
-                          <SelectItem key={a.id} value={a.nombre}>
-                            {a.nombre}
-                          </SelectItem>
-                        ))}
+                      {areasData.map(a=><SelectItem key={a.id} value={String(a.id)}>{a.nombre}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
@@ -378,7 +311,7 @@ export function ProcesosPage() {
               {/* MODO 1.A: ESTANTES DE MADERA */}
               {viewMode === 'estantes' ? (
                 <div className="space-y-6 pt-1">
-                  {isLoadingProcesos ? (
+                  {isLoadingProcesos || isFetching ? (
                     <div className="p-16 border rounded-xl bg-card shadow-2xs text-center space-y-3">
                       <Loader2 className="h-8 w-8 animate-spin text-red-700 mx-auto" />
                       <p className="text-sm font-semibold text-muted-foreground">
@@ -430,6 +363,7 @@ export function ProcesosPage() {
           {/* ========================================================= */}
           {/* PASO 2: PORTADA DEL PROCEDIMIENTO (CARÁTULA 3D DEL ARCHIVADOR) */}
           {/* ========================================================= */}
+          {flowStep==='biblioteca'&&viewMode==='estantes'&&<div className="flex items-center gap-3"><Button variant="outline" disabled={page<=1||isFetching} onClick={()=>setPage(p=>p-1)}>Anterior</Button><span>Página {page} de {dbData?.totalPages||1}</span><Button variant="outline" disabled={page>=(dbData?.totalPages||1)||isFetching} onClick={()=>setPage(p=>p+1)}>Siguiente</Button></div>}
           {flowStep === 'portada' && selectedProceso && (
             <ProcedureCoverView
               procedimiento={selectedProceso}

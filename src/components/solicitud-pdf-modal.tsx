@@ -76,7 +76,7 @@ export function SolicitudPdfModal({
               Expediente Oficial de Solicitud • {solicitud.codigo}
             </DialogTitle>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Vista oficial con firmas digitales institucionales lista para impresión o exportación a PDF.
+              Resumen de la solicitud para impresión o exportación a PDF. La integración de firma digital está pendiente.
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -267,106 +267,18 @@ export function SolicitudPdfModal({
             </div>
           )}
 
-          {/* Section 4: FIRMAS DIGITALES ESTILO OFICIAL PERU (ONPE / PJ) */}
-          <div className="mb-5 pt-2">
-            <h4 className="text-[11px] font-black uppercase tracking-wider text-slate-900 bg-slate-100 px-2 py-1 mb-3 border-l-4 border-red-700">
-              4. Firmas Digitales Institucionales (Ley N° 27269)
-            </h4>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* Recuadro 1: Firma Digital de Atención Técnica */}
-              <div className="border-2 border-slate-400 rounded-lg p-2.5 bg-white text-[10px] flex items-center gap-2.5 shadow-2xs">
-                <div className="w-20 p-2 rounded bg-slate-50 border border-slate-300 text-center shrink-0 flex flex-col items-center justify-center">
-                  <Award className="h-6 w-6 text-slate-800 mb-0.5" />
-                  <span className="text-[8px] font-black tracking-widest text-slate-950 uppercase leading-tight">
-                    FIRMA DIGITAL
-                  </span>
-                  <span className="text-[7px] text-slate-600 uppercase">PJ DEL PERÚ</span>
-                </div>
-
-                <div className="min-w-0 flex-1 leading-tight space-y-0.5">
-                  <p className="text-[9px] font-black uppercase tracking-wider text-blue-900">
-                    Firmado digitalmente por:
-                  </p>
-                  <p className="font-extrabold text-[11px] text-slate-950 uppercase truncate">
-                    {solicitud.firmaAtencionNombre ||
-                      (solicitud.asignadoA
-                        ? `${solicitud.asignadoA.nombres} ${solicitud.asignadoA.apellidoPaterno}`
-                        : 'RESPONSABLE TÉCNICO')}
-                  </p>
-                  <p className="text-slate-700 text-[10px]">
-                    <strong>DNI:</strong> {solicitud.firmaAtencionDni || solicitud.asignadoA?.dni || 'N/A'}
-                  </p>
-                  <p className="text-slate-600 text-[9px] truncate">
-                    <strong>Cargo:</strong>{' '}
-                    {solicitud.firmaAtencionCargo || `Especialista - ${solicitud.areaDestino?.nombre || 'Área Técnica'}`}
-                  </p>
-                  <p className="text-slate-700 italic text-[9px]">
-                    <strong>Motivo:</strong>{' '}
-                    {solicitud.firmaAtencionMotivo || 'Atención y Solución Técnica del Requerimiento'}
-                  </p>
-                  <p className="text-slate-800 font-mono text-[9px]">
-                    <strong>Fecha:</strong>{' '}
-                    {formatDate(solicitud.firmaAtencionFecha || solicitud.fechaCierre || solicitud.updatedAt)}
-                  </p>
-                  {solicitud.firmaAtencionCodigo && (
-                    <p className="text-[8px] font-mono text-emerald-800 font-bold">
-                      Val: {solicitud.firmaAtencionCodigo}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              {/* Recuadro 2: Firma Digital de Conformidad del Usuario */}
-              <div className="border-2 border-slate-400 rounded-lg p-2.5 bg-white text-[10px] flex items-center gap-2.5 shadow-2xs">
-                <div className="w-20 p-2 rounded bg-slate-50 border border-slate-300 text-center shrink-0 flex flex-col items-center justify-center">
-                  <Award className="h-6 w-6 text-slate-800 mb-0.5" />
-                  <span className="text-[8px] font-black tracking-widest text-slate-950 uppercase leading-tight">
-                    FIRMA DIGITAL
-                  </span>
-                  <span className="text-[7px] text-slate-600 uppercase">PJ DEL PERÚ</span>
-                </div>
-
-                <div className="min-w-0 flex-1 leading-tight space-y-0.5">
-                  <p className="text-[9px] font-black uppercase tracking-wider text-emerald-900">
-                    Firmado digitalmente por:
-                  </p>
-                  <p className="font-extrabold text-[11px] text-slate-950 uppercase truncate">
-                    {solicitud.firmaConformidadNombre ||
-                      `${solicitud.solicitante.nombres} ${solicitud.solicitante.apellidoPaterno}`}
-                  </p>
-                  <p className="text-slate-700 text-[10px]">
-                    <strong>DNI:</strong> {solicitud.firmaConformidadDni || solicitud.solicitante.dni || 'N/A'}
-                  </p>
-                  <p className="text-slate-600 text-[9px] truncate">
-                    <strong>Cargo:</strong>{' '}
-                    {solicitud.firmaConformidadCargo || `Usuario Solicitante - ${solicitud.areaSolicitante?.nombre || 'Sala'}`}
-                  </p>
-                  <p className="text-slate-700 italic text-[9px]">
-                    <strong>Motivo:</strong>{' '}
-                    {solicitud.firmaConformidadMotivo || 'Doy V°B° / Conformidad del Servicio Recibido'}
-                  </p>
-                  <p className="text-slate-800 font-mono text-[9px]">
-                    <strong>Fecha:</strong>{' '}
-                    {formatDate(solicitud.firmaConformidadFecha || solicitud.fechaCierre || solicitud.updatedAt)}
-                  </p>
-                  {solicitud.firmaConformidadCodigo && (
-                    <p className="text-[8px] font-mono text-emerald-800 font-bold">
-                      Val: {solicitud.firmaConformidadCodigo}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
+          <section className="border-t py-3 space-y-2 text-xs">
+            <h3 className="font-bold">4. Registro de atención y cierre</h3>
+            <p>Responsable asignado: {solicitud.asignadoA ? `${solicitud.asignadoA.nombres} ${solicitud.asignadoA.apellidoPaterno}` : 'Sin asignación'}</p>
+            <p>Solicitante: {solicitud.solicitante.nombres} {solicitud.solicitante.apellidoPaterno}</p>
+            <p>Estado registrado: {solicitud.estado}</p>
+            <p>Fecha de cierre: {formatDate(solicitud.fechaCierre)}</p>
+            <p>La conformidad y las evidencias se consultan en la trazabilidad de la solicitud.</p>
+          </section>
 
           {/* Legal disclaimer */}
           <div className="border-t border-slate-200 pt-3 text-[9px] text-slate-500 text-center leading-tight">
-            <p>
-              Documento electrónico oficial emitido conforme a la <strong>Ley N° 27269</strong> (Ley de Firmas y Certificados Digitales)
-              y el <strong>D.S. N° 052-2008-PCM</strong>. Su validez e integridad están garantizadas mediante los registros forenses del Sistema
-              Integrado de Gestión de Calidad (SIGCS) de la Corte Superior de Justicia del Santa.
-            </p>
+            <p>Resumen generado por SIGCS. La impresión y los registros de conformidad no acreditan una firma digital del PDF. La integración con Firma PJ/ONPE se implementará posteriormente.</p>
             <p className="font-mono text-[8px] text-slate-400 mt-1">
               Registro Único de Trazabilidad: SGC-DOC-{solicitud.codigo}-{solicitud.id} • Generado:{' '}
               {new Date().toLocaleString('es-PE')}

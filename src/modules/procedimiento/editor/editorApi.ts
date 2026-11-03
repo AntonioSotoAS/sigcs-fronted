@@ -10,7 +10,7 @@ export const procedimientoEditorApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     editorAcceso: builder.query<AccesoEditor, number>({
       query: (id) => `/acceso-gestion/gestiones/${id}/mis-permisos`,
-      providesTags: ['Rol', 'Usuario', 'UnidadGestion'],
+      providesTags: ['Rol', 'Usuario', 'UnidadGestion', 'VistaModulo'],
     }),
     editorEstructura: builder.query<EditorArea[], number>({
       query: (unidadGestionId) => ({ url: '/area/estructura', params: { unidadGestionId } }),

@@ -1,3 +1,7 @@
+import {useEffect} from 'react';
+import {useSubirEvidenciaTareaMutation} from '@/modules/archivos/archivosApi';
+import {validarArchivos,errorMensaje} from '@/modules/archivos/archivoLogic';
+import {usePermisosGestion} from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
 import { useState } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
@@ -19,6 +23,10 @@ export function TareaEvidenciaModal({
   tareaNombre,
   onEvidenciaUploaded,
 }: TareaEvidenciaModalProps) {
+  const {gestionId,tienePermiso}=usePermisosGestion();
+  const [subir]=useSubirEvidenciaTareaMutation();
+  const puede=tienePermiso('tareas.adjuntar_evidencia')&&tienePermiso('tareas.completar');
+  useEffect(()=>{setFiles([]);},[tareaId,open,gestionId]);
   const [files, setFiles] = useState<File[]>([])
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -36,26 +44,15 @@ export function TareaEvidenciaModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!tareaId || files.length === 0) {
+    if (!tareaId || !gestionId || !puede || files.length === 0) {
       toast.error("Por favor adjunta al menos un documento de prueba para guardar.")
       return
     }
 
     try {
       setIsSubmitting(true)
-      const formData = new FormData()
-      files.forEach((f) => formData.append("files", f))
-
-      const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000"
-      const token = localStorage.getItem("token")
-
-      const res = await fetch(`${apiUrl}/procedimiento/tareas/${tareaId}/evidencia`, {
-        method: "POST",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        body: formData,
-      })
-
-      if (!res.ok) throw new Error("Error al subir evidencia de la tarea")
+      const error=validarArchivos(files);if(error)throw new Error(error);
+      await subir({id:tareaId,gestionId,files}).unwrap();
 
       toast.success("¡Documento(s) de prueba subido(s) y tarea completada exitosamente!")
       setFiles([])
@@ -63,7 +60,7 @@ export function TareaEvidenciaModal({
       onOpenChange(false)
     } catch (error: any) {
       console.error("Error al subir evidencia:", error)
-      toast.error("Error al guardar la evidencia de la tarea.")
+      toast.error(errorMensaje(error))
     } finally {
       setIsSubmitting(false)
     }
@@ -87,6 +84,7 @@ export function TareaEvidenciaModal({
             <input
               type="file"
               multiple
+              accept=".pdf,.docx,.xlsx,.png,.jpg,.jpeg"
               onChange={handleFileChange}
               disabled={isSubmitting}
               className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
@@ -98,7 +96,7 @@ export function TareaEvidenciaModal({
               Haz clic o arrastra tus archivos de evidencia aquí
             </p>
             <p className="text-[11px] text-muted-foreground mt-1">
-              Puedes seleccionar varios archivos (PDF, Word, Excel, JPG, PNG, ZIP, etc.)
+              Puedes seleccionar varios archivos (PDF, DOCX, XLSX, JPG y PNG; hasta 10 archivos de 10 MB)
             </p>
           </div>
 
@@ -134,7 +132,7 @@ export function TareaEvidenciaModal({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
               Cancelar
             </Button>
-            <Button type="submit" disabled={isSubmitting || files.length === 0} className="gap-2 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold">
+            <Button type="submit" disabled={isSubmitting || !puede || files.length === 0} className="gap-2 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold">
               {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
               Subir y Cumplir Tarea
             </Button>

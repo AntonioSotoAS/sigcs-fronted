@@ -1,3 +1,4 @@
+import {useArchivoAutorizado, usePdfProcedimiento} from '@/modules/archivos/useArchivoAutorizado';
 import React, { useState } from 'react';
 import {
   Download,
@@ -37,79 +38,31 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
   onBackToCover,
   onBackToLibrary,
 }) => {
+  const {descargar}=useArchivoAutorizado();
+  const {pdfUrl,pdfError}=usePdfProcedimiento(procedimiento?.id, Boolean(procedimiento.pathPdf));
   const [activeTab, setActiveTab] = useState<'procedimiento' | 'formatos' | 'registros' | 'historial'>('procedimiento');
-  const [viewMode, setViewMode] = useState<'libro' | 'pdf_nativo'>('libro');
+  const [viewMode, setViewMode] = useState<'libro' | 'pdf_nativo'>('pdf_nativo');
   const [currentPageSpread, setCurrentPageSpread] = useState<number>(1);
   const [zoomLevel, setZoomLevel] = useState<number>(100);
   const [isFullScreen, setIsFullScreen] = useState<boolean>(false);
 
-  const areaNombre = (procedimiento.area?.nombre || 'INFORMÁTICA').toUpperCase();
+  const areaNombre = (procedimiento.area?.nombre || 'Sin área').toUpperCase();
 
   const responsableName = procedimiento.responsable
     ? `${procedimiento.responsable.nombres || ''} ${
         procedimiento.responsable.apellidoPaterno || ''
       }`.trim()
-    : 'Arturo Antonio Montejo';
+    : 'Sin responsable asignado';
 
-  const formatosCount = procedimiento.pathFormatos?.length || 1;
+  const formatosCount = procedimiento.pathFormatos?.length || 0;
   const fechaAprobacion = procedimiento.createdAt
     ? new Date(procedimiento.createdAt).getFullYear()
-    : '2026';
+    : '—';
 
-  // Obtener URL completa del archivo PDF real
-  const getPdfUrl = () => {
-    const rawPath =
-      procedimiento.pathPdf ||
-      (procedimiento.pathFormatos &&
-        procedimiento.pathFormatos.find((f) => f.toLowerCase().endsWith('.pdf'))) ||
-      null;
-
-    if (!rawPath) return null;
-    if (rawPath.startsWith('http://') || rawPath.startsWith('https://')) return rawPath;
-
-    const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:3007/api')
-      .replace(/\/api\/?$/, '')
-      .replace(/\/+$/, '');
-    const cleanPath = rawPath.startsWith('/') ? rawPath : `/${rawPath}`;
-    return `${baseUrl}${cleanPath}`;
-  };
-
-  const pdfUrl = getPdfUrl();
-
-  const handleDownloadPdf = async () => {
-    if (!pdfUrl) {
-      toast.error('Este procedimiento no tiene un PDF adjunto');
-      return;
-    }
-    const fileName = `${procedimiento.codigo}_${procedimiento.nombre.replace(/\s+/g, '_')}.pdf`;
-    try {
-      toast.loading('Descargando PDF oficial...', { id: 'book-dl' });
-      const res = await fetch(pdfUrl);
-      if (!res.ok) throw new Error('Error de descarga');
-      const blob = await res.blob();
-      const blobUrl = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = blobUrl;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(blobUrl);
-      toast.success('Descarga completada', { id: 'book-dl' });
-    } catch {
-      window.open(pdfUrl, '_blank');
-      toast.success('Abriendo en visor externo', { id: 'book-dl' });
-    }
-  };
+  const handleDownloadPdf = () => descargar(`/procedimiento/${procedimiento.id}/pdf`, `${procedimiento.codigo}.pdf`);
 
   // Pasos secuenciales reales o predeterminados del procedimiento
-  const pasos = procedimiento.pasos && procedimiento.pasos.length > 0 ? procedimiento.pasos : [
-    { orden: 1, nombre: 'Recepción del reporte o solicitud formal del usuario judicial.' },
-    { orden: 2, nombre: 'Diagnóstico preliminar e inspección técnica de los requerimientos.' },
-    { orden: 3, nombre: 'Ejecución de actividades operativas y mantenimiento de conformidad.' },
-    { orden: 4, nombre: 'Pruebas de verificación de operatividad y control de calidad.' },
-    { orden: 5, nombre: 'Registro de conformidad y suscripción de acta de entrega.' },
-  ];
+  const pasos = procedimiento.pasos || [];
 
   return (
     <div
@@ -117,6 +70,7 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
         isFullScreen ? 'fixed inset-0 z-50 bg-background p-4 max-w-full h-full overflow-y-auto' : ''
       }`}
     >
+      {pdfError && <p role="alert" className="p-3 text-sm text-red-700 bg-background">{pdfError}</p>}
       {/* 1. BARRA SUPERIOR: BOTONES DE NAVEGACIÓN Y DESCARGA */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-3">
         <div className="flex items-center gap-2">
@@ -141,7 +95,7 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          {pdfUrl && (
+          {(pdfUrl || !procedimiento.pathPdf) && (
             <Button
               variant="outline"
               size="sm"
@@ -149,7 +103,7 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
               className="text-xs gap-1.5 font-semibold bg-card"
             >
               <BookOpen className="h-3.5 w-3.5 text-red-600" />
-              <span>{viewMode === 'libro' ? 'Ver PDF Completo' : 'Ver Formato Libro'}</span>
+              <span>{viewMode === 'libro' ? 'Ver PDF Completo' : 'Ver ficha en libro'}</span>
             </Button>
           )}
 
@@ -251,8 +205,7 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
                         <h3 className="font-extrabold text-xs uppercase tracking-wide text-zinc-900">Objetivo</h3>
                       </div>
                       <p className="text-[11px] leading-relaxed text-zinc-700 pl-7">
-                        {procedimiento.objetivo ||
-                          'Establecer las actividades para el mantenimiento preventivo y correctivo de los equipos informáticos de la Segunda Sala Civil, con la finalidad de asegurar su adecuado funcionamiento, prolongar su vida útil y garantizar la continuidad de las operaciones.'}
+                        {procedimiento.objetivo || 'Objetivo no registrado.'}
                       </p>
                     </div>
 
@@ -265,8 +218,7 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
                         <h3 className="font-extrabold text-xs uppercase tracking-wide text-zinc-900">Alcance</h3>
                       </div>
                       <p className="text-[11px] leading-relaxed text-zinc-700 pl-7">
-                        {procedimiento.alcance ||
-                          'Este procedimiento aplica a todos los equipos informáticos de la Segunda Sala Civil, incluyendo computadoras de escritorio, laptops, impresoras, escáneres y demás equipos tecnológicos asignados al personal jurisdiccional y administrativo.'}
+                        {procedimiento.alcance || 'Alcance no registrado.'}
                       </p>
                     </div>
 
@@ -342,63 +294,14 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
 
                   {/* Pie de Página Derecha */}
                   <div className="pt-4 mt-6 border-t border-zinc-200 flex items-center justify-between text-[9px] text-zinc-400 font-mono">
-                    <span>SEGUNDA SALA CIVIL</span>
+                    <span>{procedimiento.unidadGestion?.nombre || 'Gestión de calidad'}</span>
                     <span>Página 2</span>
                   </div>
                 </div>
               </div>
 
-              {/* BARRA INFERIOR DE LECTURA (PAGINACIÓN, ZOOM Y PANTALLA COMPLETA) */}
-              <div className="mt-3 flex items-center justify-between text-xs text-zinc-400 px-2">
-                <div className="flex items-center gap-1.5">
-                  <button
-                    disabled={currentPageSpread <= 1}
-                    onClick={() => setCurrentPageSpread((p) => Math.max(1, p - 1))}
-                    className="p-1.5 rounded hover:bg-zinc-800 disabled:opacity-30 text-zinc-300 transition-colors"
-                    title="Página anterior"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                  <span className="font-mono text-zinc-300 text-xs px-2 font-semibold">
-                    Páginas 1 - 2 de 2
-                  </span>
-                  <button
-                    disabled={true}
-                    className="p-1.5 rounded hover:bg-zinc-800 disabled:opacity-30 text-zinc-300 transition-colors"
-                    title="Página siguiente"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                </div>
+              <p className="mt-3 text-xs text-zinc-300">Ficha de datos registrados en el sistema. El archivo PDF se consulta en el visor.</p>
 
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-1 bg-zinc-800/80 rounded-md px-2 py-1 text-[11px] font-mono">
-                    <button
-                      onClick={() => setZoomLevel((z) => Math.max(75, z - 10))}
-                      className="hover:text-white"
-                      title="Alejar"
-                    >
-                      <ZoomOut className="h-3 w-3" />
-                    </button>
-                    <span className="px-1 text-zinc-200">{zoomLevel}%</span>
-                    <button
-                      onClick={() => setZoomLevel((z) => Math.min(150, z + 10))}
-                      className="hover:text-white"
-                      title="Acercar"
-                    >
-                      <ZoomIn className="h-3 w-3" />
-                    </button>
-                  </div>
-
-                  <button
-                    onClick={() => setIsFullScreen(!isFullScreen)}
-                    className="p-1.5 rounded bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300 transition-colors"
-                    title={isFullScreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
-                  >
-                    {isFullScreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-                  </button>
-                </div>
-              </div>
             </div>
           </div>
         ) : (
@@ -413,8 +316,8 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
             ) : (
               <div className="w-full h-full flex flex-col items-center justify-center text-center p-8 text-zinc-500">
                 <FileText className="h-12 w-12 text-zinc-300 mb-2" />
-                <p className="font-bold text-zinc-700">Sin archivo PDF adjunto en el servidor</p>
-                <p className="text-xs text-zinc-400 mt-1">Puedes visualizar la ficha técnica en el formato libro.</p>
+                <p className="font-bold text-zinc-700">{pdfError || (procedimiento.pathPdf ? 'Cargando PDF autorizado…' : 'Sin PDF registrado')}</p>
+                <p className="text-xs text-zinc-400 mt-1">Puedes consultar los datos registrados en la ficha del procedimiento.</p>
               </div>
             )}
           </div>
@@ -430,21 +333,15 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {procedimiento.pathFormatos.map((f, i) => {
                 const name = f.split('/').pop() || `Formato ${i + 1}`;
-                const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:3007/api')
-                  .replace(/\/api\/?$/, '')
-                  .replace(/\/+$/, '');
-                const full = f.startsWith('http') ? f : `${baseUrl}${f.startsWith('/') ? f : `/${f}`}`;
                 return (
-                  <a
+                  <button
                     key={i}
-                    href={full}
-                    target="_blank"
-                    rel="noreferrer"
+                    type="button" onClick={() => void descargar(`/procedimiento/${procedimiento.id}/formatos/${i}`, name)}
                     className="flex items-center justify-between p-3 rounded-lg border bg-muted/20 hover:bg-muted/40 transition-colors text-xs font-semibold"
                   >
                     <span className="truncate pr-2">{name}</span>
                     <Download className="h-3.5 w-3.5 text-red-600 shrink-0" />
-                  </a>
+                  </button>
                 );
               })}
             </div>
@@ -471,7 +368,7 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
             <span>Historial de Revisiones y Cambios</span>
           </h3>
           <p className="text-xs text-muted-foreground">
-            Versión vigente: <strong>v{procedimiento.version || '1.0'}</strong> • Aprobado para el ejercicio institucional {fechaAprobacion}.
+            Versión registrada: <strong>v{procedimiento.version || '1.0'}</strong> • Registrado en {fechaAprobacion}.
           </p>
         </div>
       )}
@@ -507,14 +404,14 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
           </div>
 
           <div>
-            <span className="text-[10px] text-muted-foreground uppercase font-bold block">Aprobación</span>
+            <span className="text-[10px] text-muted-foreground uppercase font-bold block">Registro</span>
             <span className="font-bold text-foreground font-mono">{fechaAprobacion}</span>
           </div>
 
           <div>
             <span className="text-[10px] text-muted-foreground uppercase font-bold block">Estado</span>
             <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] font-bold mt-0.5">
-              Vigente
+              Activo
             </Badge>
           </div>
         </div>

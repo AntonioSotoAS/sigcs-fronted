@@ -10,7 +10,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useGetRolesQuery } from "@/modules/rol/api/rolApi";
 import { useGetUsuarioQuery, useUpdateUsuarioMutation } from "@/modules/usuario/api/usuarioApi";
-import { useUploadMediaFileMutation } from "@/modules/documento/api/documentoApi";
 import { AreaCombobox } from "@/components/area-combobox";
 import { useNavigate, useParams } from "react-router-dom";
 import { Camera, Loader2, Trash2, User } from "lucide-react";
@@ -31,7 +30,7 @@ export function EditUsuarioForm({ usuarioId: propUsuarioId, className, ...props 
 
   const { data: roles = [], isLoading: isLoadingRoles } = useGetRolesQuery();
   const [updateUsuario, { isLoading: isUpdating }] = useUpdateUsuarioMutation();
-  const [uploadMedia, { isLoading: isUploadingMedia }] = useUploadMediaFileMutation();
+  const isUploadingMedia = false;
 
   const [rolId, setRolId] = useState<string>("");
   const [areaId, setAreaId] = useState<number | undefined>();
@@ -105,20 +104,7 @@ export function EditUsuarioForm({ usuarioId: propUsuarioId, className, ...props 
     try {
       let finalFotoUrl = fotoUrl;
 
-      if (fotoFile) {
-        toast.loading("Subiendo foto de perfil...", { id: "upload-foto-edit" });
-        const ext = fotoFile.name.split('.').pop() || 'jpg';
-        const fileNameWithDni = `perfil-${dni}.${ext}`;
-        const renamedFotoFile = new File([fotoFile], fileNameWithDni, { type: fotoFile.type });
 
-        const mediaFormData = new FormData();
-        mediaFormData.append("file", renamedFotoFile);
-        mediaFormData.append("path", "usuarios/fotos");
-
-        const mediaRes = await uploadMedia(mediaFormData).unwrap();
-        finalFotoUrl = mediaRes.url;
-        toast.success("Foto actualizada con éxito", { id: "upload-foto-edit" });
-      }
 
       await updateUsuario({
         id: usuario.id,
@@ -170,58 +156,12 @@ export function EditUsuarioForm({ usuarioId: propUsuarioId, className, ...props 
       <CardHeader>
         <CardTitle>Editar Usuario</CardTitle>
         <CardDescription>
-          Modifica los datos personales, su foto de perfil o el rol asignado.
+          Modifica los datos personales y el rol global asignado.
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
-          {/* SECCIÓN DE FOTO DE PERFIL */}
-          <div className="flex flex-col sm:flex-row items-center gap-6 p-4 border rounded-xl bg-muted/20">
-            <div className="relative group shrink-0">
-              <Avatar className="h-24 w-24 border-2 border-red-700/30 shadow-sm">
-                <AvatarImage src={currentDisplayPhoto} alt="Foto de Perfil" className="object-cover" />
-                <AvatarFallback className="bg-red-50 text-red-700 font-bold text-xl">
-                  <User className="h-10 w-10 text-red-700/60" />
-                </AvatarFallback>
-              </Avatar>
-
-              <label className="absolute bottom-0 right-0 p-1.5 bg-red-700 hover:bg-red-800 text-white rounded-full cursor-pointer shadow-md transition-transform hover:scale-105">
-                <Camera className="h-4 w-4" />
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={handlePhotoChange}
-                  className="hidden"
-                  disabled={isLoading}
-                />
-              </label>
-            </div>
-
-            <div className="space-y-1 text-center sm:text-left flex-1">
-              <h4 className="text-sm font-bold text-foreground">Foto de Perfil</h4>
-              <p className="text-xs text-muted-foreground">
-                Cambia o actualiza la foto del usuario (.jpg, .png, .webp). El archivo se guardará nombrado con su DNI.
-              </p>
-              {(fotoFile || fotoUrl) && (
-                <div className="flex items-center gap-2 pt-1 justify-center sm:justify-start">
-                  <span className="text-xs font-semibold text-emerald-600 truncate max-w-[200px]">
-                    {fotoFile ? `✓ ${fotoFile.name}` : "✓ Foto registrada"}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    onClick={handleRemovePhoto}
-                    className="text-muted-foreground hover:text-destructive h-6 w-6"
-                    title="Quitar foto"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-              )}
-            </div>
-          </div>
-
+          <p className="text-sm text-muted-foreground">La carga de nuevas fotos requiere un endpoint propio de usuario. Los datos personales y roles se guardan normalmente.</p>
           <FieldGroup>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field>

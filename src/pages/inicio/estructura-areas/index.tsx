@@ -234,7 +234,7 @@ export function EstructuraAreasPage() {
                         {currentArea.responsable ? (
                           <div className="flex items-center gap-4">
                             <Avatar className="h-14 w-14 border-2 border-amber-600/30">
-                              <AvatarImage src={getFullFileUrl(currentArea.responsable.fotoUrl)} />
+                              
                               <AvatarFallback className="bg-amber-100 text-amber-800 font-bold text-base">
                                 {getInitials(currentArea.responsable.nombres, currentArea.responsable.apellidoPaterno)}
                               </AvatarFallback>
@@ -282,7 +282,7 @@ export function EstructuraAreasPage() {
                             {currentArea.trabajadores.map((user) => (
                               <div key={user.id} className="p-3 rounded-lg border bg-muted/20 flex items-center gap-3 hover:bg-muted/40 transition-colors">
                                 <Avatar className="h-10 w-10 border shrink-0">
-                                  <AvatarImage src={getFullFileUrl(user.fotoUrl)} />
+                                  
                                   <AvatarFallback className="bg-blue-100 text-blue-700 font-semibold text-xs">
                                     {getInitials(user.nombres, user.apellidoPaterno)}
                                   </AvatarFallback>

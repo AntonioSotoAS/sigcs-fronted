@@ -1,3 +1,5 @@
+import {usePermisosGestion} from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
+import {useArchivoAutorizado, usePdfProcedimiento} from '@/modules/archivos/useArchivoAutorizado';
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import {
@@ -42,6 +44,8 @@ import toast from "react-hot-toast"
 
 export function ProcesosTable() {
   const navigate = useNavigate()
+  const {gestionId,tienePermiso}=usePermisosGestion();
+  const {descargar}=useArchivoAutorizado();
 
   // Estados de filtros y paginación para el backend
   const [page, setPage] = useState(1)
@@ -49,7 +53,8 @@ export function ProcesosTable() {
   const [search, setSearch] = useState("")
   const [selectedAreaId, setSelectedAreaId] = useState<number | undefined>()
 
-  const { data: response, isLoading, isFetching, isError } = useGetProcesosQuery({
+  const { currentData: response, isLoading, isFetching, isError } = useGetProcesosQuery({
+    unidadGestionId:gestionId || undefined,
     page,
     limit,
     search: search.trim() || undefined,
@@ -94,46 +99,8 @@ export function ProcesosTable() {
     }
   }
 
-  const getFullUrl = (url: string) => {
-    if (!url) return ""
-    if (url.startsWith("http://") || url.startsWith("https://")) return url
-    const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:3007/api').replace(/\/+$/, '')
-    const cleanPath = url.startsWith("/") ? url : `/${url}`
-    return `${baseUrl}${cleanPath}`
-  }
-
-  const handleViewFileUrl = (url: string) => {
-    window.open(getFullUrl(url), "_blank")
-  }
-
-  const handleDownloadFileUrl = async (url: string, fileName?: string) => {
-    const fullUrl = getFullUrl(url)
-    const name = fileName || url.split("/").pop() || "formato"
-    try {
-      toast.loading("Iniciando descarga...", { id: "downloading-proc" })
-      const res = await fetch(fullUrl)
-      if (!res.ok) throw new Error("Error en servidor")
-      const blob = await res.blob()
-      const blobUrl = window.URL.createObjectURL(blob)
-      const a = document.createElement("a")
-      a.href = blobUrl
-      a.download = name
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      window.URL.revokeObjectURL(blobUrl)
-      toast.success("Descarga completada", { id: "downloading-proc" })
-    } catch {
-      const a = document.createElement("a")
-      a.href = fullUrl
-      a.download = name
-      a.target = "_blank"
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      toast.success("Abriendo formato", { id: "downloading-proc" })
-    }
-  }
+  const handleViewFileUrl=(id:number)=>descargar(`/procedimiento/${id}/formatos/0`,'formato',true);
+  const handleDownloadFileUrl=(id:number)=>descargar(`/procedimiento/${id}/formatos/0`,'formato');
 
   if (isLoading) {
     return (
@@ -338,23 +305,23 @@ export function ProcesosTable() {
                           </DropdownMenuItem>
                           {proceso.pathFormatos && proceso.pathFormatos.length > 0 && (
                             <>
-                              <DropdownMenuItem onClick={() => handleViewFileUrl(proceso.pathFormatos![0])}>
+                              <DropdownMenuItem onClick={() => handleViewFileUrl(proceso.id)}>
                                 <Paperclip className="mr-2 h-4 w-4 text-primary" />
                                 Ver primer formato
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => handleDownloadFileUrl(proceso.pathFormatos![0])}>
+                              <DropdownMenuItem onClick={() => handleDownloadFileUrl(proceso.id)}>
                                 <DownloadIcon className="mr-2 h-4 w-4 text-primary" />
                                 Descargar primer formato
                               </DropdownMenuItem>
                             </>
                           )}
-                          <DropdownMenuItem onClick={() => navigate(`/inicio/procesos/editar/${proceso.id}`)}>
+                          <DropdownMenuItem disabled={!tienePermiso('procedimientos.editar')} onClick={() => navigate(`/inicio/procesos/editar/${proceso.id}`)}>
                             <PencilIcon className="mr-2 h-4 w-4" />
                             Editar
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-                            onClick={() => setProcesoToDelete(proceso.id)}
+                            disabled={!tienePermiso('procedimientos.desactivar')} onClick={() => setProcesoToDelete(proceso.id)}
                           >
                             <Trash2Icon className="mr-2 h-4 w-4" />
                             Eliminar

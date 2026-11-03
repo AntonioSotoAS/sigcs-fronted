@@ -4,6 +4,7 @@ import type { Usuario } from "@/modules/usuario/types"
 import type { TipoDocumento } from "@/modules/tipo-documento/types"
 
 export interface Documento {
+  unidadGestionRel?: { id: number; nombre: string } | null
   id: number
   codigo: string
   nombre: string

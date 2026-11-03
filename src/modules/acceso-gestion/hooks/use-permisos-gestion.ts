@@ -1,3 +1,4 @@
+import {accesoCoincide,accesoPermite} from '../permisoLogic';
 import { skipToken } from '@reduxjs/toolkit/query';
 
 import { useAppSelector } from '@/store/hooks';
@@ -33,6 +34,7 @@ function obtenerGestionId(): number | null {
 
 export function usePermisosGestion() {
   const token = useAppSelector((state) => state.auth.token);
+  const actorId = useAppSelector((state) => state.auth.user?.id);
   const gestionId = obtenerGestionId();
 
   const {
@@ -51,16 +53,10 @@ export function usePermisosGestion() {
   const listo =
     Boolean(token) &&
     gestionId !== null &&
-    Boolean(currentData) &&
-    !isFetching &&
+    accesoCoincide(currentData,actorId,gestionId) &&
     !isError;
 
-  const tienePermiso = (codigo: string): boolean =>
-    listo &&
-    (
-      currentData?.accesoGlobal === true ||
-      currentData?.permisos.includes(codigo) === true
-    );
+  const tienePermiso = (codigo:string):boolean => listo && accesoPermite(currentData,actorId,gestionId,codigo);
 
   return {
     gestionId,
@@ -68,6 +64,7 @@ export function usePermisosGestion() {
     isFetching,
     isError,
     refetch,
+    acceso: listo ? currentData : undefined,
     tienePermiso,
   };
 }

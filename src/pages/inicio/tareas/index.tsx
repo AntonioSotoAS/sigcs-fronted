@@ -1,3 +1,6 @@
+import {TareaAcciones,CronogramaDesactivarButton} from '@/components/tarea-acciones';
+import {usePermisosGestion} from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
+import {useArchivoAutorizado} from '@/modules/archivos/useArchivoAutorizado';
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { cn } from "@/lib/utils"
@@ -51,6 +54,8 @@ import toast from "react-hot-toast"
 
 export function TareasPage() {
   const navigate = useNavigate()
+  const {gestionId,tienePermiso}=usePermisosGestion();
+  const {descargar}=useArchivoAutorizado();
 
   // Estados de filtros y paginación para el Backend
   const [page, setPage] = useState(1)
@@ -61,7 +66,8 @@ export function TareasPage() {
   const [filterSemaf, setFilterSemaf] = useState<"TODAS" | "ROJO" | "AMARILLO" | "VERDE">("TODAS")
   const [selectedAreaId, setSelectedAreaId] = useState<number | undefined>()
 
-  const { data: response, isLoading, isFetching, refetch } = useGetTareasListQuery({
+  const { currentData: response, isLoading, isFetching, isError, refetch } = useGetTareasListQuery({
+    unidadGestionId:gestionId||undefined,
     page,
     limit,
     search: searchQuery.trim() || undefined,
@@ -128,7 +134,7 @@ export function TareasPage() {
       refetch()
     } catch (error: any) {
       console.error("Error al crear tarea:", error)
-      toast.error(error?.data?.message || "Ocurrió un error al crear la tarea.")
+      throw error
     }
   }
 
@@ -166,7 +172,7 @@ export function TareasPage() {
           </div>
 
           <Button
-            onClick={() => setCreateTareaModalOpen(true)}
+            disabled={!tienePermiso('tareas.crear')||!tienePermiso('procedimientos.leer')} onClick={() => setCreateTareaModalOpen(true)}
             className="gap-2 bg-red-700 hover:bg-red-800 text-white font-semibold shadow-xs"
           >
             <Plus className="h-4 w-4" />
@@ -175,6 +181,7 @@ export function TareasPage() {
         </header>
 
         <div className="flex flex-1 flex-col gap-6 p-6 pt-6 w-full">
+          {isError&&<p role="alert">No se pudieron consultar las tareas. <button className="underline" onClick={()=>void refetch()}>Reintentar</button></p>}
           {/* BANNER INFORMATIVO / HEADER DE SECCIÓN */}
           <div className="bg-card border rounded-2xl p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1">
@@ -195,7 +202,7 @@ export function TareasPage() {
             </div>
           </div>
 
-          {/* TARJETAS DE RESUMEN KPI - SEMÁFORO GLOBAL DE TAREAS */}
+          {/* TARJETAS DE RESUMEN KPI - SEMÁFORO DE LA PÁGINA DE TAREAS */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <Card
               className={cn(
@@ -497,7 +504,7 @@ export function TareasPage() {
                                       key={evIdx}
                                       variant="secondary"
                                       className="gap-1 cursor-pointer hover:bg-muted font-normal text-[10px]"
-                                      onClick={() => window.open(evUrl, "_blank")}
+                                      onClick={() => void descargar(`/procedimiento/tareas/${tarea.id}/evidencias/${evIdx}`,fn,true)}
                                       title={`Ver ${fn}`}
                                     >
                                       <FileText className="h-3 w-3 text-emerald-600" />
@@ -511,11 +518,11 @@ export function TareasPage() {
                             )}
                           </TableCell>
                           <TableCell className="text-right">
-                            <div className="flex items-center justify-end gap-2">
+                            <div className="flex items-center justify-end gap-2 flex-wrap"><TareaAcciones tarea={tarea}/>
                               <Button
                                 size="sm"
                                 variant={isCompletada ? "outline" : "default"}
-                                onClick={() => handleOpenEvidenciaModal(tarea.id, tarea.nombre)}
+                                disabled={!tienePermiso('tareas.adjuntar_evidencia')||!tienePermiso('tareas.completar')} onClick={() => handleOpenEvidenciaModal(tarea.id, tarea.nombre)}
                                 className={cn(
                                   "h-7 text-xs font-semibold gap-1",
                                   !isCompletada && "bg-red-700 hover:bg-red-800 text-white"

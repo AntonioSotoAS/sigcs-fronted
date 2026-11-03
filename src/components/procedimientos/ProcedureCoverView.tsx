@@ -30,18 +30,18 @@ export const ProcedureCoverView: React.FC<ProcedureCoverViewProps> = ({
   onBack,
   onOpenProcedure,
 }) => {
-  const areaNombre = (procedimiento.area?.nombre || 'INFORMÁTICA').toUpperCase();
+  const areaNombre = (procedimiento.area?.nombre || 'Sin área').toUpperCase();
 
   const responsableName = procedimiento.responsable
     ? `${procedimiento.responsable.nombres || ''} ${
         procedimiento.responsable.apellidoPaterno || ''
       }`.trim()
-    : 'Arturo Antonio Montejo';
+    : 'Sin responsable asignado';
 
-  const formatosCount = procedimiento.pathFormatos?.length || 1;
+  const formatosCount = procedimiento.pathFormatos?.length || 0;
   const fechaAprobacion = procedimiento.createdAt
     ? new Date(procedimiento.createdAt).getFullYear()
-    : '2026';
+    : '—';
 
   return (
     <div className="w-full max-w-4xl mx-auto space-y-6 animate-in fade-in-50 duration-300 pb-12">
@@ -153,7 +153,7 @@ export const ProcedureCoverView: React.FC<ProcedureCoverViewProps> = ({
             <div className="flex items-center justify-between py-1">
               <span className="flex items-center gap-2 text-zinc-500 font-medium">
                 <Calendar className="h-3.5 w-3.5 text-zinc-400" />
-                Aprobación SGC
+                Registro SGC
               </span>
               <span className="font-bold font-mono text-zinc-800">{fechaAprobacion}</span>
             </div>
@@ -207,7 +207,7 @@ export const ProcedureCoverView: React.FC<ProcedureCoverViewProps> = ({
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
             <span>Estado:</span>
             <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] font-bold">
-              Vigente
+              Activo
             </Badge>
           </div>
         </div>

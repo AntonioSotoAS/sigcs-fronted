@@ -14,8 +14,8 @@ export interface AreaGestion {
 
 export const areaApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getAreas: builder.query<Area[], void>({
-      query: () => '/area',
+    getAreas: builder.query<Area[], number | void>({
+      query: (unidadGestionId) => ({url:'/area',params:unidadGestionId ? {unidadGestionId} : undefined}),
       providesTags: ['Area'],
     }),
     getAreasGestion: builder.query<AreaGestion[], number>({
@@ -64,6 +64,7 @@ export const {
   useGetAreasGestionQuery,
   useGetEstructuraAreasQuery,
   useGetAreaQuery,
+  useLazyGetAreaQuery,
   useCreateAreaMutation,
   useUpdateAreaMutation,
   useDeleteAreaMutation,

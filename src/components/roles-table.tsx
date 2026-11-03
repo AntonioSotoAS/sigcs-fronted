@@ -88,10 +88,6 @@ export function RolesTable() {
                         <PencilIcon className="mr-2 h-4 w-4" />
                         Editar
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => navigate(`/inicio/roles-vista?rolId=${rol.id}`)}>
-                        <ShieldCheck className="mr-2 h-4 w-4 text-red-700" />
-                        Asignar Vistas
-                      </DropdownMenuItem>
                       <DropdownMenuItem
                         className="text-destructive focus:bg-destructive/10 focus:text-destructive"
                         onClick={() => setRoleToDelete(rol.id)}

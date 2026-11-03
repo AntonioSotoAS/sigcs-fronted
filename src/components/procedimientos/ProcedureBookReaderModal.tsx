@@ -1,3 +1,4 @@
+import {useArchivoAutorizado, usePdfProcedimiento} from '@/modules/archivos/useArchivoAutorizado';
 import React, { useState } from 'react';
 import {
   Dialog,
@@ -43,30 +44,13 @@ export const ProcedureBookReaderModal: React.FC<ProcedureBookReaderModalProps> =
   allProcedimientos = [],
   onNavigateProcedimiento,
 }) => {
+  const {descargar}=useArchivoAutorizado();
+  const {pdfUrl,pdfError}=usePdfProcedimiento(procedimiento?.id, open && Boolean(procedimiento?.pathPdf));
   const [activeTab, setActiveTab] = useState<'pdf' | 'ficha'>('pdf');
   const [isFullScreen, setIsFullScreen] = useState<boolean>(false);
 
   if (!procedimiento) return null;
 
-  // Resolver URL del archivo PDF real
-  const getPdfUrl = () => {
-    const rawPath =
-      procedimiento.pathPdf ||
-      (procedimiento.pathFormatos &&
-        procedimiento.pathFormatos.find((f) => f.toLowerCase().endsWith('.pdf'))) ||
-      null;
-
-    if (!rawPath) return null;
-    if (rawPath.startsWith('http://') || rawPath.startsWith('https://')) return rawPath;
-
-    const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:3007/api')
-      .replace(/\/api\/?$/, '')
-      .replace(/\/+$/, '');
-    const cleanPath = rawPath.startsWith('/') ? rawPath : `/${rawPath}`;
-    return `${baseUrl}${cleanPath}`;
-  };
-
-  const pdfUrl = getPdfUrl();
   const areaNombre = (procedimiento.area?.nombre || 'GESTIÓN INSTITUCIONAL').toUpperCase();
 
   // Índice para navegación entre archivadores del estante
@@ -77,31 +61,7 @@ export const ProcedureBookReaderModal: React.FC<ProcedureBookReaderModalProps> =
       ? allProcedimientos[currentIndex + 1]
       : null;
 
-  const handleDownloadPdf = async () => {
-    if (!pdfUrl) {
-      toast.error('Este procedimiento aún no tiene un archivo PDF adjunto');
-      return;
-    }
-    const fileName = `${procedimiento.codigo}_${procedimiento.nombre.replace(/\s+/g, '_')}.pdf`;
-    try {
-      toast.loading('Descargando documento PDF...', { id: 'pdf-dl' });
-      const res = await fetch(pdfUrl);
-      if (!res.ok) throw new Error('Error al descargar');
-      const blob = await res.blob();
-      const blobUrl = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = blobUrl;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(blobUrl);
-      toast.success('Descarga completada', { id: 'pdf-dl' });
-    } catch {
-      window.open(pdfUrl, '_blank');
-      toast.success('Abriendo en pestaña nueva', { id: 'pdf-dl' });
-    }
-  };
+  const handleDownloadPdf = () => descargar(`/procedimiento/${procedimiento.id}/pdf`, `${procedimiento.codigo}.pdf`);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -117,6 +77,7 @@ export const ProcedureBookReaderModal: React.FC<ProcedureBookReaderModalProps> =
       >
         {/* ESTRUCTURA VISUAL DE ARCHIVADOR / LIBRO ABIERTO */}
         <div className="relative w-full h-full flex flex-col rounded-2xl overflow-hidden shadow-[0_30px_90px_rgba(0,0,0,0.85)] border-4 border-amber-950/80 bg-[#160b06]">
+          {pdfError && <p role="alert" className="p-3 text-sm text-red-700 bg-background">{pdfError}</p>}
           {/* LOMOS EXTERIORES DE CUERO / TAPA DURA DEL LIBRO */}
           <div className="absolute inset-x-0 top-0 h-2 bg-gradient-to-r from-[#291309] via-amber-700/40 to-[#291309]" />
           <div className="absolute inset-x-0 bottom-0 h-2 bg-gradient-to-r from-[#291309] via-amber-700/40 to-[#291309]" />
@@ -194,7 +155,7 @@ export const ProcedureBookReaderModal: React.FC<ProcedureBookReaderModalProps> =
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => window.open(pdfUrl, '_blank')}
+                    onClick={() => void descargar(`/procedimiento/${procedimiento.id}/pdf`, `${procedimiento.codigo}.pdf`, true)}
                     className="h-8 text-xs text-amber-200 hover:text-white hover:bg-white/10 gap-1.5 hidden md:inline-flex"
                     title="Abrir en pestaña nueva"
                   >
@@ -329,25 +290,15 @@ export const ProcedureBookReaderModal: React.FC<ProcedureBookReaderModalProps> =
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {procedimiento.pathFormatos.map((formato, idx) => {
                         const name = formato.split('/').pop() || `Formato_${idx + 1}`;
-                        const baseUrl = (
-                          import.meta.env.VITE_API_URL || 'http://localhost:3007/api'
-                        )
-                          .replace(/\/api\/?$/, '')
-                          .replace(/\/+$/, '');
-                        const full = formato.startsWith('http')
-                          ? formato
-                          : `${baseUrl}${formato.startsWith('/') ? formato : `/${formato}`}`;
                         return (
-                          <a
+                          <button
                             key={idx}
-                            href={full}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                            type="button" onClick={() => void descargar(`/procedimiento/${procedimiento.id}/formatos/${idx}`, name)}
                             className="flex items-center justify-between p-2.5 rounded-lg border bg-muted/10 hover:bg-muted/30 transition-colors text-xs font-medium"
                           >
                             <span className="truncate pr-2">{name}</span>
                             <Download className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                          </a>
+                          </button>
                         );
                       })}
                     </div>

@@ -60,7 +60,7 @@ export function UsuarioDetalleModal({ open, onOpenChange, usuario }: UsuarioDeta
           {/* TARJETA SUPERIOR DE PERFIL */}
           <div className="flex flex-col sm:flex-row items-center gap-4 p-4 border rounded-xl bg-gradient-to-br from-red-50/50 via-background to-muted/20">
             <Avatar className="h-20 w-20 border-2 border-red-700/30 shadow-md shrink-0">
-              <AvatarImage src={getFullFileUrl(usuario.fotoUrl)} alt={fullName} className="object-cover" />
+              
               <AvatarFallback className="bg-red-100 text-red-700 font-bold text-lg">
                 {getInitials(usuario.nombres, usuario.apellidoPaterno)}
               </AvatarFallback>

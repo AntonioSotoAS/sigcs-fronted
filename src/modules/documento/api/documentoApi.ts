@@ -75,26 +75,9 @@ export const documentoApi = baseApi.injectEndpoints({
       invalidatesTags: [{ type: "Documento", id: "LIST" }],
     }),
 
-    // Subida de archivo único al módulo media (/media/upload)
-    uploadMediaFile: builder.mutation<{ url: string; filepath: string }, FormData>({
-      query: (formData) => ({
-        url: "/media/upload",
-        method: "POST",
-        body: formData,
-      }),
-    }),
+    uploadMediaFile: builder.mutation<{url:string;filepath:string},FormData>({queryFn:()=>({error:{status:410,data:{message:'La carga genérica fue retirada. Utiliza el recurso propietario.'}}})}),
+    uploadMultipleMediaFiles: builder.mutation<{urls:string[];files:Array<{url:string;filepath:string}>},FormData>({queryFn:()=>({error:{status:410,data:{message:'La carga genérica fue retirada. Utiliza el recurso propietario.'}}})}),
 
-    // Subida múltiple de archivos al módulo media (/media/upload-multiple)
-    uploadMultipleMediaFiles: builder.mutation<
-      { urls: string[]; files: Array<{ url: string; filepath: string }> },
-      FormData
-    >({
-      query: (formData) => ({
-        url: "/media/upload-multiple",
-        method: "POST",
-        body: formData,
-      }),
-    }),
   }),
 })
 

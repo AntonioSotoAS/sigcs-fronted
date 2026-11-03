@@ -1,3 +1,5 @@
+import {RequireVista} from '@/components/require-vista';
+import {RequireSuperadmin} from '@/components/require-superadmin';
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom"
 import { LoginPage } from "@/pages/auth/login"
 import SeleccionarUnidadPage from "@/pages/seleccionar-unidad/index"
@@ -55,31 +57,79 @@ function App() {
 
           <Route element={<RequireUnidadGestion />}>
             <Route path="/inicio" element={<Dashboard />} />
+<Route element={<RequirePermisos permisos={['procedimientos.leer']} />}>
             <Route path="/inicio/estructura-areas" element={<EstructuraAreasPage />} />
+</Route>
+<Route element={<RequirePermisos permisos={['procedimientos.leer']} />}>
             <Route path="/inicio/cronogramas" element={<CronogramasPage />} />
+</Route>
             <Route path="/inicio/cronograma" element={<Navigate to="/inicio/cronogramas" replace />} />
+<Route element={<RequirePermisos permisos={['tareas.leer']} />}>
             <Route path="/inicio/tareas" element={<TareasPage />} />
+</Route>
+<Route element={<RequireSuperadmin />}>
             <Route path="/inicio/usuarios" element={<UsuariosPage />} />
+</Route>
+<Route element={<RequireSuperadmin />}>
             <Route path="/inicio/usuarios/nuevo" element={<UsuariosNuevoPage />} />
+</Route>
+<Route element={<RequireSuperadmin />}>
             <Route path="/inicio/usuarios/editar/:id" element={<UsuariosEditarPage />} />
+</Route>
+<Route element={<RequireSuperadmin />}>
             <Route path="/inicio/roles" element={<RolesPage />} />
+</Route>
+<Route element={<RequireSuperadmin />}>
             <Route path="/inicio/roles/nuevo" element={<RolesNuevoPage />} />
+</Route>
+<Route element={<RequireSuperadmin />}>
             <Route path="/inicio/roles/editar/:id" element={<RolesEditarPage />} />
+</Route>
+<Route element={<RequirePermisos alguno permisos={['gestion.roles.administrar','gestion.miembros.administrar']} />}>
             <Route path="/inicio/roles-vista" element={<RolesVistaPage />} />
+</Route>
+<Route element={<RequireSuperadmin />}>
             <Route path="/inicio/vistas-modulo" element={<VistasModuloPage />} />
+</Route>
+<Route element={<RequireSuperadmin />}>
             <Route path="/inicio/vistas-modulo/nuevo" element={<VistasModuloNuevoPage />} />
+</Route>
+<Route element={<RequireSuperadmin />}>
             <Route path="/inicio/vistas-modulo/editar/:id" element={<VistasModuloEditarPage />} />
+</Route>
+<Route element={<RequireSuperadmin />}>
             <Route path="/inicio/areas" element={<AreasPage />} />
+</Route>
+<Route element={<RequireSuperadmin />}>
             <Route path="/inicio/areas/nuevo" element={<AreasNuevoPage />} />
+</Route>
+<Route element={<RequireSuperadmin />}>
             <Route path="/inicio/areas/editar/:id" element={<AreasEditarPage />} />
+</Route>
+<Route element={<RequireSuperadmin />}>
             <Route path="/inicio/unidades-gestion" element={<UnidadesGestionPage />} />
+</Route>
+<Route element={<RequireSuperadmin />}>
             <Route path="/inicio/unidades-gestion/nuevo" element={<UnidadesGestionNuevoPage />} />
+</Route>
+<Route element={<RequireSuperadmin />}>
             <Route path="/inicio/unidades-gestion/:id/editar" element={<UnidadesGestionEditarPage />} />
+</Route>
+<Route element={<RequirePermisos permisos={['procedimientos.leer']} />}>
             <Route path="/inicio/procesos" element={<ProcesosPage />} />
+</Route>
+<Route element={<RequirePermisos permisos={['procedimientos.crear']} />}>
             <Route path="/inicio/procesos/nuevo" element={<ProcesosNuevoPage />} />
+</Route>
+<Route element={<RequirePermisos permisos={['procedimientos.leer', 'procedimientos.editar']} />}>
             <Route path="/inicio/procesos/editar/:id" element={<ProcesosEditarPage />} />
+</Route>
+<Route element={<RequirePermisos permisos={['procedimientos.leer']} />}>
             <Route path="/inicio/procesos/detalle/:id" element={<ProcesoDetallePage />} />
+</Route>
+<Route element={<RequireSuperadmin />}>
             <Route path="/inicio/tipos-documento" element={<TiposDocumentoPage />} />
+</Route>
 
             <Route
               element={
@@ -105,7 +155,7 @@ function App() {
 
             <Route
               element={
-                <RequirePermisos permisos={['documentos.editar']} />
+                <RequirePermisos permisos={['documentos.leer', 'documentos.editar']} />
               }
             >
               <Route
@@ -114,7 +164,9 @@ function App() {
               />
             </Route>
 
+<Route element={<RequireSuperadmin />}>
             <Route path="/inicio/auditoria-login" element={<AuditoriaLoginPage />} />
+</Route>
 
             {/* Solicitudes y Requerimientos de Apoyo */}
             <Route path="/inicio/solicitudes" element={<SolicitudesPage />} />
@@ -133,7 +185,9 @@ function App() {
             <Route path="/inicio/solicitudes/bandeja-area" element={<BandejaAreaPage />} />
 
             {/* Flujo Principal Jurisdiccional Segunda Sala Civil (ODBC SIJ) */}
+<Route element={<RequireVista url="/inicio/expedientes-sij" />}>
             <Route path="/inicio/expedientes-sij" element={<ExpedientesSijPage />} />
+</Route>
           </Route>
         </Route>
 

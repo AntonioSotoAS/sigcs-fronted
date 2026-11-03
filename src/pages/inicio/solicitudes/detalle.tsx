@@ -1,3 +1,4 @@
+import {esSuperadmin} from '@/modules/auth/utils/es-superadmin';
 import { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { SidebarProvider, SidebarTrigger, SidebarInset } from '@/components/ui/sidebar';
@@ -82,7 +83,7 @@ import {
 } from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
 import { FirmaDigitalCard } from '@/components/firma-digital-card';
 import { SolicitudPdfModal } from '@/components/solicitud-pdf-modal';
-import { useFirmarAtencionMutation } from '@/modules/solicitud/api/solicitudApi';
+
 import { useAppSelector } from '@/store/hooks';
 import {
   useAccionesAtencion,
@@ -167,7 +168,7 @@ export function SolicitudesDetallePage() {
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
   const [motivoFirmaAtencion, setMotivoFirmaAtencion] = useState('Atención y Solución Técnica del Requerimiento');
   const [cargoFirmanteAtencion, setCargoFirmanteAtencion] = useState('');
-  const [firmarAtencion, { isLoading: isFirmandoAtencion }] = useFirmarAtencionMutation();
+  const isFirmandoAtencion = false;
 
   // Form states for modals
   const [selectedTecnicoId, setSelectedTecnicoId] = useState<string>('');
@@ -288,15 +289,7 @@ export function SolicitudesDetallePage() {
     );
 
   // Role permissions checks
-  const isSuperAdmin = useMemo(() => {
-    const rolName =
-      typeof currentUser?.rol === 'object' ? currentUser?.rol?.nombre : currentUser?.rol;
-    return (
-      rolName?.toUpperCase() === 'SUPERADMIN' ||
-      rolName?.toUpperCase() === 'SUPER ADMIN' ||
-      currentUser?.rol?.id === 1
-    );
-  }, [currentUser]);
+  const isSuperAdmin = esSuperadmin(currentUser);
 
   const isJefeAreaDestino = useMemo(() => {
     if (!currentUser || !solicitud) return false;
@@ -364,27 +357,9 @@ export function SolicitudesDetallePage() {
     }
   };
 
-  const canSignAtencion = useMemo(() => {
-    if (!currentUser || !solicitud) return false;
-    return isSuperAdmin || isJefeAreaDestino || isAsignadoActual;
-  }, [currentUser, solicitud, isSuperAdmin, isJefeAreaDestino, isAsignadoActual]);
+  const canSignAtencion = false; // Integración Firma PJ/ONPE pendiente.
 
-  const handleFirmarAtencion = async () => {
-    try {
-      await firmarAtencion({
-        id: solicitudId,
-        data: {
-          motivoFirma: motivoFirmaAtencion,
-          cargoFirmante: cargoFirmanteAtencion || undefined,
-        },
-      }).unwrap();
-      toast.success('Firma digital de atención estampada exitosamente.');
-      setModalFirmarAtencionOpen(false);
-    } catch (err: any) {
-      toast.error(err?.data?.message || 'Error al estampar firma de atención.');
-    }
-  };
-
+  const handleFirmarAtencion = async () => {toast.error('La firma digital se habilitará al integrar Firma PJ/ONPE.');};
   const handleCompletarEtapa = async () => {
     if (
       !solicitud ||
@@ -897,7 +872,7 @@ export function SolicitudesDetallePage() {
                   </div>
                   <div>
                     <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                      Firmas Digitales Institucionales (Ley N° 27269 • SGC ISO 9001)
+                      Atención, conformidad y firma digital pendiente
                     </h3>
                     <p className="text-[11px] text-muted-foreground">
                       Certificación de resolución técnica y conformidad del usuario con fecha, hora y validez legal.
@@ -919,20 +894,7 @@ export function SolicitudesDetallePage() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* 1. Firma de Atención y Resolución Técnica */}
-                <FirmaDigitalCard
-                  tipo="ATENCION"
-                  titulo="Firma Digital • Resolución y Atención Técnica"
-                  nombre={solicitud.firmaAtencionNombre}
-                  dni={solicitud.firmaAtencionDni}
-                  cargo={solicitud.firmaAtencionCargo}
-                  motivo={solicitud.firmaAtencionMotivo}
-                  fecha={solicitud.firmaAtencionFecha}
-                  codigo={solicitud.firmaAtencionCodigo}
-                  isFirmado={Boolean(solicitud.firmaAtencionFecha)}
-                  canSign={canSignAtencion && !solicitud.firmaAtencionFecha}
-                  onSignClick={() => setModalFirmarAtencionOpen(true)}
-                  signButtonLabel="Firmar Atención Técnica"
-                />
+                <div className="rounded-xl border bg-card p-4 space-y-2"><h3 className="font-semibold">Firma digital del PDF</h3><p className="text-sm text-muted-foreground">Integración con Firma PJ/ONPE pendiente. La atención y la conformidad siguen registrándose en el sistema.</p></div>
 
                 {/* 2. Conformidad del Solicitante */}
                 <div className="rounded-xl border bg-card p-4">

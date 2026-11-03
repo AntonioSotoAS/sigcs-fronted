@@ -1,3 +1,5 @@
+import {useEffect} from 'react';
+import {errorMensaje} from '@/modules/archivos/archivoLogic';
 import { useState } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
@@ -20,10 +22,12 @@ export interface CronogramaFormData {
 interface CronogramaFormModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onSave: (cronograma: CronogramaFormData) => void
+  onSave: (cronograma: CronogramaFormData) => unknown | Promise<unknown>
 }
 
 export function CronogramaFormModal({ open, onOpenChange, onSave }: CronogramaFormModalProps) {
+  const [busy,setBusy]=useState(false);
+  useEffect(()=>{if(!open){setTitulo('');setDescripcion('');setTareas([]);}},[open]);
   const [titulo, setTitulo] = useState("")
   const [descripcion, setDescripcion] = useState("")
   const [tareas, setTareas] = useState<TareaFormData[]>([])
@@ -40,7 +44,7 @@ export function CronogramaFormModal({ open, onOpenChange, onSave }: CronogramaFo
     setTareas((prev) => prev.filter((_, i) => i !== index))
   }
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
     if (!titulo.trim()) {
       toast.error("Por favor ingresa el título del cronograma (*)")
       return
@@ -51,7 +55,8 @@ export function CronogramaFormModal({ open, onOpenChange, onSave }: CronogramaFo
       return
     }
 
-    onSave({
+    setBusy(true);
+    try { await onSave({
       titulo: titulo.trim(),
       descripcion: descripcion.trim() || undefined,
       tareas,
@@ -61,6 +66,7 @@ export function CronogramaFormModal({ open, onOpenChange, onSave }: CronogramaFo
     setDescripcion("")
     setTareas([])
     onOpenChange(false)
+    }catch(e){toast.error(errorMensaje(e));}finally{setBusy(false);}
   }
 
   return (
@@ -166,10 +172,10 @@ export function CronogramaFormModal({ open, onOpenChange, onSave }: CronogramaFo
             </div>
 
             <DialogFooter className="pt-4">
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              <Button type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
                 Cancelar
               </Button>
-              <Button type="button" onClick={handleConfirm} className="gap-2 bg-red-700 hover:bg-red-800 text-white font-semibold">
+              <Button type="button" disabled={busy} onClick={()=>void handleConfirm()} className="gap-2 bg-red-700 hover:bg-red-800 text-white font-semibold">
                 <Calendar className="h-4 w-4" />
                 Guardar Cronograma
               </Button>

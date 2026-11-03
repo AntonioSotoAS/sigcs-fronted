@@ -1,3 +1,6 @@
+import {TareaAcciones,CronogramaDesactivarButton} from '@/components/tarea-acciones';
+import {usePermisosGestion} from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
+import {useArchivoAutorizado} from '@/modules/archivos/useArchivoAutorizado';
 import { useState, useEffect, useMemo } from "react"
 import { useNavigate } from "react-router-dom"
 import { cn } from "@/lib/utils"
@@ -49,17 +52,21 @@ import toast from "react-hot-toast"
 
 export function CronogramasPage() {
   const navigate = useNavigate()
+  const {gestionId,tienePermiso}=usePermisosGestion();
+  const {descargar}=useArchivoAutorizado();
 
+  const [page,setPage]=useState(1);
   // Estados de filtros de fecha desde el Backend
   const [fechaInicio, setFechaInicio] = useState("")
   const [fechaFin, setFechaFin] = useState("")
   const [searchQuery, setSearchQuery] = useState("")
   const [filterSemaf, setFilterSemaf] = useState<"TODAS" | "ROJO" | "AMARILLO" | "VERDE">("TODAS")
 
-  const { data: rawProcedimientos = [], isLoading, refetch } = useGetProcesosQuery({
+  const { currentData: rawProcedimientos = [], isLoading, isFetching, isError, refetch } = useGetProcesosQuery({
+    unidadGestionId:gestionId||undefined,
+    page,limit:20,
     fechaInicio: fechaInicio || undefined,
     fechaFin: fechaFin || undefined,
-    search: searchQuery.trim() || undefined,
   })
 
   const procedimientos: any[] = useMemo(() => {
@@ -142,7 +149,7 @@ export function CronogramasPage() {
     return "VERDE"
   }
 
-  // Calcular métricas globales
+  // Calcular métricas de la página
   const todasLasSubTareas = todosLosCronogramas.flatMap((c: any) => c.tareas || [])
   const countRojo = todasLasSubTareas.filter((t: any) => getSemaforoCategory(t) === "ROJO").length
   const countAmarillo = todasLasSubTareas.filter((t: any) => getSemaforoCategory(t) === "AMARILLO").length
@@ -201,7 +208,7 @@ export function CronogramasPage() {
       refetch()
     } catch (error: any) {
       console.error("Error al crear cronograma:", error)
-      toast.error(error?.data?.message || "Ocurrió un error al registrar el cronograma.")
+      throw error
     }
   }
 
@@ -228,7 +235,7 @@ export function CronogramasPage() {
           </div>
 
           <Button
-            onClick={() => setCreateCronoModalOpen(true)}
+            disabled={!tienePermiso('cronogramas.crear')||!tienePermiso('tareas.crear')} onClick={() => setCreateCronoModalOpen(true)}
             className="gap-2 bg-red-700 hover:bg-red-800 text-white font-semibold shadow-xs"
           >
             <Plus className="h-4 w-4" />
@@ -237,6 +244,8 @@ export function CronogramasPage() {
         </header>
 
         <div className="flex flex-1 flex-col gap-6 p-6 pt-6 w-full">
+          <div className="flex gap-3 items-center"><Button variant="outline" disabled={page<=1||isFetching} onClick={()=>setPage(p=>p-1)}>Anterior</Button><span>Procedimientos: página {page} de {(rawProcedimientos as any)?.totalPages||1}. Los cronogramas, búsqueda y conteos corresponden a esta página.</span><Button variant="outline" disabled={page>=((rawProcedimientos as any)?.totalPages||1)||isFetching} onClick={()=>setPage(p=>p+1)}>Siguiente</Button></div>
+          {isError&&<p role="alert">No se pudieron consultar los cronogramas. <button className="underline" onClick={()=>void refetch()}>Reintentar</button></p>}
           {/* BANNER INFORMATIVO / HEADER DE SECCIÓN */}
           <div className="bg-card border rounded-2xl p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1">
@@ -257,7 +266,7 @@ export function CronogramasPage() {
             </div>
           </div>
 
-          {/* TARJETAS DE RESUMEN KPI - SEMÁFORO GLOBAL */}
+          {/* TARJETAS DE RESUMEN KPI - SEMÁFORO DE LA PÁGINA */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <Card
               className={cn(
@@ -485,6 +494,7 @@ export function CronogramasPage() {
                           <Badge variant="secondary" className="text-xs font-bold">
                             {tareas.length} sub-tarea(s)
                           </Badge>
+                          <CronogramaDesactivarButton id={crono.id}/>
                           <Button
                             variant="ghost"
                             size="sm"
@@ -560,7 +570,7 @@ export function CronogramasPage() {
                                                   key={evIdx}
                                                   variant="secondary"
                                                   className="gap-1 cursor-pointer hover:bg-muted font-normal text-[10px]"
-                                                  onClick={() => window.open(evUrl, "_blank")}
+                                                  onClick={() => void descargar(`/procedimiento/tareas/${tarea.id}/evidencias/${evIdx}`,fn,true)}
                                                   title={`Ver ${fn}`}
                                                 >
                                                   <FileText className="h-3 w-3 text-emerald-600" />
@@ -574,10 +584,10 @@ export function CronogramasPage() {
                                         )}
                                       </TableCell>
                                       <TableCell className="text-right">
-                                        <Button
+                                        <TareaAcciones tarea={tarea}/><Button
                                           size="sm"
                                           variant={isCompletada ? "outline" : "default"}
-                                          onClick={() => handleOpenEvidenciaModal(tarea.id, tarea.nombre)}
+                                          disabled={!tienePermiso('tareas.adjuntar_evidencia')||!tienePermiso('tareas.completar')} onClick={() => handleOpenEvidenciaModal(tarea.id, tarea.nombre)}
                                           className={cn(
                                             "h-7 text-xs font-semibold gap-1",
                                             !isCompletada && "bg-red-700 hover:bg-red-800 text-white"

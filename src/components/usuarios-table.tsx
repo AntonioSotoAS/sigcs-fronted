@@ -133,7 +133,7 @@ export function UsuariosTable() {
                       className="h-8 w-8 border cursor-pointer hover:ring-2 hover:ring-red-700/50 transition-all"
                       onClick={() => handleOpenDetail(user)}
                     >
-                      <AvatarImage src={getFullFileUrl(user.fotoUrl)} alt={user.nombres} className="object-cover" />
+                      
                       <AvatarFallback className="bg-red-50 text-red-700 font-semibold text-xs">
                         {getInitials(user.nombres, user.apellidoPaterno)}
                       </AvatarFallback>

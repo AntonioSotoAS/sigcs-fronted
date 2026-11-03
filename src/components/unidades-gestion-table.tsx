@@ -1,3 +1,4 @@
+import {useArchivoAutorizado, usePdfProcedimiento} from '@/modules/archivos/useArchivoAutorizado';
 import { useState } from "react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
@@ -26,52 +27,15 @@ import toast from "react-hot-toast"
 
 export function UnidadesGestionTable() {
   const navigate = useNavigate();
+  const {descargar}=useArchivoAutorizado();
   const { data: unidades = [], isLoading } = useGetUnidadesGestionQuery();
   const [deleteUnidadGestion, { isLoading: isDeleting }] = useDeleteUnidadGestionMutation();
 
   const [selectedUnidad, setSelectedUnidad] = useState<UnidadGestion | null>(null);
   const [unidadToDelete, setUnidadToDelete] = useState<number | null>(null);
 
-  const getFullFileUrl = (rawUrl: string) => {
-    if (!rawUrl) return ""
-    if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) return rawUrl
-    const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:3007/api').replace(/\/+$/, '')
-    const cleanPath = rawUrl.startsWith("/") ? rawUrl : `/${rawUrl}`
-    return `${baseUrl}${cleanPath}`
-  }
-
-  const handleViewManual = (url: string) => {
-    if (!url) return
-    window.open(getFullFileUrl(url), "_blank", "noopener,noreferrer")
-  }
-
-  const handleDownloadManual = async (url: string, defaultName?: string) => {
-    if (!url) return
-    const fullUrl = getFullFileUrl(url)
-    const fileName = defaultName || url.split("/").pop() || "manual-gestion-calidad.pdf"
-
-    try {
-      toast.loading("Iniciando descarga del Manual...", { id: "downloading-manual" })
-      const response = await fetch(fullUrl)
-      if (!response.ok) throw new Error("No se pudo obtener el archivo del servidor")
-
-      const blob = await response.blob()
-      const blobUrl = window.URL.createObjectURL(blob)
-      const a = document.createElement("a")
-      a.href = blobUrl
-      a.download = fileName
-      document.body.appendChild(a)
-      a.click()
-
-      window.URL.revokeObjectURL(blobUrl)
-      document.body.removeChild(a)
-      toast.success("Manual descargado con éxito", { id: "downloading-manual" })
-    } catch (error) {
-      console.error("Error descargando el manual:", error)
-      toast.error("Error al descargar el manual", { id: "downloading-manual" })
-      window.open(fullUrl, "_blank")
-    }
-  }
+  const handleViewManual=(id:number)=>descargar(`/unidades-gestion/${id}/manual`,'manual-gestion.pdf',true);
+  const handleDownloadManual=(id:number)=>descargar(`/unidades-gestion/${id}/manual`,'manual-gestion.pdf');
 
   const confirmDelete = async () => {
     if (unidadToDelete === null) return;
@@ -143,7 +107,7 @@ export function UnidadesGestionTable() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => handleViewManual(ug.pathManual!)}
+                        onClick={() => handleViewManual(ug.id)}
                         className="h-7 px-2 text-xs font-semibold text-red-700 hover:bg-red-50 gap-1 border border-red-200"
                         title="Ver Manual General de Gestión de Calidad"
                       >
@@ -276,7 +240,7 @@ export function UnidadesGestionTable() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => handleViewManual(selectedUnidad.pathManual!)}
+                    onClick={() => handleViewManual(selectedUnidad.id)}
                     className="text-xs font-semibold text-red-700 hover:bg-red-100 gap-1"
                   >
                     <EyeIcon className="h-4 w-4" />
@@ -285,7 +249,7 @@ export function UnidadesGestionTable() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => handleDownloadManual(selectedUnidad.pathManual!)}
+                    onClick={() => handleDownloadManual(selectedUnidad.id)}
                     className="text-xs font-semibold border-red-300 text-red-800 hover:bg-red-50 gap-1"
                   >
                     <DownloadIcon className="h-4 w-4" />

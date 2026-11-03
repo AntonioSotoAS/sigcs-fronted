@@ -1,3 +1,4 @@
+import {errorMensaje} from '@/modules/archivos/archivoLogic';
 import { useState, useEffect } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
@@ -23,10 +24,11 @@ interface TareaFormModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   initialData?: TareaFormData | null
-  onSave: (data: TareaFormData) => void
+  onSave: (data: TareaFormData) => unknown | Promise<unknown>
 }
 
 export function TareaFormModal({ open, onOpenChange, initialData, onSave }: TareaFormModalProps) {
+  const [busy,setBusy]=useState(false);
   const [nombre, setNombre] = useState("")
   const [descripcion, setDescripcion] = useState("")
   const [fechaInicio, setFechaInicio] = useState("")
@@ -52,13 +54,16 @@ export function TareaFormModal({ open, onOpenChange, initialData, onSave }: Tare
     }
   }, [initialData, open])
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
     if (!nombre.trim()) {
       toast.error("Por favor ingresa el nombre de la tarea (*)")
       return
     }
 
-    onSave({
+    if(nombre.trim().length>150){toast.error('El nombre admite hasta 150 caracteres.');return;}
+    if(fechaInicio&&fechaLimite&&fechaInicio>fechaLimite){toast.error('La fecha límite debe ser igual o posterior al inicio.');return;}
+    setBusy(true);
+    try { await onSave({
       id: initialData?.id,
       nombre: nombre.trim(),
       descripcion: descripcion.trim() || undefined,
@@ -69,6 +74,7 @@ export function TareaFormModal({ open, onOpenChange, initialData, onSave }: Tare
     })
 
     onOpenChange(false)
+    }catch(e){toast.error(errorMensaje(e));}finally{setBusy(false);}
   }
 
   return (
@@ -91,6 +97,7 @@ export function TareaFormModal({ open, onOpenChange, initialData, onSave }: Tare
                 Nombre de la Tarea <span className="text-destructive">*</span>
               </FieldLabel>
               <Input
+                maxLength={150} disabled={busy}
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
                 placeholder="Ej: Elaborar informe final de auditoría"
@@ -136,10 +143,10 @@ export function TareaFormModal({ open, onOpenChange, initialData, onSave }: Tare
           </FieldGroup>
 
           <DialogFooter className="pt-4">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
               Cancelar
             </Button>
-            <Button type="button" onClick={handleConfirm} className="gap-2 bg-red-700 hover:bg-red-800 text-white font-semibold">
+            <Button type="button" disabled={busy} onClick={()=>void handleConfirm()} className="gap-2 bg-red-700 hover:bg-red-800 text-white font-semibold">
               {initialData ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
               {initialData ? "Guardar cambios" : "Agregar Tarea"}
             </Button>

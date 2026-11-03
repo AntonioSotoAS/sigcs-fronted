@@ -1,3 +1,4 @@
+import {gestionActivaId} from '@/modules/archivos/archivoLogic';
 import { useState } from "react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -8,11 +9,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useNavigate } from "react-router-dom"
 import {
   useCreateUnidadGestionMutation,
-  useUpdateUnidadGestionMutation,
   useAsignarAreaMutation,
-  useGetUnidadesGestionQuery
 } from "@/modules/unidad-gestion/api/unidadGestionApi"
-import { useUploadMediaMutation } from "@/modules/media/api/mediaApi"
+import {useSubirManualGestionMutation} from '@/modules/archivos/archivosApi';
+import {validarArchivos,errorMensaje} from '@/modules/archivos/archivoLogic';
 import { Loader2, Plus, Trash2, Calendar, Target, Settings, Users, FileText, Upload, Sparkles } from "lucide-react"
 import toast from "react-hot-toast"
 import { AreaCombobox } from "@/components/area-combobox"
@@ -24,12 +24,10 @@ export function CreateUnidadGestionForm({
   ...props
 }: React.ComponentProps<"form">) {
   const navigate = useNavigate();
-  const { data: unidades = [] } = useGetUnidadesGestionQuery();
   const [createUnidadGestion, { isLoading: isCreating }] = useCreateUnidadGestionMutation();
-  const [updateUnidadGestion, { isLoading: isUpdating }] = useUpdateUnidadGestionMutation();
-  const [uploadMedia, { isLoading: isUploading }] = useUploadMediaMutation();
+  const [subirManual, { isLoading: isUploading }] = useSubirManualGestionMutation();
   const [asignarArea, { isLoading: isAssigning }] = useAsignarAreaMutation();
-  const isLoading = isCreating || isUpdating || isUploading || isAssigning;
+  const isLoading = isCreating || isUploading || isAssigning;
   const [activo] = useState(true);
 
   const [anioISO, setAnioISO] = useState<number>(new Date().getFullYear());
@@ -40,7 +38,7 @@ export function CreateUnidadGestionForm({
   // Lista dinámica de alcances/servicios de calidad (Inicia vacía por indicación del usuario)
   const [alcances, setAlcances] = useState<AlcanceDetalle[]>([]);
 
-  const autoCodigo = `UG-${anioISO}-${String(unidades.length + 1).padStart(3, '0')}`;
+  const [autoCodigo,setAutoCodigo] = useState('');
 
   const addAlcance = () => {
     setAlcances(prev => [...prev, { servicio: "", descripcion: "" }]);
@@ -58,7 +56,7 @@ export function CreateUnidadGestionForm({
     });
   };
 
-  const { data: allAreas = [] } = useGetAreasQuery();
+  const allAreas: Array<{id:number;nombre:string}> = [];
 
   // States for areas
   const [areasEstrategicasIds, setAreasEstrategicasIds] = useState<number[]>([]);
@@ -83,10 +81,12 @@ export function CreateUnidadGestionForm({
 
     const validAlcances = alcances.filter(a => a.servicio.trim() !== "");
 
+    if(manualFile){const error=validarArchivos([manualFile],true);if(error){toast.error(error);return;}}
+    let creadaId:number|undefined;
     try {
       // 1. Crear registro inicial con código autogenerado
       const result = await createUnidadGestion({
-        codigo: autoCodigo,
+        codigo: autoCodigo.trim(),
         nombre,
         anioISO: Number(anioISO) || new Date().getFullYear(),
         descripcion,
@@ -95,24 +95,8 @@ export function CreateUnidadGestionForm({
         activo
       }).unwrap();
 
-      let uploadedManualPath = "";
-
-      // 2. Subir Manual si se adjuntó un archivo
-      if (manualFile) {
-        toast.loading("Subiendo Manual General de Gestión...", { id: "upload-manual" });
-        const mediaRes = await uploadMedia({
-          file: manualFile,
-          targetPath: `unidades-gestion/${result.id}`
-        }).unwrap();
-        uploadedManualPath = mediaRes.url;
-
-        await updateUnidadGestion({
-          id: result.id,
-          data: { pathManual: uploadedManualPath }
-        }).unwrap();
-
-        toast.success("Manual subido con éxito", { id: "upload-manual" });
-      }
+      creadaId=result.id;
+      if(manualFile) await subirManual({id:result.id,file:manualFile}).unwrap();
 
       // 3. Asignar áreas
       const assignments: Promise<any>[] = [];
@@ -132,7 +116,8 @@ export function CreateUnidadGestionForm({
       navigate(`/inicio/unidades-gestion/${result.id}/editar`);
     } catch (error: any) {
       console.error("Error al crear Unidad de Gestión de Calidad:", error);
-      toast.error(error?.data?.message || "Error al crear la unidad");
+      toast.error(creadaId ? `Unidad ${creadaId} creada; falta completar manual o áreas. ${errorMensaje(error)}` : errorMensaje(error));
+      if(creadaId)navigate(`/inicio/unidades-gestion/${creadaId}/editar`);
     }
   };
 
@@ -155,18 +140,19 @@ export function CreateUnidadGestionForm({
                     <Input
                       id="codigo"
                       value={autoCodigo}
-                      disabled
+                      required maxLength={30} onChange={e=>setAutoCodigo(e.target.value)}
+                      disabled={isLoading}
                       className="bg-muted/50 font-mono font-bold text-red-700"
                     />
                     <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 text-[11px] text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 font-medium">
                       <Sparkles className="h-3 w-3 text-red-700" />
-                      Autogenerado
+                      Código único
                     </div>
                   </div>
                 </Field>
                 <Field className="md:col-span-2">
                   <FieldLabel htmlFor="nombre">Nombre de la Unidad de Gestión de Calidad <span className="text-destructive">*</span></FieldLabel>
-                  <Input id="nombre" name="nombre" placeholder="Ej: Unidad de Gestión de Calidad Judicial 2026" required disabled={isLoading} />
+                  <Input maxLength={150} id="nombre" name="nombre" placeholder="Ej: Unidad de Gestión de Calidad Judicial 2026" required disabled={isLoading} />
                 </Field>
               </div>
 
@@ -235,12 +221,12 @@ export function CreateUnidadGestionForm({
                       Seleccionar Archivo del Manual
                       <input
                         type="file"
-                        accept=".pdf,.doc,.docx"
+                        accept=".pdf"
                         onChange={(e) => setManualFile(e.target.files?.[0] || null)}
                         className="hidden"
                       />
                     </label>
-                    <span className="text-[11px] text-muted-foreground italic">Formato PDF o Word</span>
+                    <span className="text-[11px] text-muted-foreground italic">PDF, hasta 10 MB</span>
                   </div>
                 )}
               </div>
@@ -322,110 +308,7 @@ export function CreateUnidadGestionForm({
         </Card>
 
         {/* ASIGNACIÓN DE ÁREAS */}
-        <Card className="border shadow-xs">
-          <CardHeader>
-            <CardTitle className="text-lg">Asignación de Áreas Operativas</CardTitle>
-            <CardDescription>
-              Selecciona las áreas estratégicas, operativas y de apoyo para esta Unidad de Gestión de Calidad.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {/* Estratégicas */}
-              <div className="space-y-3 p-4 border rounded-lg bg-rose-50/20 border-rose-200">
-                <div className="flex items-center gap-2 font-bold text-xs uppercase text-rose-700">
-                  <Target className="h-4 w-4" />
-                  Estratégicas
-                </div>
-                <AreaCombobox
-                  value={undefined}
-                  onChange={(val) => {
-                    if (val && !areasEstrategicasIds.includes(val)) {
-                      setAreasEstrategicasIds([...areasEstrategicasIds, val]);
-                    }
-                  }}
-                  excludeIds={allSelectedIds}
-                  disabled={isLoading}
-                />
-                <div className="space-y-1.5 pt-2">
-                  {areasEstrategicasIds.map(id => {
-                    const area = allAreas.find(a => a.id === id);
-                    return (
-                      <div key={id} className="flex items-center justify-between p-2 text-xs bg-white rounded border shadow-2xs font-medium">
-                        <span>{area?.nombre}</span>
-                        <Button type="button" variant="ghost" size="icon-xs" onClick={() => removeArea(id, TipoGestion.ESTRATEGICO)}>
-                          <Trash2 className="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" />
-                        </Button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Operativas */}
-              <div className="space-y-3 p-4 border rounded-lg bg-amber-50/20 border-amber-200">
-                <div className="flex items-center gap-2 font-bold text-xs uppercase text-amber-700">
-                  <Settings className="h-4 w-4" />
-                  Operativas
-                </div>
-                <AreaCombobox
-                  value={undefined}
-                  onChange={(val) => {
-                    if (val && !areasOperativasIds.includes(val)) {
-                      setAreasOperativasIds([...areasOperativasIds, val]);
-                    }
-                  }}
-                  excludeIds={allSelectedIds}
-                  disabled={isLoading}
-                />
-                <div className="space-y-1.5 pt-2">
-                  {areasOperativasIds.map(id => {
-                    const area = allAreas.find(a => a.id === id);
-                    return (
-                      <div key={id} className="flex items-center justify-between p-2 text-xs bg-white rounded border shadow-2xs font-medium">
-                        <span>{area?.nombre}</span>
-                        <Button type="button" variant="ghost" size="icon-xs" onClick={() => removeArea(id, TipoGestion.OPERATIVO)}>
-                          <Trash2 className="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" />
-                        </Button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Apoyo */}
-              <div className="space-y-3 p-4 border rounded-lg bg-blue-50/20 border-blue-200">
-                <div className="flex items-center gap-2 font-bold text-xs uppercase text-blue-700">
-                  <Users className="h-4 w-4" />
-                  Apoyo
-                </div>
-                <AreaCombobox
-                  value={undefined}
-                  onChange={(val) => {
-                    if (val && !areasApoyoIds.includes(val)) {
-                      setAreasApoyoIds([...areasApoyoIds, val]);
-                    }
-                  }}
-                  excludeIds={allSelectedIds}
-                  disabled={isLoading}
-                />
-                <div className="space-y-1.5 pt-2">
-                  {areasApoyoIds.map(id => {
-                    const area = allAreas.find(a => a.id === id);
-                    return (
-                      <div key={id} className="flex items-center justify-between p-2 text-xs bg-white rounded border shadow-2xs font-medium">
-                        <span>{area?.nombre}</span>
-                        <Button type="button" variant="ghost" size="icon-xs" onClick={() => removeArea(id, TipoGestion.APOYO)}>
-                          <Trash2 className="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" />
-                        </Button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        <p className="text-sm text-muted-foreground">Después de guardar podrás asociar las áreas existentes desde la edición de esta unidad.</p>
 
         <div className="flex items-center justify-end gap-3">
           <Button type="button" variant="outline" onClick={() => navigate('/inicio/unidades-gestion')} disabled={isLoading}>

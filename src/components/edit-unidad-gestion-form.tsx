@@ -14,7 +14,9 @@ import {
   useListarAreasAsignadasQuery,
   useRemoverAreaMutation
 } from "@/modules/unidad-gestion/api/unidadGestionApi"
-import { useUploadMediaMutation } from "@/modules/media/api/mediaApi"
+import {useSubirManualGestionMutation} from '@/modules/archivos/archivosApi';
+import {useArchivoAutorizado} from '@/modules/archivos/useArchivoAutorizado';
+import {validarArchivos,errorMensaje} from '@/modules/archivos/archivoLogic';
 import { TipoGestion, type AlcanceDetalle } from "@/modules/unidad-gestion/types"
 import { AsignarAreaModal } from "./asignar-area-modal"
 
@@ -28,11 +30,12 @@ export function EditUnidadGestionForm({
   ...props
 }: EditUnidadGestionFormProps) {
   const navigate = useNavigate();
+  const {descargar}=useArchivoAutorizado();
   const { data: unidad, isLoading: isFetching, isError } = useGetUnidadGestionQuery(unidadGestionId);
   const { data: areas = [] } = useListarAreasAsignadasQuery(unidadGestionId);
 
   const [updateUnidadGestion, { isLoading: isUpdating }] = useUpdateUnidadGestionMutation();
-  const [uploadMedia, { isLoading: isUploading }] = useUploadMediaMutation();
+  const [subirManual, { isLoading: isUploading }] = useSubirManualGestionMutation();
   const [removerArea] = useRemoverAreaMutation();
 
   const [activo, setActivo] = useState(true);
@@ -70,41 +73,7 @@ export function EditUnidadGestionForm({
     });
   };
 
-  const getFullFileUrl = (rawUrl: string) => {
-    if (!rawUrl) return ""
-    if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) return rawUrl
-    const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:3007/api').replace(/\/+$/, '')
-    const cleanPath = rawUrl.startsWith("/") ? rawUrl : `/${rawUrl}`
-    return `${baseUrl}${cleanPath}`
-  }
-
-  const handleViewManual = () => {
-    if (!pathManual) return
-    window.open(getFullFileUrl(pathManual), "_blank", "noopener,noreferrer")
-  }
-
-  const handleRemoveManual = async () => {
-    if (!confirm("¿Desea eliminar el Manual General de Gestión de Calidad cargado?")) return
-    try {
-      if (pathManual) {
-        await fetch(`${(import.meta.env.VITE_API_URL || 'http://localhost:3007/api').replace(/\/+$/, '')}/media/delete`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ path: pathManual })
-        }).catch(() => { })
-      }
-      setPathManual("")
-      setManualFile(null)
-      await updateUnidadGestion({
-        id: unidadGestionId,
-        data: { pathManual: "" }
-      }).unwrap()
-      toast.success("Manual eliminado correctamente")
-    } catch (error) {
-      console.error("Error al eliminar el manual:", error)
-      toast.error("Error al eliminar el manual")
-    }
-  }
+  const handleViewManual=()=>descargar(`/unidades-gestion/${unidadGestionId}/manual`,'manual.pdf',true);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -115,19 +84,10 @@ export function EditUnidadGestionForm({
     const alcance = formData.get("alcance") as string;
 
     const validAlcances = alcances.filter(a => a.servicio.trim() !== "");
-    let updatedPathManual = pathManual;
+    if(manualFile){const error=validarArchivos([manualFile],true);if(error){toast.error(error);return;}}
+    let metadatosGuardados=false;
 
     try {
-      if (manualFile) {
-        toast.loading("Subiendo nuevo Manual General...", { id: "upload-manual-edit" });
-        const mediaRes = await uploadMedia({
-          file: manualFile,
-          targetPath: `unidades-gestion/${unidadGestionId}`
-        }).unwrap();
-        updatedPathManual = mediaRes.url;
-        toast.success("Manual subido con éxito", { id: "upload-manual-edit" });
-      }
-
       await updateUnidadGestion({
         id: unidadGestionId,
         data: {
@@ -136,17 +96,18 @@ export function EditUnidadGestionForm({
           anioISO: Number(anioISO) || new Date().getFullYear(),
           descripcion,
           alcance,
-          pathManual: updatedPathManual,
           alcances: validAlcances,
           activo
         }
       }).unwrap();
 
+      metadatosGuardados=true;
+      if(manualFile){await subirManual({id:unidadGestionId,file:manualFile}).unwrap();setManualFile(null);}
       toast.success("Unidad de Gestión de Calidad actualizada");
       navigate('/inicio/unidades-gestion');
     } catch (error: any) {
       console.error("Error al actualizar Unidad de Gestión de Calidad:", error);
-      toast.error(error?.data?.message || "Error al actualizar la unidad");
+      toast.error((metadatosGuardados ? "Datos guardados; falta registrar el manual. " : "")+errorMensaje(error));
     }
   };
 
@@ -219,7 +180,7 @@ export function EditUnidadGestionForm({
                 </Field>
                 <Field className="md:col-span-2">
                   <FieldLabel htmlFor="nombre">Nombre de la Unidad de Gestión de Calidad <span className="text-destructive">*</span></FieldLabel>
-                  <Input id="nombre" name="nombre" defaultValue={unidad.nombre} required disabled={isSaving} />
+                  <Input maxLength={150} id="nombre" name="nombre" defaultValue={unidad.nombre} required disabled={isSaving} />
                 </Field>
               </div>
 
@@ -280,17 +241,7 @@ export function EditUnidadGestionForm({
                       >
                         <EyeIcon className="h-3.5 w-3.5" />
                         Ver Manual
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-xs"
-                        onClick={handleRemoveManual}
-                        className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                        title="Eliminar manual"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+                      </Button><span className="text-xs text-muted-foreground">Manual conservado</span>
                     </div>
                   </div>
                 ) : manualFile ? (
@@ -317,12 +268,12 @@ export function EditUnidadGestionForm({
                       Cargar / Reemplazar Manual General
                       <input
                         type="file"
-                        accept=".pdf,.doc,.docx"
+                        accept=".pdf"
                         onChange={(e) => setManualFile(e.target.files?.[0] || null)}
                         className="hidden"
                       />
                     </label>
-                    <span className="text-[11px] text-muted-foreground italic">Formato PDF o Word</span>
+                    <span className="text-[11px] text-muted-foreground italic">PDF, hasta 10 MB</span>
                   </div>
                 )}
               </div>

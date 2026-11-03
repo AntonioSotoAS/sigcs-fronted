@@ -1,3 +1,4 @@
+import {gestionActivaId} from '@/modules/archivos/archivoLogic';
 import * as React from "react"
 import { Check, ChevronsUpDown, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -26,11 +27,11 @@ interface AreaComboboxProps {
 
 export function AreaCombobox({ value, onChange, disabled, excludeIds = [] }: AreaComboboxProps) {
   const [open, setOpen] = React.useState(false)
-  const { data: areas = [], isLoading } = useGetAreasQuery()
+  const { currentData: areas = [], isLoading, isError } = useGetAreasQuery(gestionActivaId() ?? undefined)
 
   const options = React.useMemo(() => {
     return areas
-      .filter(area => !excludeIds.includes(area.id))
+      .filter(area => area.activo && !excludeIds.includes(area.id))
       .map((area) => ({
         value: area.id,
         label: area.nombre
@@ -39,6 +40,7 @@ export function AreaCombobox({ value, onChange, disabled, excludeIds = [] }: Are
 
   const selectedOption = options.find((opt) => opt.value === value)
 
+  if(isError) return <div className="space-y-2"><input aria-label="ID del área existente" className="border rounded p-2 bg-background w-full" type="number" min={1} value={value||''} disabled={disabled} placeholder="ID del área existente" onChange={e=>onChange(Number(e.target.value)||undefined)}/><p className="text-xs text-muted-foreground">El listado no está disponible en este contexto. Indica el ID de un área existente; el servidor validará la asociación.</p></div>;
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger

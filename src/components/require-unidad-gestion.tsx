@@ -45,7 +45,7 @@ export function RequireUnidadGestion() {
     esSuperadmin(user) && gestionId === null;
 
   const {
-    data: unidades,
+    currentData: unidades,
     isFetching,
     isError,
     refetch,
@@ -66,7 +66,7 @@ export function RequireUnidadGestion() {
     return <Navigate to="/seleccionar-unidad" replace />;
   }
 
-  if (isFetching) {
+  if (isFetching && !unidades) {
     return <p className="p-6">Validando acceso a la gestión…</p>;
   }
 

@@ -1,3 +1,4 @@
+import {useArchivoAutorizado, usePdfProcedimiento} from '@/modules/archivos/useArchivoAutorizado';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -13,6 +14,7 @@ interface ProcesoDetalleModalProps {
 }
 
 export function ProcesoDetalleModal({ proceso, open, onOpenChange }: ProcesoDetalleModalProps) {
+  const {descargar}=useArchivoAutorizado();
   if (!proceso) return null
 
   const responsableName = proceso.responsable
@@ -29,47 +31,8 @@ export function ProcesoDetalleModal({ proceso, open, onOpenChange }: ProcesoDeta
     return null
   }
 
-  const getFullFileUrl = (rawUrl: string) => {
-    if (!rawUrl) return ""
-    if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) return rawUrl
-    const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:3007/api').replace(/\/+$/, '')
-    const cleanPath = rawUrl.startsWith("/") ? rawUrl : `/${rawUrl}`
-    return `${baseUrl}${cleanPath}`
-  }
-
-  const handleViewFileUrl = (url: string) => {
-    if (!url) return
-    const fullUrl = getFullFileUrl(url)
-    window.open(fullUrl, "_blank", "noopener,noreferrer")
-  }
-
-  const handleDownloadFileUrl = async (url: string) => {
-    if (!url) return
-    const fullUrl = getFullFileUrl(url)
-    const fileName = url.split("/").pop() || "formato-descargado"
-
-    try {
-      toast.loading("Iniciando descarga...", { id: "downloading-toast" })
-      const response = await fetch(fullUrl)
-      if (!response.ok) throw new Error("No se pudo obtener el archivo del servidor")
-
-      const blob = await response.blob()
-      const blobUrl = window.URL.createObjectURL(blob)
-      const a = document.createElement("a")
-      a.href = blobUrl
-      a.download = fileName
-      document.body.appendChild(a)
-      a.click()
-
-      window.URL.revokeObjectURL(blobUrl)
-      document.body.removeChild(a)
-      toast.success("Descarga completada con éxito", { id: "downloading-toast" })
-    } catch (error) {
-      console.error("Error descargando archivo:", error)
-      toast.error("Error al descargar el archivo", { id: "downloading-toast" })
-      window.open(fullUrl, "_blank")
-    }
-  }
+  const handleViewFileUrl=(path:string)=>descargar(`/procedimiento/${proceso.id}/formatos/${(proceso.pathFormatos||[]).indexOf(path)}`,path.split('/').pop()||'formato',true);
+  const handleDownloadFileUrl=(path:string)=>descargar(`/procedimiento/${proceso.id}/formatos/${(proceso.pathFormatos||[]).indexOf(path)}`,path.split('/').pop()||'formato');
 
   const getFileIcon = (url: string) => {
     const ext = url.split(".").pop()?.toLowerCase() || ""

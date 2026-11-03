@@ -1,3 +1,6 @@
+import {useLazyGetAreaQuery} from '@/modules/area/api/areaApi';
+import {Input} from '@/components/ui/input';
+import {gestionActivaId} from '@/modules/archivos/archivoLogic';
 import { useState } from "react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
@@ -13,7 +16,9 @@ import type { Area } from "@/modules/area/types"
 
 export function AreasTable() {
   const navigate = useNavigate();
-  const { data: areas = [], isLoading, isError } = useGetAreasQuery();
+  const [buscarArea]=useLazyGetAreaQuery();
+  const [buscarId,setBuscarId]=useState('');
+  const { data: areas = [], isLoading, isError } = useGetAreasQuery(gestionActivaId() ?? undefined);
   const [deleteArea, { isLoading: isDeleting }] = useDeleteAreaMutation();
   const [areaToDelete, setAreaToDelete] = useState<number | null>(null);
 
@@ -39,6 +44,8 @@ export function AreasTable() {
     }
   }
 
+  const consultaPorId=(<div className="p-3 flex flex-wrap items-center gap-2"><p className="text-sm">Áreas disponibles en el contexto actual.</p><Input className="w-44" type="number" min={1} value={buscarId} onChange={e=>setBuscarId(e.target.value)} placeholder="Buscar por ID"/><Button variant="outline" onClick={async()=>{const id=Number(buscarId);if(!Number.isSafeInteger(id)||id<=0){toast.error('ID inválido');return;}try{const area=await buscarArea(id).unwrap();handleOpenDetail(area);}catch{toast.error('No se pudo consultar el área.');}}}>Consultar área existente</Button></div>);
+
   if (isLoading) {
     return (
       <div className="flex justify-center items-center h-64 border rounded-md bg-card">
@@ -50,13 +57,14 @@ export function AreasTable() {
   if (isError) {
     return (
       <div className="flex justify-center items-center h-64 border rounded-md bg-card">
-        <p className="text-destructive">Error al cargar áreas. Intenta nuevamente.</p>
+        <div className="space-y-3">{consultaPorId}<p className="text-destructive">La API no devolvió el listado de áreas de este contexto. Puedes consultar un área existente por su ID.</p></div>
       </div>
     );
   }
 
   return (
     <div className="rounded-md border bg-card">
+      {consultaPorId}
       <Table>
         <TableHeader>
           <TableRow>

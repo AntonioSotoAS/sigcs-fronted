@@ -106,7 +106,7 @@ export function EditAreaForm({
               </Field>
               <Field>
                 <FieldLabel htmlFor="responsable">Responsable del Área (Opcional)</FieldLabel>
-                <UserCombobox value={responsableId} onChange={setResponsableId} disabled={isUpdating} />
+                <UserCombobox globalCatalog value={responsableId} onChange={setResponsableId} disabled={isUpdating} />
               </Field>
               <Field className="md:col-span-2">
                 <FieldLabel htmlFor="descripcion">Descripción (Opcional)</FieldLabel>

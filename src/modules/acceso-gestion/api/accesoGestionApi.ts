@@ -39,6 +39,7 @@ export const accesoGestionApi = baseApi.injectEndpoints({
     getMisPermisos: builder.query<PermisosEfectivos, number>({
       query: (unidadGestionId) =>
         `/acceso-gestion/gestiones/${unidadGestionId}/mis-permisos`,
+      providesTags: ['VistaModulo'],
     }),
   }),
 });

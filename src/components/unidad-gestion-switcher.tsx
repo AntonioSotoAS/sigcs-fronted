@@ -1,3 +1,4 @@
+import {Link} from 'react-router-dom';
 import { useState, useEffect } from "react"
 import { Building2, Landmark } from "lucide-react"
 import { type UnidadGestion } from "@/modules/unidad-gestion/types"
@@ -28,6 +29,7 @@ export function UnidadGestionSwitcher() {
         </span>
       </div>
 
+      <Link to="/seleccionar-unidad" className="text-xs underline px-2">Cambiar gestión</Link>
       {/* UNIDAD DE GESTIÓN ACTIVA FIJA (NO SELECCIONABLE) */}
       <div className="flex items-center gap-3 p-2.5 rounded-xl border bg-card shadow-2xs">
         <div className="p-2 rounded-lg bg-red-700 text-white shrink-0">

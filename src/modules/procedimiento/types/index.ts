@@ -41,6 +41,7 @@ export interface CronogramaProcedimiento {
 export type CronogramaProceso = CronogramaProcedimiento;
 
 export interface Procedimiento {
+  unidadGestion?: {id:number;nombre?:string};
   id: number;
   codigo: string;
   nombre: string;

@@ -65,11 +65,8 @@ export function AsignarAreaModal({ open, onOpenChange, unidadGestionId, tipo }: 
         <div className="flex flex-col gap-6 pt-4">
           <div className="flex flex-col gap-2">
             <label className="text-sm font-medium">Buscar y seleccionar área</label>
-            <AreaCombobox 
-              value={areaId} 
-              onChange={setAreaId} 
-              disabled={isLoading} 
-            />
+            <input type="number" min={1} className="border rounded bg-background p-2" value={areaId||''} onChange={e=>setAreaId(Number(e.target.value)||undefined)} disabled={isLoading} aria-label="ID del área existente" placeholder="ID del área existente"/>
+            <p className="text-xs text-muted-foreground">Indica el ID de un área existente. La API validará la asociación con esta unidad.</p>
           </div>
           
           <div className="flex justify-end gap-3">

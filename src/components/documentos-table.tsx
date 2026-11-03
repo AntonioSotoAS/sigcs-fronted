@@ -1,4 +1,8 @@
-import { useState } from "react"
+import { skipToken } from '@reduxjs/toolkit/query';
+import { useDocumentoContexto } from '@/modules/documento/editor/useDocumentoContexto';
+import { DocumentoDescargaButton } from '@/components/documentos/DocumentoDescargaButton';
+import { useDocEditorDescargarMutation } from '@/modules/documento/editor/documentoEditorApi';
+import { useEffect, useState } from "react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -39,6 +43,8 @@ import toast from "react-hot-toast"
 
 export function DocumentosTable() {
   const navigate = useNavigate()
+  const contexto = useDocumentoContexto()
+  const [descargarArchivo, { isLoading: descargandoArchivo }] = useDocEditorDescargarMutation()
 
   // Estados de filtros y paginación para el backend
   const [page, setPage] = useState(1)
@@ -48,13 +54,14 @@ export function DocumentosTable() {
   const [fechaFin, setFechaFin] = useState("")
 
   // Consulta RTK Query al Backend con parámetros de paginación y fechas
-  const { data: response, isLoading, isFetching, isError } = useGetDocumentosQuery({
+  const { currentData: response, isLoading, isFetching, isError } = useGetDocumentosQuery(contexto.gestion && contexto.puede("documentos.leer") ? {
+    unidadGestionId: contexto.gestion.id,
     page,
     limit,
     search: search.trim() || undefined,
     fechaInicio: fechaInicio || undefined,
     fechaFin: fechaFin || undefined,
-  })
+  } : skipToken)
 
   const [deleteDocumento, { isLoading: isDeleting }] = useDeleteDocumentoMutation()
 
@@ -66,14 +73,13 @@ export function DocumentosTable() {
   const total = Array.isArray(response) ? response.length : (response?.total || 0)
   const totalPages = Array.isArray(response) ? 1 : (response?.totalPages || 1)
 
-  const activeUnidad = (() => {
-    try {
-      const raw = localStorage.getItem("active_unidad_gestion")
-      return raw ? JSON.parse(raw) : null
-    } catch {
-      return null
-    }
-  })()
+  const activeUnidad = contexto.gestion
+
+  useEffect(() => {
+    setPage(1)
+    setSelectedDoc(null)
+    setDocToDelete(null)
+  }, [contexto.gestion?.id])
 
   const handleClearFilters = () => {
     setSearch("")
@@ -85,10 +91,10 @@ export function DocumentosTable() {
   const hasActiveFilters = Boolean(search || fechaInicio || fechaFin)
 
   const confirmDelete = async () => {
-    if (docToDelete === null) return
+    if (docToDelete === null || !contexto.puede("documentos.desactivar")) return
     try {
       await deleteDocumento(docToDelete).unwrap()
-      toast.success("Documento eliminado exitosamente")
+      toast.success("Documento desactivado correctamente")
     } catch (error: any) {
       console.error("Error al eliminar documento:", error)
       const errorMessage = error?.data?.message || "Hubo un error al eliminar el documento"
@@ -98,44 +104,22 @@ export function DocumentosTable() {
     }
   }
 
-  const getFullUrl = (url: string) => {
-    if (!url) return ""
-    if (url.startsWith("http://") || url.startsWith("https://")) return url
-    const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:3007/api').replace(/\/+$/, '')
-    const cleanPath = url.startsWith("/") ? url : `/${url}`
-    return `${baseUrl}${cleanPath}`
-  }
-
-  const handleViewFileUrl = (url: string) => {
-    window.open(getFullUrl(url), "_blank")
-  }
-
-  const handleDownloadFileUrl = async (url: string, fileName?: string) => {
-    const fullUrl = getFullUrl(url)
-    const name = fileName || url.split("/").pop() || "documento"
+  const handleDescargarPrimero = async (doc: Documento) => {
+    if (descargandoArchivo || !doc.pathArchivos?.length || !contexto.puede('documentos.leer')) return
     try {
-      toast.loading("Iniciando descarga...", { id: "downloading" })
-      const res = await fetch(fullUrl)
-      if (!res.ok) throw new Error("Error en servidor")
-      const blob = await res.blob()
-      const blobUrl = window.URL.createObjectURL(blob)
-      const a = document.createElement("a")
-      a.href = blobUrl
-      a.download = name
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      window.URL.revokeObjectURL(blobUrl)
-      toast.success("Descarga iniciada", { id: "downloading" })
+      const { url } = await descargarArchivo({ id: doc.id, indice: 0 }).unwrap()
+      try {
+        const enlace = document.createElement('a')
+        enlace.href = url
+        enlace.download = doc.pathArchivos[0].split('/').pop() || `${doc.codigo}-archivo`
+        document.body.appendChild(enlace)
+        enlace.click()
+        enlace.remove()
+      } finally {
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+      }
     } catch {
-      const a = document.createElement("a")
-      a.href = fullUrl
-      a.download = name
-      a.target = "_blank"
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      toast.success("Abriendo archivo", { id: "downloading" })
+      toast.error('No se pudo descargar el archivo. Comprueba tus permisos y la disponibilidad del documento.')
     }
   }
 
@@ -158,7 +142,7 @@ export function DocumentosTable() {
     return { icon: File, iconColor: "text-slate-600", badgeStyle: "bg-slate-50 text-slate-700 border-slate-200", displayName: fileName }
   }
 
-  if (isLoading) {
+  if (contexto.cargando || isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-16 gap-3 border rounded-xl bg-card shadow-2xs">
         <Loader2 className="h-8 w-8 animate-spin text-red-700" />
@@ -166,6 +150,10 @@ export function DocumentosTable() {
       </div>
     )
   }
+
+  if (!contexto.gestion) return <p className="p-6">Selecciona una gestión para consultar sus documentos.</p>
+  if (contexto.error) return <div className="space-y-3 p-6"><p>No se pudieron validar tus permisos.</p><Button type="button" onClick={contexto.actualizar}>Reintentar</Button></div>
+  if (!contexto.puede('documentos.leer')) return <p className="p-6">No tienes permiso para consultar los documentos de esta gestión.</p>
 
   if (isError) {
     return (
@@ -291,7 +279,7 @@ export function DocumentosTable() {
               </TableRow>
             ) : (
               documentos.map((doc) => {
-                const firstUrl = doc.pathArchivos?.[0] || doc.archivoUrl
+                const firstUrl = doc.pathArchivos?.[0]
 
                 return (
                   <TableRow key={doc.id} className="hover:bg-muted/30 transition-colors">
@@ -340,22 +328,22 @@ export function DocumentosTable() {
                             Ver Detalle
                           </DropdownMenuItem>
                           {firstUrl && (
-                            <DropdownMenuItem onClick={() => handleViewFileUrl(firstUrl)} className="cursor-pointer gap-2">
+                            <DropdownMenuItem disabled={descargandoArchivo} onClick={() => void handleDescargarPrimero(doc)} className="cursor-pointer gap-2">
                               <FileText className="h-4 w-4 text-red-700" />
-                              Ver Archivo
+                              Descargar archivo
                             </DropdownMenuItem>
                           )}
-                          <DropdownMenuItem onClick={() => navigate(`/inicio/documentos/${doc.id}/editar`)} className="cursor-pointer gap-2">
+                          {contexto.puede('documentos.editar') && <DropdownMenuItem onClick={() => navigate(`/inicio/documentos/editar/${doc.id}`)} className="cursor-pointer gap-2">
                             <PencilIcon className="h-4 w-4 text-muted-foreground" />
                             Editar
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
+                          </DropdownMenuItem>}
+                          {contexto.puede('documentos.desactivar') && <DropdownMenuItem
                             onClick={() => setDocToDelete(doc.id)}
                             className="cursor-pointer gap-2 text-destructive focus:text-destructive"
                           >
                             <Trash2Icon className="h-4 w-4" />
-                            Eliminar
-                          </DropdownMenuItem>
+                            Desactivar
+                          </DropdownMenuItem>}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -478,7 +466,7 @@ export function DocumentosTable() {
                 <Building2 className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
                 <div>
                   <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Unidad de Gestión de Calidad</p>
-                  <p className="font-medium text-foreground mt-0.5 text-xs sm:text-sm">{selectedDoc?.unidadGestion || activeUnidad?.nombre || "—"}</p>
+                  <p className="font-medium text-foreground mt-0.5 text-xs sm:text-sm">{selectedDoc?.unidadGestionRel?.nombre || activeUnidad?.nombre || "—"}</p>
                 </div>
               </div>
               <div className="flex items-start gap-2.5">
@@ -508,19 +496,16 @@ export function DocumentosTable() {
               </div>
             </div>
 
-            {((selectedDoc?.pathArchivos && selectedDoc.pathArchivos.length > 0) || selectedDoc?.archivoUrl) && (
+            {(selectedDoc && (selectedDoc.pathArchivos?.length ?? 0) > 0) && (
               <div className="space-y-2 pt-1">
                 <div className="flex items-center justify-between">
                   <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                    Archivos adjuntos ({(selectedDoc?.pathArchivos?.length || 1)})
+                    Archivos adjuntos ({(selectedDoc?.pathArchivos?.length ?? 0)})
                   </p>
                 </div>
                 <div className="space-y-2">
-                  {(selectedDoc?.pathArchivos && selectedDoc.pathArchivos.length > 0
-                    ? selectedDoc.pathArchivos
-                    : [selectedDoc!.archivoUrl!]
-                  ).map((url, idx) => {
-                    const fileConfig = getFileConfig(url, selectedDoc?.archivoNombre)
+                  {(selectedDoc?.pathArchivos ?? []).map((url, idx) => {
+                    const fileConfig = getFileConfig(url)
                     const IconComponent = fileConfig.icon
 
                     return (
@@ -536,30 +521,13 @@ export function DocumentosTable() {
                             <p className="text-xs font-bold text-foreground truncate" title={fileConfig.displayName}>
                               {fileConfig.displayName}
                             </p>
-                            <p className="text-[10px] text-muted-foreground font-mono truncate" title={url}>
-                              {url}
+                            <p className="text-[10px] text-muted-foreground font-mono truncate" >
+                              Archivo {idx + 1}
                             </p>
                           </div>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-8 text-xs px-3 gap-1.5 shadow-2xs hover:bg-accent"
-                            onClick={() => handleViewFileUrl(url)}
-                          >
-                            <EyeIcon className="h-3.5 w-3.5 text-primary" />
-                            Ver
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="default"
-                            className="h-8 text-xs px-3 gap-1.5 shadow-xs"
-                            onClick={() => handleDownloadFileUrl(url, fileConfig.displayName)}
-                          >
-                            <DownloadIcon className="h-3.5 w-3.5" />
-                            Descargar
-                          </Button>
+                          {selectedDoc && <DocumentoDescargaButton documentoId={selectedDoc.id} indice={idx} nombre={fileConfig.displayName} />}
                         </div>
                       </div>
                     )
@@ -580,8 +548,8 @@ export function DocumentosTable() {
       <ConfirmDialog
         open={docToDelete !== null}
         onOpenChange={(open: boolean) => !open && setDocToDelete(null)}
-        title="¿Eliminar documento?"
-        description="Esta acción eliminará el documento del sistema."
+        title="¿Desactivar documento?"
+        description="El documento dejará de estar activo. Sus archivos y su registro se conservan."
         onConfirm={confirmDelete}
         isDangerous={true}
         isLoading={isDeleting}

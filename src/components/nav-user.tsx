@@ -141,7 +141,7 @@ export function NavUser({
             }
           >
             <Avatar className="size-8 rounded-lg border shrink-0">
-              <AvatarImage src={avatarUrl} alt={name} className="object-cover" />
+              
               <AvatarFallback className="rounded-lg bg-red-100 text-red-700 font-bold text-xs">
                 {getInitials(name)}
               </AvatarFallback>
@@ -164,7 +164,7 @@ export function NavUser({
               <DropdownMenuLabel className="p-0 font-normal">
                 <div className="flex items-center gap-2 px-1.5 py-2 text-left text-sm">
                   <Avatar className="size-9 rounded-lg border shrink-0">
-                    <AvatarImage src={avatarUrl} alt={name} className="object-cover" />
+                    
                     <AvatarFallback className="rounded-lg bg-red-100 text-red-700 font-bold text-xs">
                       {getInitials(name)}
                     </AvatarFallback>

@@ -6,10 +6,12 @@ import {
 
 interface RequirePermisosProps {
   permisos: string[];
+  alguno?: boolean;
 }
 
 export function RequirePermisos({
   permisos,
+  alguno = false,
 }: RequirePermisosProps) {
   const {
     gestionId,
@@ -40,13 +42,13 @@ export function RequirePermisos({
     );
   }
 
-  if (isFetching || !listo) {
+  if (!listo) {
     return <p className="p-6">Validando permisos…</p>;
   }
 
   const autorizado =
     permisos.length > 0 &&
-    permisos.every(tienePermiso);
+    (alguno ? permisos.some(tienePermiso) : permisos.every(tienePermiso));
 
   if (!autorizado) {
     return (

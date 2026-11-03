@@ -44,7 +44,7 @@ export function DocumentosEditarPage() {
         <div className="flex flex-1 flex-col gap-4 p-4 pt-8">
           <div className="mb-4">
             <h2 className="text-2xl font-bold tracking-tight">Editar Documento</h2>
-            <p className="text-sm text-muted-foreground mt-1">Actualiza los datos del documento o gestiona sus archivos adjuntos.</p>
+            <p className="text-sm text-muted-foreground mt-1">Actualiza los datos del documento y consulta sus archivos registrados.</p>
           </div>
           <EditDocumentoForm documentoId={documentoId} />
         </div>

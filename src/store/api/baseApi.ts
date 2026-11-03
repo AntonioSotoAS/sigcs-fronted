@@ -1,3 +1,4 @@
+import {gestionActivaId} from '@/modules/archivos/archivoLogic';
 import { createApi, fetchBaseQuery, type BaseQueryFn, type FetchArgs, type FetchBaseQueryError } from '@reduxjs/toolkit/query/react';
 import type { RootState } from '..';
 import { logout } from '../../modules/auth/store/authSlice';
@@ -26,17 +27,8 @@ const baseQuery = fetchBaseQuery({
       headers.set('authorization', `Bearer ${token}`);
     }
 
-    const activeUnidadRaw = localStorage.getItem('active_unidad_gestion');
-    if (activeUnidadRaw) {
-      try {
-        const activeUnidad = JSON.parse(activeUnidadRaw);
-        if (activeUnidad && activeUnidad.id) {
-          headers.set('x-unidad-gestion-id', String(activeUnidad.id));
-        }
-      } catch (e) {
-        console.error('Error parsing active_unidad_gestion', e);
-      }
-    }
+    const gestionId=gestionActivaId();
+    if(gestionId) headers.set('x-unidad-gestion-id',String(gestionId));
 
     return headers;
   },
