@@ -74,11 +74,14 @@ import { NotificacionesPopover } from '@/components/notificaciones-popover';
 import { MediaFileUploader } from '@/components/media-file-uploader';
 import type { Solicitud } from '@/modules/solicitud/types';
 import toast from 'react-hot-toast';
+import { skipToken } from '@reduxjs/toolkit/query';
+import { usePermisosGestion } from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
 
 export function BandejaAreaPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const currentUser = useAppSelector((state) => state.auth.user);
+  const { gestionId, tienePermiso } = usePermisosGestion();
 
   // Check superadmin / admin role
   const isSuperAdminOrAdmin = useMemo(() => {
@@ -122,14 +125,24 @@ export function BandejaAreaPage() {
 
   // Data Queries
   const {
-    data: bandejaArea = [],
+    currentData: bandejaArea = [],
     isLoading,
     isFetching,
     refetch,
-  } = useGetBandejaAreaQuery(selectedAreaId, {
-    skip: !selectedAreaId,
-    refetchOnMountOrArgChange: true,
-  });
+  } = useGetBandejaAreaQuery(
+    gestionId !== null &&
+    Number.isSafeInteger(selectedAreaId) &&
+    selectedAreaId > 0 &&
+    tienePermiso('solicitudes.leer_bandeja')
+      ? {
+          unidadGestionId: gestionId,
+          areaId: selectedAreaId,
+        }
+      : skipToken,
+    {
+      refetchOnMountOrArgChange: true,
+    },
+  );
 
   const { data: usuarios = [] } = useGetUsuariosQuery();
   const [derivarSolicitud, { isLoading: isDerivando }] = useDerivarSolicitudMutation();

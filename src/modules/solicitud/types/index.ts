@@ -60,6 +60,7 @@ export interface Solicitud {
   estado:
     | 'REGISTRADA'
     | 'PENDIENTE_DERIVACION'
+    | 'ASIGNADA'
     | 'EN_ATENCION'
     | 'EN_REVISION'
     | 'OBSERVADA'
@@ -135,4 +136,3 @@ export interface ConformidadSolicitudDto {
 export interface ObservarSolicitudDto {
   motivo: string;
 }
-

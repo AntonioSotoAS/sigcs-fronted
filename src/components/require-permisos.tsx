@@ -62,3 +62,4 @@ export function RequirePermisos({
 
   return <Outlet />;
 }
+

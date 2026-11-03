@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Table,
   TableBody,
@@ -29,17 +29,11 @@ import {
   Search,
   Loader2,
   ClipboardList,
-  Inbox,
   Clock,
   CheckCircle2,
-  FolderKanban,
   ArrowRight,
-  Send,
-  UserCheck,
   Archive,
   User,
-  Wrench,
-  FileCheck2,
 } from 'lucide-react';
 import {
   useGetMisSolicitudesQuery,
@@ -51,6 +45,8 @@ import { useAppSelector } from '@/store/hooks';
 import { NotificacionesPopover } from '@/components/notificaciones-popover';
 import { FlujoIntegralBanner } from '@/components/flujo-integral-banner';
 import type { Solicitud } from '@/modules/solicitud/types';
+import { skipToken } from '@reduxjs/toolkit/query';
+import { usePermisosGestion } from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
 
 export function SolicitudesPage() {
   const navigate = useNavigate();
@@ -58,42 +54,61 @@ export function SolicitudesPage() {
   const tabParam = searchParams.get('tab') || 'mis-solicitudes';
 
   const currentUser = useAppSelector((state) => state.auth.user);
-  const userAreaId = currentUser?.area?.id || 1;
+  const userAreaId = currentUser?.area?.id;
 
-  const isSuperAdminOrAuditor = useMemo(() => {
-    const rolName =
-      typeof currentUser?.rol === 'object' ? currentUser?.rol?.nombre : currentUser?.rol;
-    return (
-      rolName?.toUpperCase() === 'SUPERADMIN' ||
-      rolName?.toUpperCase() === 'SUPER ADMIN' ||
-      rolName?.toUpperCase() === 'ADMIN' ||
-      rolName?.toUpperCase() === 'AUDITOR' ||
-      currentUser?.rol?.id === 1
-    );
-  }, [currentUser]);
+  const {
+    gestionId,
+    tienePermiso,
+  } = usePermisosGestion();
 
-  const isSuperAdmin = useMemo(() => {
-    const rolName =
-      typeof currentUser?.rol === 'object' ? currentUser?.rol?.nombre : currentUser?.rol;
-    return (
-      rolName?.toUpperCase() === 'SUPERADMIN' ||
-      rolName?.toUpperCase() === 'SUPER ADMIN' ||
-      currentUser?.rol?.id === 1
-    );
-  }, [currentUser]);
+  const puedeLeerTodas = tienePermiso('solicitudes.leer');
 
   const [activeTab, setActiveTab] = useState<string>(tabParam);
   const [search, setSearch] = useState('');
 
   // RTK Queries
-  const { data: misSolicitudes = [], isLoading: isLoadingMis } =
-    useGetMisSolicitudesQuery();
-  const { data: misPendientes = [], isLoading: isLoadingPendientes } =
-    useGetMisPendientesQuery();
-  const { data: bandejaArea = [], isLoading: isLoadingArea } =
-    useGetBandejaAreaQuery(userAreaId, { skip: !userAreaId });
-  const { data: todasSolicitudes = [], isLoading: isLoadingTodas } =
-    useGetSolicitudesQuery(undefined, { skip: !isSuperAdminOrAuditor });
+  const {
+    currentData: misSolicitudes = [],
+    isFetching: isLoadingMis,
+  } = useGetMisSolicitudesQuery(
+    gestionId !== null &&
+    tienePermiso('solicitudes.leer_propias')
+      ? gestionId
+      : skipToken,
+  );
+
+  const {
+    currentData: misPendientes = [],
+    isFetching: isLoadingPendientes,
+  } = useGetMisPendientesQuery(
+    gestionId !== null &&
+    tienePermiso('solicitudes.leer_pendientes')
+      ? gestionId
+      : skipToken,
+  );
+
+  const {
+    currentData: bandejaArea = [],
+    isFetching: isLoadingArea,
+  } = useGetBandejaAreaQuery(
+    gestionId !== null &&
+    userAreaId !== undefined &&
+    tienePermiso('solicitudes.leer_bandeja')
+      ? {
+          unidadGestionId: gestionId,
+          areaId: userAreaId,
+        }
+      : skipToken,
+  );
+
+  const {
+    currentData: todasSolicitudes = [],
+    isFetching: isLoadingTodas,
+  } = useGetSolicitudesQuery(
+    gestionId !== null && puedeLeerTodas
+      ? gestionId
+      : skipToken,
+  );
 
   // 1. Mis Solicitudes (creadas por el usuario actual)
   const misSolicitudesList = useMemo(() => {
@@ -102,10 +117,31 @@ export function SolicitudesPage() {
 
   // Pool de solicitudes del área o del sistema
   const poolSolicitudes = useMemo(() => {
-    if (isSuperAdminOrAuditor && todasSolicitudes.length > 0) return todasSolicitudes;
-    const combined = [...misSolicitudes, ...bandejaArea, ...misPendientes];
-    return Array.from(new Map(combined.map((item) => [item.id, item])).values());
-  }, [isSuperAdminOrAuditor, todasSolicitudes, misSolicitudes, bandejaArea, misPendientes]);
+    if (puedeLeerTodas) {
+      return todasSolicitudes;
+    }
+
+    const combined = [
+      ...misSolicitudes,
+      ...bandejaArea,
+      ...misPendientes,
+    ];
+
+    return Array.from(
+      new Map(
+        combined.map((solicitud) => [
+          solicitud.id,
+          solicitud,
+        ]),
+      ).values(),
+    );
+  }, [
+    puedeLeerTodas,
+    todasSolicitudes,
+    misSolicitudes,
+    bandejaArea,
+    misPendientes,
+  ]);
 
   // 2. Pendientes del área (esperando revisión y derivación del jefe)
   const pendientesAreaList = useMemo(() => {
@@ -115,9 +151,15 @@ export function SolicitudesPage() {
   }, [poolSolicitudes]);
 
   // 3. Derivadas (asignadas a un técnico en atención)
-  const derivadasList = useMemo(() => {
-    return poolSolicitudes.filter((s) => s.estado === 'EN_ATENCION');
-  }, [poolSolicitudes]);
+  const derivadasList = useMemo(
+    () =>
+      poolSolicitudes.filter(
+        (solicitud) =>
+          solicitud.estado === 'ASIGNADA' ||
+          solicitud.estado === 'EN_ATENCION',
+      ),
+    [poolSolicitudes],
+  );
 
   // 4. Atendidas (atención culminada, esperando conformidad del usuario)
   const atendidasList = useMemo(() => {
@@ -149,7 +191,7 @@ export function SolicitudesPage() {
       default:
         return misSolicitudesList;
     }
-  }, [activeTab, misSolicitudesList, pendientesAreaList, derivadasList, atendidasList, cerradasList, poolSolicitudes]);
+  }, [activeTab, misSolicitudesList, misPendientes, pendientesAreaList, derivadasList, atendidasList, cerradasList, poolSolicitudes]);
 
   const filteredList = useMemo(() => {
     const q = search.toLowerCase().trim();
@@ -181,6 +223,7 @@ export function SolicitudesPage() {
       case 'PENDIENTE_DERIVACION':
       case 'REGISTRADA':
         return <Badge className="bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-100">Por Derivar</Badge>;
+      case 'ASIGNADA':
       case 'EN_ATENCION':
         return <Badge className="bg-blue-100 text-blue-800 border-blue-300 hover:bg-blue-100">En Atención</Badge>;
       case 'EN_REVISION':
@@ -363,7 +406,7 @@ export function SolicitudesPage() {
                     <Archive className="h-3.5 w-3.5 text-emerald-600" />
                     Cerradas ({cerradasList.length})
                   </TabsTrigger>
-                  {isSuperAdminOrAuditor && (
+                  {puedeLeerTodas && (
                     <TabsTrigger value="todas" className="gap-1.5 text-xs font-semibold py-1.5">
                       <ClipboardList className="h-3.5 w-3.5 text-slate-700" />
                       Todas ({poolSolicitudes.length})
@@ -475,4 +518,3 @@ export function SolicitudesPage() {
     </SidebarProvider>
   );
 }
-

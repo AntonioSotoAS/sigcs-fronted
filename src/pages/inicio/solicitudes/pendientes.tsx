@@ -72,20 +72,29 @@ import { NotificacionesPopover } from '@/components/notificaciones-popover';
 import { MediaFileUploader } from '@/components/media-file-uploader';
 import type { Solicitud } from '@/modules/solicitud/types';
 import toast from 'react-hot-toast';
+import { skipToken } from '@reduxjs/toolkit/query';
+import { usePermisosGestion } from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
 
 export function MisPendientesPage() {
   const navigate = useNavigate();
   const currentUser = useAppSelector((state) => state.auth.user);
+  const { gestionId, tienePermiso } = usePermisosGestion();
 
   // Queries & Mutations
   const {
-    data: misPendientes = [],
+    currentData: misPendientes = [],
     isLoading,
     isFetching,
     refetch,
-  } = useGetMisPendientesQuery(undefined, {
-    refetchOnMountOrArgChange: true,
-  });
+  } = useGetMisPendientesQuery(
+    gestionId !== null &&
+    tienePermiso('solicitudes.leer_pendientes')
+      ? gestionId
+      : skipToken,
+    {
+      refetchOnMountOrArgChange: true,
+    },
+  );
 
   const [iniciarAtencion, { isLoading: isIniciando }] = useIniciarAtencionMutation();
   const [completarEtapa, { isLoading: isCompletando }] = useCompletarEtapaMutation();
