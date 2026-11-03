@@ -118,7 +118,16 @@ function App() {
 
             {/* Solicitudes y Requerimientos de Apoyo */}
             <Route path="/inicio/solicitudes" element={<SolicitudesPage />} />
-            <Route path="/inicio/solicitudes/nueva" element={<SolicitudesNuevaPage />} />
+            <Route
+              element={
+                <RequirePermisos permisos={['solicitudes.crear']} />
+              }
+            >
+              <Route
+                path="/inicio/solicitudes/nueva"
+                element={<SolicitudesNuevaPage />}
+              />
+            </Route>
             <Route path="/inicio/solicitudes/:id" element={<SolicitudesDetallePage />} />
             <Route path="/inicio/solicitudes/pendientes" element={<MisPendientesPage />} />
             <Route path="/inicio/solicitudes/bandeja-area" element={<BandejaAreaPage />} />

@@ -58,15 +58,15 @@ export interface Solicitud {
   descripcion: string;
   prioridad: 'BAJA' | 'MEDIA' | 'ALTA' | 'URGENTE';
   estado:
-    | 'REGISTRADA'
-    | 'PENDIENTE_DERIVACION'
-    | 'ASIGNADA'
-    | 'EN_ATENCION'
-    | 'EN_REVISION'
-    | 'OBSERVADA'
-    | 'CONFORME'
-    | 'CERRADA'
-    | 'RECHAZADA';
+  | 'REGISTRADA'
+  | 'PENDIENTE_DERIVACION'
+  | 'ASIGNADA'
+  | 'EN_ATENCION'
+  | 'EN_REVISION'
+  | 'OBSERVADA'
+  | 'CONFORME'
+  | 'CERRADA'
+  | 'RECHAZADA';
   etapas?: SolicitudEtapa[];
   pasoActual?: SolicitudEtapa | null;
   asignadoA?: Usuario | null;
@@ -89,6 +89,7 @@ export interface Solicitud {
   firmaConformidadCodigo?: string | null;
   movimientos?: MovimientoSolicitud[];
   adjuntos?: AdjuntoSolicitud[];
+  ciclo: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -98,7 +99,7 @@ export interface CreateSolicitudDto {
   procesoOrigenId?: number;
   areaSolicitanteId: number;
   areaDestinoId: number;
-  procedimientoDestinoId?: number;
+  procedimientoDestinoId: number;
   asunto: string;
   descripcion: string;
   prioridad?: string;
@@ -111,18 +112,16 @@ export interface CreateSolicitudDto {
 export interface DerivarSolicitudDto {
   tecnicoId: number;
   comentario?: string;
-  archivoUrl?: string;
-  archivoNombre?: string;
+}
+
+export interface IniciarAtencionDto {
+  ciclo: number;
 }
 
 export interface CompletarEtapaDto {
+  ciclo: number;
+  etapaId: number;
   comentario?: string;
-  archivoUrl?: string;
-  archivoNombre?: string;
-  tipoArchivo?: string;
-  firmarDigitalmente?: boolean;
-  motivoFirma?: string;
-  cargoFirmante?: string;
 }
 
 export interface ConformidadSolicitudDto {

@@ -9,6 +9,7 @@ export interface AreaGestion {
   tipoGestion: 'ESTRATEGICO' | 'OPERATIVO' | 'APOYO';
   orden: number;
   activo: boolean;
+  responsable?: Area['responsable'];
 }
 
 export const areaApi = baseApi.injectEndpoints({

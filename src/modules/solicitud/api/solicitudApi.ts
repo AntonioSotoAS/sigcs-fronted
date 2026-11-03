@@ -3,10 +3,19 @@ import type {
   Solicitud,
   CreateSolicitudDto,
   DerivarSolicitudDto,
+  IniciarAtencionDto,
   CompletarEtapaDto,
   ConformidadSolicitudDto,
   ObservarSolicitudDto,
 } from '../types';
+
+export interface CandidatoDerivacion {
+  id: number;
+  username: string;
+  nombres: string;
+  apellidoPaterno: string;
+  apellidoMaterno: string;
+}
 
 export const solicitudApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
@@ -49,6 +58,15 @@ export const solicitudApi = baseApi.injectEndpoints({
       query: (id) => `/solicitudes/${id}`,
       providesTags: (_result, _error, id) => [{ type: 'Solicitud', id }],
     }),
+    getCandidatosDerivacion: builder.query<
+      CandidatoDerivacion[],
+      number
+    >({
+      query: (solicitudId) =>
+        `/solicitudes/${solicitudId}/candidatos-derivacion`,
+
+      providesTags: ['Solicitud'],
+    }),
     createSolicitud: builder.mutation<Solicitud, CreateSolicitudDto>({
       query: (body) => ({
         url: '/solicitudes',
@@ -68,10 +86,14 @@ export const solicitudApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Solicitud', 'Notificacion'],
     }),
-    iniciarAtencion: builder.mutation<Solicitud, number>({
-      query: (id) => ({
+    iniciarAtencion: builder.mutation<
+      Solicitud,
+      { id: number; data: IniciarAtencionDto }
+    >({
+      query: ({ id, data }) => ({
         url: `/solicitudes/${id}/iniciar-atencion`,
         method: 'PATCH',
+        body: data,
       }),
       invalidatesTags: ['Solicitud', 'Notificacion'],
     }),
@@ -147,6 +169,7 @@ export const {
   useGetBandejaAreaQuery,
   useGetSolicitudesQuery,
   useGetSolicitudQuery,
+  useGetCandidatosDerivacionQuery,
   useCreateSolicitudMutation,
   useDerivarSolicitudMutation,
   useIniciarAtencionMutation,
