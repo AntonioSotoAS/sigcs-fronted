@@ -29,7 +29,18 @@ export const documentoEditorApi = baseApi.injectEndpoints({
             search: string;
         }>({ query: (params) => ({ url: '/documentos/opciones/responsables', params: { ...params, limit: 20 } }), providesTags: ['Usuario', 'UnidadGestion'] }),
         docEditorRegistro: builder.query<DocumentoRegistro, number>({ query: (id) => `/documentos/${id}`, providesTags: (_r, _e, id) => [{ type: 'Documento', id }] }),
-        docEditorCrear: builder.mutation<DocumentoRegistro, FormData>({ query: (body) => ({ url: '/documentos', method: 'POST', body }), invalidatesTags: ['Documento'] }),
+        docEditorCrear: builder.mutation<DocumentoRegistro, FormData>({
+            query: (body) => {
+                const ugId = body.get('unidadGestionId');
+                return {
+                    url: '/documentos',
+                    method: 'POST',
+                    body,
+                    params: ugId ? { unidadGestionId: String(ugId) } : undefined,
+                };
+            },
+            invalidatesTags: ['Documento'],
+        }),
         docEditorGuardar: builder.mutation<DocumentoRegistro, {
             id: number;
             data: ReturnType<typeof editarDatosDocumento>;
