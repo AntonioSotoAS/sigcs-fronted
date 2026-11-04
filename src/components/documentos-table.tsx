@@ -427,83 +427,162 @@ export function DocumentosTable() {
 
       {/* MODAL DE DETALLE COMPLETO DEL DOCUMENTO */}
       <Dialog open={selectedDoc !== null} onOpenChange={(open) => !open && setSelectedDoc(null)}>
-        <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader className="space-y-2">
+        <DialogContent className="sm:max-w-2xl p-0 overflow-hidden flex flex-col max-h-[90vh]">
+          {/* Header fijo */}
+          <DialogHeader className="p-5 sm:p-6 pb-4 border-b bg-muted/20 shrink-0 space-y-1 text-left">
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center font-mono text-xs px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 font-bold">
-                {selectedDoc?.codigo}
+              <span className="p-1.5 rounded-lg bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-400">
+                <FileText className="h-4 w-4" />
               </span>
-              {selectedDoc?.tipoDocumento?.nombre && (
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-muted text-muted-foreground font-medium border">
-                  {selectedDoc.tipoDocumento.nombre}
-                </span>
-              )}
+              <DialogTitle className="text-base sm:text-lg font-bold tracking-tight text-foreground">
+                Detalle del Documento
+              </DialogTitle>
             </div>
-            <DialogTitle className="text-xl font-bold tracking-tight text-foreground">
-              {selectedDoc?.nombre}
-            </DialogTitle>
-            {selectedDoc?.fechaDocumento && (
-              <DialogDescription className="flex items-center gap-1.5 text-xs text-muted-foreground pt-0.5">
-                <Calendar className="h-3.5 w-3.5" />
-                <span>Fecha del documento: {String(selectedDoc.fechaDocumento).split("T")[0]}</span>
-              </DialogDescription>
-            )}
+            <DialogDescription className="text-xs text-muted-foreground">
+              Ficha técnica y expediente digital del documento normativo en el SGC.
+            </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-1">
+          {/* Cuerpo con Scroll */}
+          <div className="p-5 sm:p-6 space-y-5 overflow-y-auto flex-1">
+            {/* Banner principal del documento */}
+            <div className="p-4 sm:p-5 rounded-2xl border bg-gradient-to-br from-red-50/70 via-card to-muted/30 dark:from-red-950/20 dark:via-card dark:to-muted/10 space-y-3 shadow-2xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge className="font-mono font-bold bg-red-700 hover:bg-red-700 text-white text-xs px-2.5 py-0.5 shadow-2xs">
+                  {selectedDoc?.codigo}
+                </Badge>
+                {selectedDoc?.tipoDocumento?.nombre && (
+                  <Badge variant="outline" className="border-red-200 text-red-700 dark:border-red-900/50 dark:text-red-400 font-semibold text-xs">
+                    {selectedDoc.tipoDocumento.nombre}
+                  </Badge>
+                )}
+                <Badge
+                  variant={selectedDoc?.activo ? "default" : "secondary"}
+                  className={selectedDoc?.activo ? "bg-emerald-600 hover:bg-emerald-600 text-white text-xs font-medium" : "text-xs"}
+                >
+                  {selectedDoc?.activo ? "Vigente / Activo" : "Inactivo"}
+                </Badge>
+              </div>
+
+              <div>
+                <h3 className="text-lg sm:text-xl font-bold text-foreground leading-snug">
+                  {selectedDoc?.nombre}
+                </h3>
+                {selectedDoc?.fechaDocumento && (
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1.5">
+                    <Calendar className="h-3.5 w-3.5 text-red-700" />
+                    <span>Fecha formal del documento: <strong className="text-foreground">{String(selectedDoc.fechaDocumento).split("T")[0]}</strong></span>
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Descripción si existe */}
             {selectedDoc?.descripcion && (
-              <div className="p-3.5 rounded-xl bg-muted/30 border text-xs leading-relaxed text-muted-foreground flex gap-2.5 items-start">
-                <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                <div>
-                  <p className="font-semibold text-foreground mb-0.5">Descripción</p>
-                  <p>{selectedDoc.descripcion}</p>
-                </div>
+              <div className="p-3.5 sm:p-4 rounded-xl bg-muted/40 border text-xs sm:text-sm leading-relaxed text-muted-foreground space-y-1">
+                <p className="font-bold text-foreground text-xs uppercase tracking-wider flex items-center gap-1.5 text-red-700">
+                  <Info className="h-3.5 w-3.5" />
+                  Descripción y alcance del documento
+                </p>
+                <p className="text-foreground/90 whitespace-pre-wrap">{selectedDoc.descripcion}</p>
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 p-4 bg-muted/30 border rounded-xl text-sm">
-              <div className="flex items-start gap-2.5">
-                <Building2 className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
-                <div>
-                  <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Unidad de Gestión de Calidad</p>
-                  <p className="font-medium text-foreground mt-0.5 text-xs sm:text-sm">{selectedDoc?.unidadGestionRel?.nombre || activeUnidad?.nombre || "—"}</p>
+            {/* Grid de atributos y metadatos */}
+            <div>
+              <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2.5">
+                Ubicación y Estructura Organizacional
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="flex items-start gap-3 p-3.5 border rounded-xl bg-card shadow-2xs">
+                  <div className="p-2 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-700 shrink-0 mt-0.5 border border-red-100 dark:border-red-900/30">
+                    <Building2 className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Unidad de Gestión</p>
+                    <p className="font-semibold text-foreground mt-0.5 text-xs sm:text-sm truncate">
+                      {selectedDoc?.unidadGestionRel?.nombre || activeUnidad?.nombre || "—"}
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <Layers className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
-                <div>
-                  <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Área</p>
-                  <p className="font-medium text-foreground mt-0.5 text-xs sm:text-sm">{selectedDoc?.area?.nombre || "—"}</p>
+
+                <div className="flex items-start gap-3 p-3.5 border rounded-xl bg-card shadow-2xs">
+                  <div className="p-2 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-700 shrink-0 mt-0.5 border border-blue-100 dark:border-blue-900/30">
+                    <Layers className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Área Propietaria</p>
+                    <p className="font-semibold text-foreground mt-0.5 text-xs sm:text-sm truncate">
+                      {selectedDoc?.area?.nombre || "—"}
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <GitBranch className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-                <div>
-                  <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Proceso Relacionado</p>
-                  <p className="font-semibold text-primary mt-0.5 text-xs sm:text-sm">{selectedDoc?.procedimiento?.nombre || selectedDoc?.proceso?.nombre || "—"}</p>
+
+                <div className="flex items-start gap-3 p-3.5 border rounded-xl bg-card shadow-2xs">
+                  <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 shrink-0 mt-0.5 border border-amber-100 dark:border-amber-900/30">
+                    <GitBranch className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Procedimiento Asociado</p>
+                    {selectedDoc?.procedimiento ? (
+                      <div>
+                        <p className="font-semibold text-foreground mt-0.5 text-xs sm:text-sm truncate" title={selectedDoc.procedimiento.nombre}>
+                          {selectedDoc.procedimiento.nombre}
+                        </p>
+                        {selectedDoc.procedimiento.codigo && (
+                          <span className="text-[11px] font-mono text-muted-foreground block">
+                            Cód: {selectedDoc.procedimiento.codigo}
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="font-medium text-foreground mt-0.5 text-xs sm:text-sm truncate">
+                        {selectedDoc?.proceso?.nombre || "Sin procedimiento vinculado"}
+                      </p>
+                    )}
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-start gap-2.5">
-                <UserCheck className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
-                <div>
-                  <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Responsable</p>
-                  <p className="font-medium text-foreground mt-0.5 text-xs sm:text-sm">
-                    {selectedDoc?.responsable?.nombres
-                      ? `${selectedDoc.responsable.nombres} ${selectedDoc.responsable.apellidoPaterno || ''}`.trim()
-                      : "—"}
-                  </p>
+
+                <div className="flex items-start gap-3 p-3.5 border rounded-xl bg-card shadow-2xs">
+                  <div className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 shrink-0 mt-0.5 border border-emerald-100 dark:border-emerald-900/30">
+                    <UserCheck className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Responsable / Custodio</p>
+                    {selectedDoc?.responsable?.nombres ? (
+                      <div>
+                        <p className="font-semibold text-foreground mt-0.5 text-xs sm:text-sm truncate">
+                          {`${selectedDoc.responsable.nombres} ${selectedDoc.responsable.apellidoPaterno || ''}`.trim()}
+                        </p>
+                        {selectedDoc.responsable.username && (
+                          <p className="text-[11px] font-mono text-muted-foreground truncate">
+                            @{selectedDoc.responsable.username}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="font-medium text-muted-foreground italic mt-0.5 text-xs sm:text-sm">
+                        Sin responsable asignado
+                      </p>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
 
-            {(selectedDoc && (selectedDoc.pathArchivos?.length ?? 0) > 0) && (
-              <div className="space-y-2 pt-1">
-                <div className="flex items-center justify-between">
-                  <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                    Archivos adjuntos ({(selectedDoc?.pathArchivos?.length ?? 0)})
-                  </p>
+            {/* Archivos adjuntos */}
+            <div>
+              <div className="flex items-center justify-between border-b pb-2 mb-3">
+                <div className="flex items-center gap-1.5">
+                  <FileText className="h-4 w-4 text-red-700" />
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    Archivos Digitales Adjuntos ({(selectedDoc?.pathArchivos?.length ?? 0)})
+                  </h4>
                 </div>
-                <div className="space-y-2">
+              </div>
+
+              {(selectedDoc && (selectedDoc.pathArchivos?.length ?? 0) > 0) ? (
+                <div className="space-y-2.5">
                   {(selectedDoc?.pathArchivos ?? []).map((url, idx) => {
                     const fileConfig = getFileConfig(url)
                     const IconComponent = fileConfig.icon
@@ -511,36 +590,67 @@ export function DocumentosTable() {
                     return (
                       <div
                         key={idx}
-                        className="p-3 border rounded-xl bg-card hover:bg-accent/40 transition-colors flex items-center justify-between gap-3 shadow-2xs"
+                        className="p-3.5 border rounded-xl bg-card hover:bg-accent/40 transition-colors flex items-center justify-between gap-3 shadow-2xs"
                       >
                         <div className="flex items-center gap-3 overflow-hidden min-w-0">
-                          <div className={`p-2 rounded-lg border flex items-center justify-center shrink-0 ${fileConfig.badgeStyle}`}>
-                            <IconComponent className={`h-4 w-4 ${fileConfig.iconColor}`} />
+                          <div className={`p-2.5 rounded-xl border flex items-center justify-center shrink-0 ${fileConfig.badgeStyle}`}>
+                            <IconComponent className={`h-5 w-5 ${fileConfig.iconColor}`} />
                           </div>
                           <div className="truncate min-w-0">
-                            <p className="text-xs font-bold text-foreground truncate" title={fileConfig.displayName}>
+                            <p className="text-xs sm:text-sm font-semibold text-foreground truncate" title={fileConfig.displayName}>
                               {fileConfig.displayName}
                             </p>
-                            <p className="text-[10px] text-muted-foreground font-mono truncate" >
+                            <span className="text-[10px] text-muted-foreground font-mono inline-block">
                               Archivo {idx + 1}
-                            </p>
+                            </span>
                           </div>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
-                          {selectedDoc && <DocumentoDescargaButton documentoId={selectedDoc.id} indice={idx} nombre={fileConfig.displayName} />}
+                          {selectedDoc && (
+                            <DocumentoDescargaButton
+                              documentoId={selectedDoc.id}
+                              indice={idx}
+                              nombre={fileConfig.displayName}
+                            />
+                          )}
                         </div>
                       </div>
                     )
                   })}
                 </div>
-              </div>
-            )}
+              ) : (
+                <div className="p-6 rounded-xl border border-dashed text-center text-xs text-muted-foreground bg-muted/20">
+                  <FileText className="h-6 w-6 text-muted-foreground/60 mx-auto mb-1.5" />
+                  Este documento no contiene archivos digitales cargados.
+                </div>
+              )}
+            </div>
           </div>
 
-          <DialogFooter className="-mx-6 -mb-6 mt-4 px-6 py-3.5 bg-muted/40 border-t flex justify-end rounded-b-xl">
-            <Button variant="outline" className="h-8 text-xs px-4" onClick={() => setSelectedDoc(null)}>
-              Cerrar
-            </Button>
+          {/* Footer fijo */}
+          <DialogFooter className="p-4 px-6 border-t bg-muted/30 shrink-0 flex items-center justify-between sm:justify-between w-full">
+            <span className="text-xs text-muted-foreground hidden sm:inline">
+              SIGCS • Gestión de Calidad
+            </span>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={() => setSelectedDoc(null)}>
+                Cerrar
+              </Button>
+              {contexto.puede('documentos.editar') && selectedDoc && (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    const id = selectedDoc.id
+                    setSelectedDoc(null)
+                    navigate(`/inicio/documentos/editar/${id}`)
+                  }}
+                  className="gap-1.5 bg-red-700 hover:bg-red-800 text-white font-semibold text-xs"
+                >
+                  <PencilIcon className="h-3.5 w-3.5" />
+                  Editar Documento
+                </Button>
+              )}
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
