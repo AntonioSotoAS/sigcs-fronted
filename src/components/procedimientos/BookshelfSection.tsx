@@ -85,7 +85,7 @@ export const BookshelfSection: React.FC<BookshelfSectionProps> = ({
             <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-md bg-zinc-950/90 border border-zinc-700/80 shadow-md backdrop-blur-xs">
               {getAreaIcon()}
               <div className="flex flex-col">
-                <span className="text-xs md:text-sm font-extrabold tracking-wider text-white uppercase font-sans">
+                <span className="text-xs md:text-sm font-extrabold text-white font-sans">
                   {areaNombre}
                 </span>
                 <span className="h-[1.5px] w-full bg-gradient-to-r from-amber-500/60 to-transparent -mt-0.5" />

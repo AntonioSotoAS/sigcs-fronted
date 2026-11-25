@@ -78,7 +78,7 @@ export function CambiarPasswordModal({ open }: CambiarPasswordModalProps) {
             <KeyRoundIcon className="h-6 w-6" />
           </div>
           <DialogTitle className="text-center text-xl font-bold">
-            Cambio Obligatorio de Contraseña
+            Cambio obligatorio de contraseña
           </DialogTitle>
           <DialogDescription className="text-center text-slate-600 dark:text-slate-400 text-sm">
             Tu contraseña ha sido reseteada. Por razones de seguridad, debes ingresar tu contraseña actual (tu número de DNI) y definir una nueva contraseña para continuar.
@@ -94,7 +94,7 @@ export function CambiarPasswordModal({ open }: CambiarPasswordModalProps) {
           )}
 
           <div className="space-y-1.5">
-            <Label htmlFor="passwordActual" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <Label htmlFor="passwordActual" className="text-xs font-semibold text-muted-foreground">
               Contraseña Actual (DNI)
             </Label>
             <div className="relative">
@@ -121,8 +121,8 @@ export function CambiarPasswordModal({ open }: CambiarPasswordModalProps) {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="nuevoPassword" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Nueva Contraseña
+            <Label htmlFor="nuevoPassword" className="text-xs font-semibold text-muted-foreground">
+              Nueva contraseña
             </Label>
             <div className="relative">
               <Input
@@ -148,8 +148,8 @@ export function CambiarPasswordModal({ open }: CambiarPasswordModalProps) {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="confirmarPassword" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Confirmar Nueva Contraseña
+            <Label htmlFor="confirmarPassword" className="text-xs font-semibold text-muted-foreground">
+              Confirmar nueva contraseña
             </Label>
             <div className="relative">
               <Input
@@ -177,11 +177,11 @@ export function CambiarPasswordModal({ open }: CambiarPasswordModalProps) {
           <div className="pt-2">
             <Button
               type="submit"
-              className="w-full bg-red-700 hover:bg-red-800 text-white font-semibold h-10 gap-2"
+              className="w-full font-semibold h-10 gap-2"
               disabled={isLoading}
             >
               {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-              Guardar Nueva Contraseña
+              Guardar nueva contraseña
             </Button>
           </div>
         </form>

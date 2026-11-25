@@ -1,3 +1,5 @@
+import { PageHeader } from "@/components/ui/page-header"
+import { AppTopbar } from "@/components/app-topbar"
 import { useState, useMemo } from "react"
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
@@ -97,7 +99,7 @@ export function EstructuraAreasPage() {
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset>
-        <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b px-4">
+        <AppTopbar>
           <div className="flex items-center gap-2">
             <SidebarTrigger className="-ml-1" />
             <Separator orientation="vertical" className="mr-2 h-4" />
@@ -113,23 +115,19 @@ export function EstructuraAreasPage() {
               </BreadcrumbList>
             </Breadcrumb>
           </div>
-        </header>
+        </AppTopbar>
 
-        <div className="flex flex-1 flex-col gap-6 p-4 pt-6 max-w-7xl mx-auto w-full">
+        <div className="flex flex-1 flex-col gap-6 p-4 md:p-8 max-w-7xl mx-auto w-full">
           {/* Header principal */}
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-              <LayersIcon className="h-7 w-7 text-red-700" />
-              Estructura Organizacional por Áreas
-            </h2>
-            <p className="text-sm text-muted-foreground mt-1">
-              Directorio visual de áreas, responsables asignados, equipo de trabajadores y procedimientos operativos.
-            </p>
-          </div>
+          <PageHeader
+            icon={<LayersIcon />}
+            title="Estructura por áreas"
+            description="Áreas, responsables, equipo de trabajo y procedimientos de cada área."
+          />
 
           {isLoading ? (
             <div className="flex justify-center items-center h-64 border rounded-xl bg-card">
-              <Loader2 className="h-8 w-8 animate-spin text-red-700" />
+              <Loader2 className="h-8 w-8 animate-spin text-brand-red" />
             </div>
           ) : isError ? (
             <div className="p-8 border rounded-xl bg-card text-center text-destructive">
@@ -163,7 +161,7 @@ export function EstructuraAreasPage() {
                           onClick={() => setSelectedAreaId(area.id)}
                           className={`p-4 rounded-xl border cursor-pointer transition-all ${
                             isSelected
-                              ? "bg-red-50/80 dark:bg-red-950/30 border-red-700/50 ring-1 ring-red-700/30 shadow-sm"
+                              ? "bg-red-50/80 dark:bg-red-950/30 border-brand-red/50 ring-1 ring-brand-red/30 shadow-sm"
                               : "bg-card hover:bg-muted/40"
                           }`}
                         >
@@ -176,7 +174,7 @@ export function EstructuraAreasPage() {
                                 {area.nombre}
                               </h3>
                             </div>
-                            <ChevronRightIcon className={`h-5 w-5 shrink-0 transition-transform ${isSelected ? "text-red-700 translate-x-1" : "text-muted-foreground"}`} />
+                            <ChevronRightIcon className={`h-5 w-5 shrink-0 transition-transform ${isSelected ? "text-brand-red translate-x-1" : "text-muted-foreground"}`} />
                           </div>
 
                           <div className="mt-3 pt-3 border-t flex items-center justify-between text-xs text-muted-foreground">
@@ -227,7 +225,7 @@ export function EstructuraAreasPage() {
                       <CardHeader className="pb-3 border-b bg-muted/20">
                         <CardTitle className="text-base font-bold flex items-center gap-2">
                           <UserCheckIcon className="h-5 w-5 text-amber-600" />
-                          Responsable del Área
+                          Responsable del área
                         </CardTitle>
                       </CardHeader>
                       <CardContent className="pt-4">
@@ -311,7 +309,7 @@ export function EstructuraAreasPage() {
                     <Card className="shadow-sm">
                       <CardHeader className="pb-3 border-b bg-muted/20">
                         <CardTitle className="text-base font-bold flex items-center gap-2">
-                          <GitBranchIcon className="h-5 w-5 text-red-700" />
+                          <GitBranchIcon className="h-5 w-5 text-brand-red" />
                           Procedimientos Operativos ({currentArea.procedimientos?.length || 0})
                         </CardTitle>
                       </CardHeader>
@@ -326,7 +324,7 @@ export function EstructuraAreasPage() {
                               <div className="flex items-start justify-between gap-3">
                                 <div>
                                   <div className="flex items-center gap-2">
-                                    <span className="font-mono text-xs font-bold text-red-700 bg-red-50 dark:bg-red-950/50 px-2 py-0.5 rounded border border-red-200">
+                                    <span className="font-mono text-xs font-bold text-brand-red bg-red-50 dark:bg-red-950/50 px-2 py-0.5 rounded border border-red-200">
                                       {proc.codigo}
                                     </span>
                                     <Badge variant="outline" className="text-[10px]">
@@ -348,14 +346,14 @@ export function EstructuraAreasPage() {
                               {/* Pasos Secuenciales */}
                               {proc.pasos && proc.pasos.length > 0 && (
                                 <div className="mt-3 pt-3 border-t space-y-2">
-                                  <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+                                  <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
                                     <ListOrderedIcon className="h-3.5 w-3.5 text-slate-500" />
                                     Secuencia de Pasos ({proc.pasos.length})
                                   </span>
                                   <div className="space-y-1.5 pl-1">
                                     {proc.pasos.map((paso) => (
                                       <div key={paso.id} className="flex items-center gap-2.5 text-xs">
-                                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-red-700 text-white font-bold text-[10px] shrink-0">
+                                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand-red text-white font-bold text-[10px] shrink-0">
                                           {paso.orden}
                                         </span>
                                         <span className="font-semibold text-foreground">

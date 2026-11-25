@@ -83,7 +83,7 @@ export function FlujoIntegralBanner({
                   <Building2 className="h-7 w-7" />
                 </div>
                 <div>
-                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+                  <span className="text-[11px] font-bold text-slate-500 block">
                     Proceso de origen (contexto):
                   </span>
                   <h3 className="text-base font-bold text-slate-900 dark:text-white">
@@ -102,7 +102,7 @@ export function FlujoIntegralBanner({
 
             {/* Right: Áreas de Apoyo Destino */}
             <div className="lg:col-span-8 bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-3 text-center sm:text-left">
+              <span className="text-[11px] font-bold text-slate-500 block mb-3 text-center sm:text-left">
                 Áreas de apoyo (destino de las solicitudes)
               </span>
 
@@ -209,7 +209,7 @@ export function FlujoIntegralBanner({
           {/* Row 2: Los 8 Pasos del Flujo Integral */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">
+              <span className="text-[11px] font-bold text-slate-500 block">
                 Secuencia Operativa del Ciclo de Vida (8 Pasos Estándar)
               </span>
               <span className="text-[11px] text-slate-400">Flujo continuo trazable</span>

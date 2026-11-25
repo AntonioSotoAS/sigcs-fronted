@@ -1,3 +1,6 @@
+import { FolderTreeIcon } from "lucide-react"
+import { PageHeader } from "@/components/ui/page-header"
+import { AppTopbar } from "@/components/app-topbar"
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
 import {
@@ -16,7 +19,7 @@ export function TiposDocumentoPage() {
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset>
-        <header className="flex h-16 shrink-0 items-center justify-between gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 border-b px-4">
+        <AppTopbar>
           <div className="flex items-center gap-2">
             <SidebarTrigger className="-ml-1" />
             <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
@@ -32,14 +35,13 @@ export function TiposDocumentoPage() {
               </BreadcrumbList>
             </Breadcrumb>
           </div>
-        </header>
-        <div className="flex flex-1 flex-col gap-4 p-4 pt-8">
-          <div className="flex justify-between items-center mb-2">
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight">Tipos de Documento</h2>
-              <p className="text-sm text-muted-foreground mt-1">Gestiona las categorías y tipos de documentos del sistema.</p>
-            </div>
-          </div>
+        </AppTopbar>
+        <div className="flex flex-1 flex-col gap-4 p-4 md:p-8">
+          <PageHeader
+            icon={<FolderTreeIcon />}
+            title="Tipos de documento"
+            description="Categorías y tipos de documentos del sistema."
+          />
           <TiposDocumentoTable />
         </div>
       </SidebarInset>

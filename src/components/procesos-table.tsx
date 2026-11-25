@@ -105,7 +105,7 @@ export function ProcesosTable() {
   if (isLoading) {
     return (
       <div className="flex flex-col justify-center items-center py-16 gap-3 border rounded-xl bg-card shadow-2xs">
-        <Loader2 className="h-8 w-8 animate-spin text-red-700" />
+        <Loader2 className="h-8 w-8 animate-spin text-brand-red" />
         <p className="text-sm font-medium text-muted-foreground">Cargando procedimientos de gestión...</p>
       </div>
     )
@@ -168,7 +168,7 @@ export function ProcesosTable() {
                 variant="ghost"
                 size="sm"
                 onClick={handleClearFilters}
-                className="h-9 text-xs px-2.5 text-red-700 hover:bg-red-50 hover:text-red-800 gap-1 shrink-0"
+                className="h-9 text-xs px-2.5 text-brand-red hover:bg-red-50 hover:text-brand-red-dark gap-1 shrink-0"
               >
                 <X className="h-3.5 w-3.5" />
                 Limpiar
@@ -182,7 +182,7 @@ export function ProcesosTable() {
       <div className="rounded-xl border bg-card overflow-hidden shadow-2xs relative">
         {isFetching && (
           <div className="absolute inset-0 bg-background/50 backdrop-blur-2xs z-10 flex items-center justify-center">
-            <Loader2 className="h-6 w-6 animate-spin text-red-700" />
+            <Loader2 className="h-6 w-6 animate-spin text-brand-red" />
           </div>
         )}
 
@@ -190,14 +190,14 @@ export function ProcesosTable() {
           <TableHeader>
             <TableRow className="bg-muted/40 hover:bg-muted/40">
               <TableHead className="font-bold text-xs w-[120px]">Código</TableHead>
-              <TableHead className="font-bold text-xs">Nombre del Procedimiento</TableHead>
-              <TableHead className="font-bold text-xs">Unidad de Gestión</TableHead>
+              <TableHead className="font-bold text-xs">Nombre del procedimiento</TableHead>
+              <TableHead className="font-bold text-xs">Unidad de gestión</TableHead>
               <TableHead className="font-bold text-xs">Versión</TableHead>
               <TableHead className="font-bold text-xs">Formatos</TableHead>
               <TableHead className="font-bold text-xs">Área</TableHead>
               <TableHead className="font-bold text-xs">Responsable</TableHead>
               <TableHead className="font-bold text-xs">Estado</TableHead>
-              <TableHead className="w-[100px] text-right font-bold text-xs">Acciones</TableHead>
+              <TableHead data-acciones className="w-[100px] text-right">Acciones</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -212,7 +212,7 @@ export function ProcesosTable() {
             ) : (
               procesos.map((proceso: any) => (
                 <TableRow key={proceso.id} className="group hover:bg-muted/30 transition-colors">
-                  <TableCell className="font-mono text-xs font-bold text-red-700">
+                  <TableCell className="font-mono text-xs font-bold text-brand-red">
                     <span
                       onClick={() => navigate(`/inicio/procesos/detalle/${proceso.id}`)}
                       className="cursor-pointer hover:underline flex items-center gap-1"
@@ -224,14 +224,14 @@ export function ProcesosTable() {
                   </TableCell>
 
                   <TableCell
-                    className="font-semibold text-xs text-foreground cursor-pointer hover:text-red-700 transition-colors"
+                    className="font-semibold text-xs text-foreground cursor-pointer hover:text-brand-red transition-colors"
                     onClick={() => navigate(`/inicio/procesos/detalle/${proceso.id}`)}
                   >
                     {proceso.nombre}
                   </TableCell>
 
                   <TableCell>
-                    <Badge variant="outline" className="font-mono text-[10px] bg-red-50 text-red-700 border-red-200">
+                    <Badge variant="outline" className="font-mono text-[10px] bg-red-50 text-brand-red border-red-200">
                       <Building2 className="h-3 w-3 mr-1 shrink-0" />
                       {activeUnidad?.nombre || "Gestión de Calidad"}
                     </Badge>
@@ -285,7 +285,7 @@ export function ProcesosTable() {
                         size="icon-xs"
                         onClick={() => navigate(`/inicio/procesos/detalle/${proceso.id}`)}
                         title="Ver Detalle Completo"
-                        className="h-8 w-8 text-slate-700 hover:text-red-700 hover:bg-red-50"
+                        className="h-8 w-8 text-slate-700 hover:text-brand-red hover:bg-red-50"
                       >
                         <EyeIcon className="h-4 w-4" />
                       </Button>
@@ -300,8 +300,8 @@ export function ProcesosTable() {
                         />
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => navigate(`/inicio/procesos/detalle/${proceso.id}`)}>
-                            <EyeIcon className="mr-2 h-4 w-4 text-red-700" />
-                            Ver Detalle Completo
+                            <EyeIcon className="mr-2 h-4 w-4 text-brand-red" />
+                            Ver detalle completo
                           </DropdownMenuItem>
                           {proceso.pathFormatos && proceso.pathFormatos.length > 0 && (
                             <>

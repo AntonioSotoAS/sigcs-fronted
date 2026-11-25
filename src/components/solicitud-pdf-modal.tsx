@@ -84,7 +84,7 @@ export function SolicitudPdfModal({
               type="button"
               onClick={handlePrint}
               size="sm"
-              className="bg-red-700 hover:bg-red-800 text-white font-bold gap-1.5 shadow-sm"
+              className=" font-bold gap-1.5 shadow-sm"
             >
               <Printer className="h-4 w-4" />
               <span>Imprimir / Guardar en PDF</span>
@@ -222,7 +222,7 @@ export function SolicitudPdfModal({
                       <th className="p-1.5">Etapa / Procedimiento</th>
                       <th className="p-1.5">Responsable</th>
                       <th className="p-1.5 text-center">Estado</th>
-                      <th className="p-1.5">Fecha Ejecución</th>
+                      <th className="p-1.5">Fecha ejecución</th>
                       <th className="p-1.5">Detalle / Observación</th>
                     </tr>
                   </thead>
@@ -294,7 +294,7 @@ export function SolicitudPdfModal({
             type="button"
             onClick={handlePrint}
             size="sm"
-            className="bg-red-700 hover:bg-red-800 text-white font-bold gap-1.5 shadow-sm"
+            className=" font-bold gap-1.5 shadow-sm"
           >
             <Printer className="h-4 w-4" />
             <span>Imprimir / Guardar en PDF</span>

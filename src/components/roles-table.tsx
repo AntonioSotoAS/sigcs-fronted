@@ -54,7 +54,7 @@ export function RolesTable() {
             <TableHead>Nombre</TableHead>
             <TableHead>Descripción</TableHead>
             <TableHead>Estado</TableHead>
-            <TableHead className="text-right">Acciones</TableHead>
+            <TableHead data-acciones className="text-right">Acciones</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

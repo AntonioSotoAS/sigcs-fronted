@@ -1,3 +1,6 @@
+import { ClipboardPlusIcon } from "lucide-react"
+import { PageHeader } from "@/components/ui/page-header"
+import { AppTopbar } from "@/components/app-topbar"
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SidebarProvider, SidebarTrigger, SidebarInset } from '@/components/ui/sidebar';
@@ -320,7 +323,7 @@ export function SolicitudesNuevaPage() {
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset>
-        <header className="flex h-16 shrink-0 items-center justify-between gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 border-b px-4">
+        <AppTopbar>
           <div className="flex items-center gap-2">
             <SidebarTrigger className="-ml-1" />
             <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
@@ -340,18 +343,14 @@ export function SolicitudesNuevaPage() {
               </BreadcrumbList>
             </Breadcrumb>
           </div>
-        </header>
+        </AppTopbar>
 
-        <div className="flex flex-1 flex-col gap-6 p-4 pt-8 max-w-5xl w-full mx-auto">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-              <ClipboardList className="h-6 w-6 text-red-700" />
-              Generar Solicitud de Apoyo Institucional
-            </h2>
-            <p className="text-sm text-muted-foreground mt-1">
-              Selecciona el área de apoyo y el procedimiento correspondiente para radicar tu requerimiento con trazabilidad de calidad total.
-            </p>
-          </div>
+        <div className="flex flex-1 flex-col gap-6 p-4 md:p-8 max-w-5xl w-full mx-auto">
+          <PageHeader
+            icon={<ClipboardPlusIcon />}
+            title="Nueva solicitud"
+            description="Elige el área de apoyo y el procedimiento para registrar tu requerimiento."
+          />
 
           {/* Mapa Visual del Flujo Integral */}
           <FlujoIntegralBanner defaultExpanded={true} />
@@ -363,7 +362,7 @@ export function SolicitudesNuevaPage() {
                 <div className="flex items-start justify-between">
                   <div>
                     <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                      <Building2 className="h-4 w-4 text-red-700" />
+                      <Building2 className="h-4 w-4 text-brand-red" />
                       1. Contexto de Origen (Dónde surge la necesidad)
                     </CardTitle>
                     <CardDescription className="text-xs mt-0.5">
@@ -486,7 +485,7 @@ export function SolicitudesNuevaPage() {
             <Card className="border shadow-xs">
               <CardHeader className="bg-muted/30 py-3 px-4 border-b">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                  <GitBranch className="h-4 w-4 text-red-700" />
+                  <GitBranch className="h-4 w-4 text-brand-red" />
                   2. ¿Hacia qué Área y Procedimiento va dirigida la solicitud?
                 </CardTitle>
                 <CardDescription className="text-xs">
@@ -615,11 +614,11 @@ export function SolicitudesNuevaPage() {
                   <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <div className="p-1.5 rounded-lg bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300">
+                        <div className="p-1.5 rounded-lg bg-red-100 text-brand-red dark:bg-red-900/50 dark:text-red-300">
                           <GitBranch className="h-4 w-4" />
                         </div>
                         <div>
-                          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                          <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">
                             Procedimientos Normados de {selectedAreaDestinoNombre || 'esta Área'}
                           </h4>
                           <p className="text-[11px] text-muted-foreground">
@@ -650,21 +649,21 @@ export function SolicitudesNuevaPage() {
                                 }
                               }}
                               className={`p-3.5 rounded-xl border-2 text-left transition-all flex flex-col justify-between gap-2.5 cursor-pointer select-none ${isSelected
-                                ? 'bg-red-50/90 border-red-600 ring-2 ring-red-500/20 shadow-xs dark:bg-red-950/40 dark:border-red-500'
+                                ? 'bg-red-50/90 border-red-600 ring-2 ring-red-500/20 shadow-[0_1px_2px_rgba(16,24,40,.04)] dark:bg-red-950/40 dark:border-red-500'
                                 : 'bg-white hover:bg-slate-50/80 border-slate-200 hover:border-slate-300 dark:bg-slate-900 dark:border-slate-800'
                                 }`}
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <span
                                   className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${isSelected
-                                    ? 'bg-red-700 text-white'
+                                    ? 'bg-brand-red text-white'
                                     : 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200'
                                     }`}
                                 >
                                   {proc.codigo}
                                 </span>
                                 {isSelected ? (
-                                  <span className="flex items-center gap-1 text-[11px] font-bold text-red-700 dark:text-red-400">
+                                  <span className="flex items-center gap-1 text-[11px] font-bold text-brand-red dark:text-red-400">
                                     <Check className="h-4 w-4" /> Seleccionado
                                   </span>
                                 ) : (
@@ -696,7 +695,7 @@ export function SolicitudesNuevaPage() {
             <Card className="border shadow-xs">
               <CardHeader className="bg-muted/30 py-3 px-4 border-b">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                  <Layers className="h-4 w-4 text-red-700" />
+                  <Layers className="h-4 w-4 text-brand-red" />
                   3. Detalle y Sustento del Requerimiento
                 </CardTitle>
                 <CardDescription className="text-xs">
@@ -778,14 +777,14 @@ export function SolicitudesNuevaPage() {
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="gap-2 bg-red-700 hover:bg-red-800 text-white font-semibold px-6 shadow-sm"
+                className="gap-2 font-semibold px-6 shadow-sm"
               >
                 {isSubmitting ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
                   <Send className="h-4 w-4" />
                 )}
-                Enviar Solicitud
+                Enviar solicitud
               </Button>
             </div>
           </form>

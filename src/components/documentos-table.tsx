@@ -128,7 +128,7 @@ export function DocumentosTable() {
     const fileName = defaultName || url.split("/").pop() || "Archivo adjunto"
 
     if (ext === "pdf") {
-      return { icon: FileText, iconColor: "text-red-600", badgeStyle: "bg-red-50 text-red-700 border-red-200", displayName: fileName }
+      return { icon: FileText, iconColor: "text-red-600", badgeStyle: "bg-red-50 text-brand-red border-red-200", displayName: fileName }
     }
     if (["doc", "docx"].includes(ext)) {
       return { icon: FileText, iconColor: "text-blue-600", badgeStyle: "bg-blue-50 text-blue-700 border-blue-200", displayName: fileName }
@@ -145,7 +145,7 @@ export function DocumentosTable() {
   if (contexto.cargando || isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-16 gap-3 border rounded-xl bg-card shadow-2xs">
-        <Loader2 className="h-8 w-8 animate-spin text-red-700" />
+        <Loader2 className="h-8 w-8 animate-spin text-brand-red" />
         <p className="text-sm font-medium text-muted-foreground">Cargando documentos normativos...</p>
       </div>
     )
@@ -198,7 +198,7 @@ export function DocumentosTable() {
           {/* FILTRO POR RANGO DE FECHAS USANDO DatePicker DE LA APLICACIÓN */}
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-bold text-muted-foreground uppercase">Desde:</span>
+              <span className="text-[11px] font-bold text-muted-foreground">Desde:</span>
               <DatePicker
                 value={fechaInicio}
                 onChange={(val) => {
@@ -211,7 +211,7 @@ export function DocumentosTable() {
             </div>
 
             <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-bold text-muted-foreground uppercase">Hasta:</span>
+              <span className="text-[11px] font-bold text-muted-foreground">Hasta:</span>
               <DatePicker
                 value={fechaFin}
                 onChange={(val) => {
@@ -228,7 +228,7 @@ export function DocumentosTable() {
                 variant="ghost"
                 size="sm"
                 onClick={handleClearFilters}
-                className="h-9 text-xs px-2.5 text-red-700 hover:bg-red-50 hover:text-red-800 gap-1"
+                className="h-9 text-xs px-2.5 text-brand-red hover:bg-red-50 hover:text-brand-red-dark gap-1"
               >
                 <X className="h-3.5 w-3.5" />
                 Limpiar
@@ -240,9 +240,9 @@ export function DocumentosTable() {
         {/* INDICADOR DE FECHAS ACTIVAS */}
         {(fechaInicio || fechaFin) && (
           <div className="flex items-center gap-2 text-xs text-muted-foreground pt-1 border-t">
-            <Filter className="h-3.5 w-3.5 text-red-700" />
+            <Filter className="h-3.5 w-3.5 text-brand-red" />
             <span>Filtro de fecha aplicado:</span>
-            <Badge variant="outline" className="text-[11px] bg-red-50 text-red-700 border-red-200 font-semibold">
+            <Badge variant="outline" className="text-[11px] bg-red-50 text-brand-red border-red-200 font-semibold">
               {fechaInicio ? `Desde: ${fechaInicio}` : "Inicio libre"} → {fechaFin ? `Hasta: ${fechaFin}` : "Hoy"}
             </Badge>
           </div>
@@ -253,7 +253,7 @@ export function DocumentosTable() {
       <div className="border rounded-xl bg-card overflow-hidden shadow-2xs relative">
         {isFetching && (
           <div className="absolute inset-0 bg-background/50 backdrop-blur-2xs z-10 flex items-center justify-center">
-            <Loader2 className="h-6 w-6 animate-spin text-red-700" />
+            <Loader2 className="h-6 w-6 animate-spin text-brand-red" />
           </div>
         )}
 
@@ -261,11 +261,11 @@ export function DocumentosTable() {
           <TableHeader>
             <TableRow className="bg-muted/40 hover:bg-muted/40">
               <TableHead className="w-[110px] font-bold text-xs">Código</TableHead>
-              <TableHead className="font-bold text-xs">Nombre del Documento</TableHead>
+              <TableHead className="font-bold text-xs">Nombre del documento</TableHead>
               <TableHead className="font-bold text-xs">Área</TableHead>
-              <TableHead className="font-bold text-xs">Fecha Emisión</TableHead>
+              <TableHead className="font-bold text-xs">Fecha emisión</TableHead>
               <TableHead className="font-bold text-xs">Responsable</TableHead>
-              <TableHead className="w-[100px] text-right font-bold text-xs">Acciones</TableHead>
+              <TableHead data-acciones className="w-[100px] text-right">Acciones</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -283,7 +283,7 @@ export function DocumentosTable() {
 
                 return (
                   <TableRow key={doc.id} className="hover:bg-muted/30 transition-colors">
-                    <TableCell className="font-mono font-bold text-xs text-red-700">
+                    <TableCell className="font-mono font-bold text-xs text-brand-red">
                       {doc.codigo}
                     </TableCell>
                     <TableCell>
@@ -325,11 +325,11 @@ export function DocumentosTable() {
                         <DropdownMenuContent align="end" className="w-44">
                           <DropdownMenuItem onClick={() => setSelectedDoc(doc)} className="cursor-pointer gap-2">
                             <EyeIcon className="h-4 w-4 text-muted-foreground" />
-                            Ver Detalle
+                            Ver detalle
                           </DropdownMenuItem>
                           {firstUrl && (
                             <DropdownMenuItem disabled={descargandoArchivo} onClick={() => void handleDescargarPrimero(doc)} className="cursor-pointer gap-2">
-                              <FileText className="h-4 w-4 text-red-700" />
+                              <FileText className="h-4 w-4 text-brand-red" />
                               Descargar archivo
                             </DropdownMenuItem>
                           )}
@@ -431,11 +431,11 @@ export function DocumentosTable() {
           {/* Header fijo */}
           <DialogHeader className="p-5 sm:p-6 pb-4 border-b bg-muted/20 shrink-0 space-y-1 text-left">
             <div className="flex items-center gap-2">
-              <span className="p-1.5 rounded-lg bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-400">
+              <span className="p-1.5 rounded-lg bg-red-100 dark:bg-red-950/60 text-brand-red dark:text-red-400">
                 <FileText className="h-4 w-4" />
               </span>
               <DialogTitle className="text-base sm:text-lg font-bold tracking-tight text-foreground">
-                Detalle del Documento
+                Detalle del documento
               </DialogTitle>
             </div>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -446,13 +446,13 @@ export function DocumentosTable() {
           {/* Cuerpo con Scroll */}
           <div className="p-5 sm:p-6 space-y-5 overflow-y-auto flex-1">
             {/* Banner principal del documento */}
-            <div className="p-4 sm:p-5 rounded-2xl border bg-gradient-to-br from-red-50/70 via-card to-muted/30 dark:from-red-950/20 dark:via-card dark:to-muted/10 space-y-3 shadow-2xs">
+            <div className="p-4 sm:p-5 rounded-[14px] border bg-gradient-to-br from-red-50/70 via-card to-muted/30 dark:from-red-950/20 dark:via-card dark:to-muted/10 space-y-3 shadow-2xs">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge className="font-mono font-bold bg-red-700 hover:bg-red-700 text-white text-xs px-2.5 py-0.5 shadow-2xs">
+                <Badge className="font-mono font-bold bg-brand-red hover:bg-brand-red text-white text-xs px-2.5 py-0.5 shadow-2xs">
                   {selectedDoc?.codigo}
                 </Badge>
                 {selectedDoc?.tipoDocumento?.nombre && (
-                  <Badge variant="outline" className="border-red-200 text-red-700 dark:border-red-900/50 dark:text-red-400 font-semibold text-xs">
+                  <Badge variant="outline" className="border-red-200 text-brand-red dark:border-red-900/50 dark:text-red-400 font-semibold text-xs">
                     {selectedDoc.tipoDocumento.nombre}
                   </Badge>
                 )}
@@ -470,7 +470,7 @@ export function DocumentosTable() {
                 </h3>
                 {selectedDoc?.fechaDocumento && (
                   <p className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1.5">
-                    <Calendar className="h-3.5 w-3.5 text-red-700" />
+                    <Calendar className="h-3.5 w-3.5 text-brand-red" />
                     <span>Fecha formal del documento: <strong className="text-foreground">{String(selectedDoc.fechaDocumento).split("T")[0]}</strong></span>
                   </p>
                 )}
@@ -480,7 +480,7 @@ export function DocumentosTable() {
             {/* Descripción si existe */}
             {selectedDoc?.descripcion && (
               <div className="p-3.5 sm:p-4 rounded-xl bg-muted/40 border text-xs sm:text-sm leading-relaxed text-muted-foreground space-y-1">
-                <p className="font-bold text-foreground text-xs uppercase tracking-wider flex items-center gap-1.5 text-red-700">
+                <p className="font-bold text-foreground text-xs flex items-center gap-1.5 text-brand-red">
                   <Info className="h-3.5 w-3.5" />
                   Descripción y alcance del documento
                 </p>
@@ -490,16 +490,16 @@ export function DocumentosTable() {
 
             {/* Grid de atributos y metadatos */}
             <div>
-              <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2.5">
+              <h4 className="text-xs font-bold text-muted-foreground mb-2.5">
                 Ubicación y Estructura Organizacional
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="flex items-start gap-3 p-3.5 border rounded-xl bg-card shadow-2xs">
-                  <div className="p-2 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-700 shrink-0 mt-0.5 border border-red-100 dark:border-red-900/30">
+                  <div className="p-2 rounded-lg bg-red-50 dark:bg-red-950/40 text-brand-red shrink-0 mt-0.5 border border-red-100 dark:border-red-900/30">
                     <Building2 className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Unidad de Gestión</p>
+                    <p className="text-[10px] text-muted-foreground font-bold">Unidad de Gestión</p>
                     <p className="font-semibold text-foreground mt-0.5 text-xs sm:text-sm truncate">
                       {selectedDoc?.unidadGestionRel?.nombre || activeUnidad?.nombre || "—"}
                     </p>
@@ -511,7 +511,7 @@ export function DocumentosTable() {
                     <Layers className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Área Propietaria</p>
+                    <p className="text-[10px] text-muted-foreground font-bold">Área Propietaria</p>
                     <p className="font-semibold text-foreground mt-0.5 text-xs sm:text-sm truncate">
                       {selectedDoc?.area?.nombre || "—"}
                     </p>
@@ -523,7 +523,7 @@ export function DocumentosTable() {
                     <GitBranch className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Procedimiento Asociado</p>
+                    <p className="text-[10px] text-muted-foreground font-bold">Procedimiento Asociado</p>
                     {selectedDoc?.procedimiento ? (
                       <div>
                         <p className="font-semibold text-foreground mt-0.5 text-xs sm:text-sm truncate" title={selectedDoc.procedimiento.nombre}>
@@ -548,7 +548,7 @@ export function DocumentosTable() {
                     <UserCheck className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Responsable / Custodio</p>
+                    <p className="text-[10px] text-muted-foreground font-bold">Responsable / Custodio</p>
                     {selectedDoc?.responsable?.nombres ? (
                       <div>
                         <p className="font-semibold text-foreground mt-0.5 text-xs sm:text-sm truncate">
@@ -574,8 +574,8 @@ export function DocumentosTable() {
             <div>
               <div className="flex items-center justify-between border-b pb-2 mb-3">
                 <div className="flex items-center gap-1.5">
-                  <FileText className="h-4 w-4 text-red-700" />
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  <FileText className="h-4 w-4 text-brand-red" />
+                  <h4 className="text-xs font-bold text-muted-foreground">
                     Archivos Digitales Adjuntos ({(selectedDoc?.pathArchivos?.length ?? 0)})
                   </h4>
                 </div>
@@ -644,10 +644,10 @@ export function DocumentosTable() {
                     setSelectedDoc(null)
                     navigate(`/inicio/documentos/editar/${id}`)
                   }}
-                  className="gap-1.5 bg-red-700 hover:bg-red-800 text-white font-semibold text-xs"
+                  className="gap-1.5 font-semibold text-xs"
                 >
                   <PencilIcon className="h-3.5 w-3.5" />
-                  Editar Documento
+                  Editar documento
                 </Button>
               )}
             </div>

@@ -1,3 +1,6 @@
+import { UsersIcon } from "lucide-react"
+import { PageHeader } from "@/components/ui/page-header"
+import { AppTopbar } from "@/components/app-topbar"
 import { Button } from "@/components/ui/button"
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
@@ -20,7 +23,7 @@ export function UsuariosPage() {
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset>
-        <header className="flex h-16 shrink-0 items-center justify-between gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 border-b px-4">
+        <AppTopbar>
           <div className="flex items-center gap-2">
             <SidebarTrigger className="-ml-1" />
             <Separator
@@ -41,15 +44,17 @@ export function UsuariosPage() {
               </BreadcrumbList>
             </Breadcrumb>
           </div>
-        </header>
-        <div className="flex flex-1 flex-col gap-4 p-4 pt-8">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-2xl font-bold tracking-tight">Lista de Usuarios</h2>
-            <Button onClick={() => navigate('/inicio/usuarios/nuevo')} className="gap-2 bg-red-700 hover:bg-red-800 text-white">
+        </AppTopbar>
+        <div className="flex flex-1 flex-col gap-4 p-4 md:p-8">
+          <PageHeader
+            icon={<UsersIcon />}
+            title="Usuarios"
+            description="Cuentas de acceso, datos personales y área asignada."
+            actions={<><Button onClick={() => navigate('/inicio/usuarios/nuevo')} className="gap-2">
               <PlusIcon className="h-4 w-4" />
-              Crear Usuario
-            </Button>
-          </div>
+              Crear usuario
+            </Button></>}
+          />
           <UsuariosTable />
         </div>
       </SidebarInset>

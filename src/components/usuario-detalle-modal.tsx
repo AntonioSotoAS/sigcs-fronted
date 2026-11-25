@@ -51,17 +51,17 @@ export function UsuarioDetalleModal({ open, onOpenChange, usuario }: UsuarioDeta
       <DialogContent className="sm:max-w-lg p-6">
         <DialogHeader className="pb-2 border-b">
           <DialogTitle className="text-lg font-bold flex items-center gap-2">
-            <User className="h-5 w-5 text-red-700" />
-            Detalle del Usuario
+            <User className="h-5 w-5 text-brand-red" />
+            Detalle del usuario
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-6 py-3">
           {/* TARJETA SUPERIOR DE PERFIL */}
           <div className="flex flex-col sm:flex-row items-center gap-4 p-4 border rounded-xl bg-gradient-to-br from-red-50/50 via-background to-muted/20">
-            <Avatar className="h-20 w-20 border-2 border-red-700/30 shadow-md shrink-0">
+            <Avatar className="h-20 w-20 border-2 border-brand-red/30 shadow-md shrink-0">
               
-              <AvatarFallback className="bg-red-100 text-red-700 font-bold text-lg">
+              <AvatarFallback className="bg-red-100 text-brand-red font-bold text-lg">
                 {getInitials(usuario.nombres, usuario.apellidoPaterno)}
               </AvatarFallback>
             </Avatar>
@@ -74,7 +74,7 @@ export function UsuarioDetalleModal({ open, onOpenChange, usuario }: UsuarioDeta
                   {usuario.activo ? "Usuario Activo" : "Inactivo"}
                 </Badge>
                 {usuario.rol?.nombre && (
-                  <Badge variant="outline" className="border-red-200 text-red-700 font-medium">
+                  <Badge variant="outline" className="border-red-200 text-brand-red font-medium">
                     {usuario.rol.nombre}
                   </Badge>
                 )}
@@ -85,7 +85,7 @@ export function UsuarioDetalleModal({ open, onOpenChange, usuario }: UsuarioDeta
           {/* DETALLES EN GRID */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
             <div className="flex items-start gap-3 p-3 border rounded-lg bg-card">
-              <CreditCard className="h-4 w-4 text-red-700 mt-0.5 shrink-0" />
+              <CreditCard className="h-4 w-4 text-brand-red mt-0.5 shrink-0" />
               <div>
                 <p className="text-xs text-muted-foreground font-medium">DNI</p>
                 <p className="font-mono font-bold text-foreground">{usuario.dni || "—"}</p>
@@ -130,9 +130,9 @@ export function UsuarioDetalleModal({ open, onOpenChange, usuario }: UsuarioDeta
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Cerrar
           </Button>
-          <Button type="button" onClick={handleEdit} className="gap-2 bg-red-700 hover:bg-red-800 text-white font-semibold">
+          <Button type="button" onClick={handleEdit} className="gap-2 font-semibold">
             <PencilIcon className="h-4 w-4" />
-            Editar Usuario
+            Editar usuario
           </Button>
         </DialogFooter>
       </DialogContent>

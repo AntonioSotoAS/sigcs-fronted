@@ -108,7 +108,7 @@ export function CreateUsuarioForm({ className, ...props }: React.ComponentProps<
   return (
     <Card className={cn("w-full max-w-4xl mx-auto shadow-xs", className)} {...props}>
       <CardHeader>
-        <CardTitle>Crear Nuevo Usuario</CardTitle>
+        <CardTitle>Crear nuevo usuario</CardTitle>
         <CardDescription>
           Ingresa los datos personales y asigna su rol global. Los accesos por gestión se configuran en Accesos por gestión.
         </CardDescription>
@@ -129,22 +129,22 @@ export function CreateUsuarioForm({ className, ...props }: React.ComponentProps<
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="correoInstitucional">Correo Institucional <span className="text-destructive">*</span></FieldLabel>
+                <FieldLabel htmlFor="correoInstitucional">Correo institucional <span className="text-destructive">*</span></FieldLabel>
                 <Input id="correoInstitucional" name="correoInstitucional" type="email" placeholder="correo@institucion.gob.pe" required disabled={isLoading} />
               </Field>
 
               <Field>
                 <FieldLabel htmlFor="nombres">Nombres <span className="text-destructive">*</span></FieldLabel>
-                <Input id="nombres" name="nombres" placeholder="NOMBRES COMPLETOS" className="uppercase" required disabled={isLoading} />
+                <Input id="nombres" name="nombres" placeholder="NOMBRES COMPLETOS" className="" required disabled={isLoading} />
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="apellidoPaterno">Apellido Paterno <span className="text-destructive">*</span></FieldLabel>
-                <Input id="apellidoPaterno" name="apellidoPaterno" placeholder="APELLIDO PATERNO" className="uppercase" required disabled={isLoading} />
+                <FieldLabel htmlFor="apellidoPaterno">Apellido paterno <span className="text-destructive">*</span></FieldLabel>
+                <Input id="apellidoPaterno" name="apellidoPaterno" placeholder="APELLIDO PATERNO" className="" required disabled={isLoading} />
               </Field>
               <Field>
-                <FieldLabel htmlFor="apellidoMaterno">Apellido Materno <span className="text-destructive">*</span></FieldLabel>
-                <Input id="apellidoMaterno" name="apellidoMaterno" placeholder="APELLIDO MATERNO" className="uppercase" required disabled={isLoading} />
+                <FieldLabel htmlFor="apellidoMaterno">Apellido materno <span className="text-destructive">*</span></FieldLabel>
+                <Input id="apellidoMaterno" name="apellidoMaterno" placeholder="APELLIDO MATERNO" className="" required disabled={isLoading} />
               </Field>
 
               <Field>
@@ -153,12 +153,12 @@ export function CreateUsuarioForm({ className, ...props }: React.ComponentProps<
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="password">Contraseña Provisional <span className="text-destructive">*</span></FieldLabel>
+                <FieldLabel htmlFor="password">Contraseña provisional <span className="text-destructive">*</span></FieldLabel>
                 <Input id="password" name="password" type="password" required disabled={isLoading} />
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="rol">Rol Asignado <span className="text-destructive">*</span></FieldLabel>
+                <FieldLabel htmlFor="rol">Rol asignado <span className="text-destructive">*</span></FieldLabel>
                 <Select value={rolId} onValueChange={(v) => v != null && setRolId(v)} disabled={isLoadingRoles || isLoading}>
                   <SelectTrigger id="rol">
                     <SelectValue placeholder="Selecciona un rol">
@@ -200,9 +200,9 @@ export function CreateUsuarioForm({ className, ...props }: React.ComponentProps<
               <Button type="button" variant="outline" onClick={() => navigate(-1)} disabled={isLoading}>
                 Cancelar
               </Button>
-              <Button type="submit" className="bg-red-700 hover:bg-red-800 text-white font-semibold" disabled={isLoading}>
+              <Button type="submit" className=" font-semibold" disabled={isLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Guardar Usuario
+                Guardar usuario
               </Button>
             </div>
           </FieldGroup>

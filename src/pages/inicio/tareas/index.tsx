@@ -1,3 +1,6 @@
+import { ListChecksIcon } from "lucide-react"
+import { PageHeader } from "@/components/ui/page-header"
+import { AppTopbar } from "@/components/app-topbar"
 import {TareaAcciones,CronogramaDesactivarButton} from '@/components/tarea-acciones';
 import {usePermisosGestion} from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
 import {useArchivoAutorizado} from '@/modules/archivos/useArchivoAutorizado';
@@ -154,7 +157,7 @@ export function TareasPage() {
       <AppSidebar />
       <SidebarInset>
         {/* Header Breadcrumbs */}
-        <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b px-4">
+        <AppTopbar>
           <div className="flex items-center gap-2">
             <SidebarTrigger className="-ml-1" />
             <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
@@ -173,34 +176,22 @@ export function TareasPage() {
 
           <Button
             disabled={!tienePermiso('tareas.crear')||!tienePermiso('procedimientos.leer')} onClick={() => setCreateTareaModalOpen(true)}
-            className="gap-2 bg-red-700 hover:bg-red-800 text-white font-semibold shadow-xs"
+            className="gap-2 font-semibold shadow-xs"
           >
             <Plus className="h-4 w-4" />
-            Nueva Tarea Directa
+            Nueva tarea directa
           </Button>
-        </header>
+        </AppTopbar>
 
-        <div className="flex flex-1 flex-col gap-6 p-6 pt-6 w-full">
+        <div className="flex flex-1 flex-col gap-6 p-4 md:p-8 w-full">
           {isError&&<p role="alert">No se pudieron consultar las tareas. <button className="underline" onClick={()=>void refetch()}>Reintentar</button></p>}
           {/* BANNER INFORMATIVO / HEADER DE SECCIÓN */}
-          <div className="bg-card border rounded-2xl p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <Badge className="bg-slate-800 text-white font-bold text-xs px-2.5 py-0.5">
-                  Órdenes Directas & Evidencias
-                </Badge>
-                <span className="text-xs text-muted-foreground">
-                  Unidad: <strong>{activeUnidad?.nombre || "Gestión de Calidad"}</strong>
-                </span>
-              </div>
-              <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                Tareas Específicas del Procedimiento
-              </h1>
-              <p className="text-xs text-muted-foreground max-w-2xl">
-                Lista global de tareas directas independientes asignadas a procedimientos. Supervise el estado de cumplimiento, filtro por rango de fechas desde el backend y adjunte comprobantes de prueba.
-              </p>
-            </div>
-          </div>
+          <PageHeader
+            icon={<ListChecksIcon />}
+            title="Tareas"
+            description="Tareas directas asignadas a procedimientos: estado de cumplimiento y evidencias."
+            badges={<><span className="rounded-[8px] bg-[#F1F2F6] px-2 py-0.5 text-[0.74rem] font-semibold text-brand-slate">Unidad: {activeUnidad?.nombre || "Gestión de calidad"}</span></>}
+          />
 
           {/* TARJETAS DE RESUMEN KPI - SEMÁFORO DE LA PÁGINA DE TAREAS */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -216,7 +207,7 @@ export function TareasPage() {
             >
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase">
+                  <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                     Completadas / Al Día (Verde)
                   </p>
                   <p className="text-2xl font-extrabold text-emerald-700 mt-1">{countVerde}</p>
@@ -239,7 +230,7 @@ export function TareasPage() {
             >
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase">
+                  <p className="text-xs font-semibold text-amber-700 dark:text-amber-400">
                     Por Vencer ≤ 3 días (Amarillo)
                   </p>
                   <p className="text-2xl font-extrabold text-amber-700 mt-1">{countAmarillo}</p>
@@ -262,12 +253,12 @@ export function TareasPage() {
             >
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-semibold text-red-700 dark:text-red-400 uppercase">
+                  <p className="text-xs font-semibold text-brand-red dark:text-red-400">
                     Vencidas (Rojo)
                   </p>
-                  <p className="text-2xl font-extrabold text-red-700 mt-1">{countRojo}</p>
+                  <p className="text-2xl font-extrabold text-brand-red mt-1">{countRojo}</p>
                 </div>
-                <div className="p-3 bg-red-100 text-red-700 rounded-xl">
+                <div className="p-3 bg-red-100 text-brand-red rounded-xl">
                   <AlertTriangle className="h-6 w-6" />
                 </div>
               </CardContent>
@@ -383,7 +374,7 @@ export function TareasPage() {
                       setFilterSemaf("ROJO")
                       setPage(1)
                     }}
-                    className={cn("h-8 text-xs font-semibold", filterSemaf === "ROJO" && "bg-red-700 text-white")}
+                    className={cn("h-8 text-xs font-semibold", filterSemaf === "ROJO" && "bg-brand-red text-white")}
                   >
                     Vencidas ({countRojo})
                   </Button>
@@ -393,7 +384,7 @@ export function TareasPage() {
                       variant="ghost"
                       size="sm"
                       onClick={handleClearFilters}
-                      className="h-8 text-xs px-2.5 text-red-700 hover:bg-red-50 hover:text-red-800 gap-1 shrink-0"
+                      className="h-8 text-xs px-2.5 text-brand-red hover:bg-red-50 hover:text-brand-red-dark gap-1 shrink-0"
                     >
                       <X className="h-3.5 w-3.5" />
                       Limpiar
@@ -408,7 +399,7 @@ export function TareasPage() {
           <Card className="border shadow-xs overflow-hidden relative">
             {isFetching && (
               <div className="absolute inset-0 bg-background/50 backdrop-blur-2xs z-10 flex items-center justify-center">
-                <Loader2 className="h-6 w-6 animate-spin text-red-700" />
+                <Loader2 className="h-6 w-6 animate-spin text-brand-red" />
               </div>
             )}
 
@@ -421,7 +412,7 @@ export function TareasPage() {
             <CardContent className="p-0">
               {isLoading ? (
                 <div className="p-12 text-center text-xs text-muted-foreground flex flex-col items-center justify-center gap-2">
-                  <Loader2 className="h-6 w-6 animate-spin text-red-700" />
+                  <Loader2 className="h-6 w-6 animate-spin text-brand-red" />
                   <span>Cargando tareas específicas del servidor...</span>
                 </div>
               ) : tareas.length === 0 ? (
@@ -436,12 +427,12 @@ export function TareasPage() {
                     <TableRow className="bg-muted/30">
                       <TableHead className="w-12 text-center">#</TableHead>
                       <TableHead>Tarea / Orden Directa</TableHead>
-                      <TableHead>Procedimiento Perteneciente</TableHead>
+                      <TableHead>Procedimiento perteneciente</TableHead>
                       <TableHead>Área</TableHead>
-                      <TableHead>Fecha Límite</TableHead>
+                      <TableHead>Fecha límite</TableHead>
                       <TableHead>Semáforo / Estado</TableHead>
                       <TableHead>Evidencia / Prueba</TableHead>
-                      <TableHead className="text-right">Acciones</TableHead>
+                      <TableHead data-acciones className="text-right">Acciones</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -465,7 +456,7 @@ export function TareasPage() {
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center gap-1.5">
-                              <Badge variant="outline" className="font-mono text-[10px] bg-red-50 text-red-700 border-red-200">
+                              <Badge variant="outline" className="font-mono text-[10px] bg-red-50 text-brand-red border-red-200">
                                 {proc.codigo || "—"}
                               </Badge>
                               <span className="text-xs text-foreground font-medium truncate max-w-[180px]">
@@ -525,7 +516,7 @@ export function TareasPage() {
                                 disabled={!tienePermiso('tareas.adjuntar_evidencia')||!tienePermiso('tareas.completar')} onClick={() => handleOpenEvidenciaModal(tarea.id, tarea.nombre)}
                                 className={cn(
                                   "h-7 text-xs font-semibold gap-1",
-                                  !isCompletada && "bg-red-700 hover:bg-red-800 text-white"
+                                  !isCompletada && ""
                                 )}
                               >
                                 <UploadCloud className="h-3.5 w-3.5" />
@@ -637,7 +628,7 @@ export function TareasPage() {
       <Dialog open={isCreateTareaModalOpen} onOpenChange={setCreateTareaModalOpen}>
         <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Crear Nueva Tarea Específica</DialogTitle>
+            <DialogTitle>Crear nueva tarea específica</DialogTitle>
             <DialogDescription>
               Selecciona el procedimiento al que pertenecerá esta tarea e ingresa la fecha límite.
             </DialogDescription>

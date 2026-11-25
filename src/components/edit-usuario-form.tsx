@@ -154,7 +154,7 @@ export function EditUsuarioForm({ usuarioId: propUsuarioId, className, ...props 
   return (
     <Card className={cn("w-full max-w-4xl mx-auto shadow-xs", className)} {...props}>
       <CardHeader>
-        <CardTitle>Editar Usuario</CardTitle>
+        <CardTitle>Editar usuario</CardTitle>
         <CardDescription>
           Modifica los datos personales y el rol global asignado.
         </CardDescription>
@@ -175,23 +175,23 @@ export function EditUsuarioForm({ usuarioId: propUsuarioId, className, ...props 
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="correoInstitucional">Correo Institucional</FieldLabel>
+                <FieldLabel htmlFor="correoInstitucional">Correo institucional</FieldLabel>
                 <Input id="correoInstitucional" name="correoInstitucional" defaultValue={usuario.correoInstitucional} type="email" placeholder="correo@institucion.gob.pe" required disabled={isLoading} />
               </Field>
 
               <Field>
                 <FieldLabel htmlFor="nombres">Nombres</FieldLabel>
-                <Input id="nombres" name="nombres" defaultValue={usuario.nombres} placeholder="NOMBRES COMPLETOS" className="uppercase" required disabled={isLoading} />
+                <Input id="nombres" name="nombres" defaultValue={usuario.nombres} placeholder="NOMBRES COMPLETOS" className="" required disabled={isLoading} />
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="apellidoPaterno">Apellido Paterno</FieldLabel>
-                <Input id="apellidoPaterno" name="apellidoPaterno" defaultValue={usuario.apellidoPaterno} placeholder="APELLIDO PATERNO" className="uppercase" required disabled={isLoading} />
+                <FieldLabel htmlFor="apellidoPaterno">Apellido paterno</FieldLabel>
+                <Input id="apellidoPaterno" name="apellidoPaterno" defaultValue={usuario.apellidoPaterno} placeholder="APELLIDO PATERNO" className="" required disabled={isLoading} />
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="apellidoMaterno">Apellido Materno</FieldLabel>
-                <Input id="apellidoMaterno" name="apellidoMaterno" defaultValue={usuario.apellidoMaterno} placeholder="APELLIDO MATERNO" className="uppercase" required disabled={isLoading} />
+                <FieldLabel htmlFor="apellidoMaterno">Apellido materno</FieldLabel>
+                <Input id="apellidoMaterno" name="apellidoMaterno" defaultValue={usuario.apellidoMaterno} placeholder="APELLIDO MATERNO" className="" required disabled={isLoading} />
               </Field>
 
               <Field>
@@ -200,7 +200,7 @@ export function EditUsuarioForm({ usuarioId: propUsuarioId, className, ...props 
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="rol">Rol Asignado</FieldLabel>
+                <FieldLabel htmlFor="rol">Rol asignado</FieldLabel>
                 <Select value={rolId} onValueChange={(v) => v != null && setRolId(v)} disabled={isLoadingRoles || isLoading}>
                   <SelectTrigger id="rol">
                     <SelectValue placeholder="Selecciona un rol">
@@ -242,9 +242,9 @@ export function EditUsuarioForm({ usuarioId: propUsuarioId, className, ...props 
               <Button type="button" variant="outline" onClick={() => navigate(-1)} disabled={isLoading}>
                 Cancelar
               </Button>
-              <Button type="submit" className="bg-red-700 hover:bg-red-800 text-white font-semibold" disabled={isLoading}>
+              <Button type="submit" className=" font-semibold" disabled={isLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Guardar Cambios
+                Guardar cambios
               </Button>
             </div>
           </FieldGroup>

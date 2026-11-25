@@ -6,17 +6,15 @@ import {
   type NavItem,
 } from '@/components/nav-main';
 
-import { NavUser } from '@/components/nav-user';
-
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarHeader,
+  useSidebar,
 } from '@/components/ui/sidebar';
 
+import { useLocation } from 'react-router-dom';
 import { UnidadGestionSwitcher } from './unidad-gestion-switcher';
-import { NotificacionesPopover } from '@/components/notificaciones-popover';
 import { useAppSelector } from '@/store/hooks';
 import { renderLucideIcon } from '@/lib/icon-helper';
 import { esSuperadmin } from '@/modules/auth/utils/es-superadmin';
@@ -59,6 +57,14 @@ export function AppSidebar({
   const { user, token } = useAppSelector(
     (state) => state.auth,
   );
+
+  const location = useLocation();
+  const { setOpenMobile } = useSidebar();
+
+  // En móvil el menú se cierra al navegar
+  React.useEffect(() => {
+    setOpenMobile(false);
+  }, [location.pathname, setOpenMobile]);
 
   const gestionId = obtenerGestionId();
   const isSuperAdmin = esSuperadmin(user);
@@ -131,51 +137,40 @@ export function AppSidebar({
     );
   }, [vistas]);
 
-  return (
-    <Sidebar collapsible="offcanvas" {...props}>
-      <SidebarHeader>
-        <div className="flex items-center justify-between gap-1">
-          <div className="min-w-0 flex-1">
-            <UnidadGestionSwitcher />
-          </div>
+  const mensaje = 'px-5 py-3 text-sm text-white/60 group-data-[collapsible=icon]:hidden';
 
-          <NotificacionesPopover />
-        </div>
+  return (
+    <Sidebar collapsible="icon" {...props}>
+      <SidebarHeader className="p-0">
+        <UnidadGestionSwitcher />
       </SidebarHeader>
 
-      <SidebarContent>
+      <SidebarContent className="pt-1">
         {omitirConsulta ? (
-          <p className="p-4 text-sm text-muted-foreground">
-            Selecciona una gestión para consultar sus opciones.
+          <p className={mensaje}>
+            Selecciona una unidad de gestión para ver tus opciones.
           </p>
-        ) : isFetching ? (
-          <p className="p-4 text-sm text-muted-foreground">
-            Actualizando opciones…
-          </p>
+        ) : isFetching && !vistas ? (
+          <p className={mensaje}>Cargando opciones…</p>
         ) : isError ? (
-          <div className="space-y-2 p-4 text-sm">
-            <p>No se pudieron consultar tus vistas.</p>
-
+          <div className={`space-y-2 ${mensaje}`}>
+            <p>No se pudieron cargar tus pantallas.</p>
             <button
               type="button"
-              className="underline"
+              className="font-semibold text-brand-gold-soft underline underline-offset-2"
               onClick={() => void refetch()}
             >
               Reintentar
             </button>
           </div>
         ) : grupos.length === 0 ? (
-          <p className="p-4 text-sm text-muted-foreground">
-            No tienes vistas asignadas.
+          <p className={mensaje}>
+            Aún no tienes pantallas asignadas. Pide acceso a tu administrador.
           </p>
         ) : (
           <NavMain groups={grupos} />
         )}
       </SidebarContent>
-
-      <SidebarFooter>
-        <NavUser />
-      </SidebarFooter>
     </Sidebar>
   );
 }

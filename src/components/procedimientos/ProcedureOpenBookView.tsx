@@ -70,7 +70,7 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
         isFullScreen ? 'fixed inset-0 z-50 bg-background p-4 max-w-full h-full overflow-y-auto' : ''
       }`}
     >
-      {pdfError && <p role="alert" className="p-3 text-sm text-red-700 bg-background">{pdfError}</p>}
+      {pdfError && <p role="alert" className="p-3 text-sm text-brand-red bg-background">{pdfError}</p>}
       {/* 1. BARRA SUPERIOR: BOTONES DE NAVEGACIÓN Y DESCARGA */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-3">
         <div className="flex items-center gap-2">
@@ -81,7 +81,7 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
             className="gap-1.5 text-xs font-semibold"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Ver Carátula</span>
+            <span>Ver carátula</span>
           </Button>
 
           <Button
@@ -110,7 +110,7 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
           <Button
             onClick={handleDownloadPdf}
             size="sm"
-            className="gap-2 bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-md"
+            className="gap-2 font-bold text-xs shadow-md"
           >
             <Download className="h-3.5 w-3.5" />
             <span>Descargar PDF</span>
@@ -189,7 +189,7 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
                         <div className="w-5 h-5 rounded-full bg-red-600 text-white flex items-center justify-center font-bold text-[10px]">
                           <Landmark className="h-3 w-3" />
                         </div>
-                        <span className="font-extrabold text-red-700 tracking-tight text-xs">SIGCS</span>
+                        <span className="font-extrabold text-brand-red tracking-tight text-xs">SIGCS</span>
                       </div>
                       <div className="text-[10px] font-mono text-zinc-500 text-right leading-tight">
                         <span className="font-bold text-zinc-800">{procedimiento.codigo}</span> • v{procedimiento.version || '1.0'}
@@ -269,14 +269,14 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
                       </div>
 
                       <div className="pl-2 space-y-2">
-                        <p className="text-[10px] font-bold text-red-700 uppercase tracking-wider">
+                        <p className="text-[10px] font-bold text-brand-red uppercase tracking-wider">
                           4.1 Actividades Operativas Estandarizadas
                         </p>
 
                         <div className="space-y-2">
                           {pasos.map((paso: any, idx: number) => (
                             <div key={idx} className="flex items-start gap-2.5 text-[11px] leading-tight text-zinc-700">
-                              <span className="w-4 h-4 rounded-full bg-red-100 text-red-700 font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">
+                              <span className="w-4 h-4 rounded-full bg-red-100 text-brand-red font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">
                                 {paso.orden || idx + 1}
                               </span>
                               <div className="flex-1">
@@ -391,7 +391,7 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
 
           <div>
             <span className="text-[10px] text-muted-foreground uppercase font-bold block">Área</span>
-            <Badge className="bg-red-50 text-red-700 border-red-200 text-[10px] font-bold mt-0.5">
+            <Badge className="bg-red-50 text-brand-red border-red-200 text-[10px] font-bold mt-0.5">
               {areaNombre}
             </Badge>
           </div>

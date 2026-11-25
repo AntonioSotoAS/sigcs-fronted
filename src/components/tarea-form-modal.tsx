@@ -93,7 +93,7 @@ export function TareaFormModal({ open, onOpenChange, initialData, onSave }: Tare
         <div className="space-y-4 py-2">
           <FieldGroup className="space-y-4">
             <Field>
-              <FieldLabel className="text-xs font-semibold uppercase">
+              <FieldLabel className="text-xs font-semibold">
                 Nombre de la Tarea <span className="text-destructive">*</span>
               </FieldLabel>
               <Input
@@ -106,7 +106,7 @@ export function TareaFormModal({ open, onOpenChange, initialData, onSave }: Tare
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field>
-                <FieldLabel className="text-xs font-semibold uppercase">Fecha Inicio</FieldLabel>
+                <FieldLabel className="text-xs font-semibold">Fecha inicio</FieldLabel>
                 <DatePicker
                   value={fechaInicio}
                   onChange={setFechaInicio}
@@ -115,8 +115,8 @@ export function TareaFormModal({ open, onOpenChange, initialData, onSave }: Tare
               </Field>
 
               <Field>
-                <FieldLabel className="text-xs font-semibold uppercase">
-                  Fecha Límite <span className="text-xs text-muted-foreground font-normal">(Opcional)</span>
+                <FieldLabel className="text-xs font-semibold">
+                  Fecha límite <span className="text-xs text-muted-foreground font-normal">(Opcional)</span>
                 </FieldLabel>
                 <DatePicker
                   value={fechaLimite}
@@ -127,12 +127,12 @@ export function TareaFormModal({ open, onOpenChange, initialData, onSave }: Tare
             </div>
 
             <Field>
-              <FieldLabel className="text-xs font-semibold uppercase">Responsable de la Tarea</FieldLabel>
+              <FieldLabel className="text-xs font-semibold">Responsable de la Tarea</FieldLabel>
               <UserCombobox value={responsableId} onChange={setResponsableId} />
             </Field>
 
             <Field>
-              <FieldLabel className="text-xs font-semibold uppercase">Descripción / Instrucciones</FieldLabel>
+              <FieldLabel className="text-xs font-semibold">Descripción / Instrucciones</FieldLabel>
               <Textarea
                 value={descripcion}
                 onChange={(e) => setDescripcion(e.target.value)}
@@ -146,7 +146,7 @@ export function TareaFormModal({ open, onOpenChange, initialData, onSave }: Tare
             <Button type="button" variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
               Cancelar
             </Button>
-            <Button type="button" disabled={busy} onClick={()=>void handleConfirm()} className="gap-2 bg-red-700 hover:bg-red-800 text-white font-semibold">
+            <Button type="button" disabled={busy} onClick={()=>void handleConfirm()} className="gap-2 font-semibold">
               {initialData ? <Save className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
               {initialData ? "Guardar cambios" : "Agregar Tarea"}
             </Button>

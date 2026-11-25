@@ -75,20 +75,20 @@ export default function SeleccionarUnidadPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50/60 dark:bg-slate-950 text-foreground flex flex-col justify-between relative overflow-hidden">
+    <div className="min-h-screen bg-brand-surface text-foreground flex flex-col justify-between relative overflow-hidden">
       {/* Fondo sutil */}
-      <div className="absolute -top-40 -left-40 w-96 h-96 bg-red-500/10 dark:bg-red-600/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-red-700/10 dark:bg-red-900/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -top-40 -left-40 w-96 h-96 bg-[rgb(167_17_0/0.08)] rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-[rgb(227_166_59/0.14)] rounded-full blur-3xl pointer-events-none" />
 
       {/* Header */}
-      <header className="p-4 md:p-6 flex items-center justify-between border-b bg-card/80 dark:bg-slate-950/80 backdrop-blur-md relative z-10 shadow-2xs">
+      <header className="p-4 md:p-6 flex items-center justify-between border-b bg-white/85 backdrop-blur-[10px] relative z-10">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-red-700 text-white font-bold shadow-xs">
-            <Building2 className="h-5 w-5" />
+          <div className="grid size-[38px] place-items-center rounded-[11px] border border-border bg-white shadow-[0_6px_16px_-8px_rgba(16,24,40,.35)]">
+            <img src="/favicon.png" alt="" className="size-7" />
           </div>
           <div>
-            <h1 className="text-base md:text-lg font-bold tracking-tight text-foreground">SIGCS - Poder Judicial</h1>
-            <p className="text-xs text-muted-foreground">Sistema de Gestión de Calidad Sección Especializada</p>
+            <h1 className="text-base md:text-lg font-extrabold tracking-[-0.03em] text-brand-ink">SIG<span className="text-brand-red">CS</span></h1>
+            <p className="text-xs text-muted-foreground">Sistema de gestión de calidad</p>
           </div>
         </div>
 
@@ -98,10 +98,10 @@ export default function SeleccionarUnidadPage() {
               variant="default"
               size="sm"
               onClick={handleContinueWithoutUnidad}
-              className="gap-2 bg-red-700 hover:bg-red-800 text-white font-semibold text-xs shadow-xs"
+              className="gap-2"
             >
               <ShieldCheck className="h-4 w-4" />
-              Acceder a Consola General (SuperAdmin)
+              Consola general
             </Button>
           )}
 
@@ -109,10 +109,10 @@ export default function SeleccionarUnidadPage() {
             variant="outline"
             size="sm"
             onClick={handleLogout}
-            className="gap-2 border-slate-300 dark:border-slate-800 text-muted-foreground hover:text-foreground hover:bg-accent"
+            className="gap-2 text-brand-red hover:text-brand-red-dark"
           >
-            <LogOut className="h-4 w-4 text-red-600" />
-            Cerrar Sesión
+            <LogOut className="h-4 w-4" />
+            Cerrar sesión
           </Button>
         </div>
       </header>
@@ -120,12 +120,12 @@ export default function SeleccionarUnidadPage() {
       {/* Contenido principal */}
       <main className="flex-1 max-w-6xl w-full mx-auto p-6 md:p-12 flex flex-col justify-center relative z-10">
         <div className="text-center max-w-2xl mx-auto space-y-3 mb-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-400 border border-red-200 dark:border-red-900/50 text-xs font-semibold uppercase tracking-wider">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FBE9E7] text-brand-red-dark border border-[rgb(167_17_0/0.15)] text-xs font-semibold">
             <Sparkles className="h-3.5 w-3.5" />
-            Bienvenido al Sistema
+            Bienvenido
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
-            Selecciona tu Unidad de Gestión de Calidad
+            Selecciona tu unidad de gestión
           </h2>
           <p className="text-muted-foreground text-xs sm:text-sm leading-relaxed">
             Elige la unidad de gestión con la que trabajarás en esta sesión. Todo documento y procedimiento se asociará a esta selección.
@@ -135,12 +135,12 @@ export default function SeleccionarUnidadPage() {
         {/* Carga */}
         {isLoading && (
           <div className="flex justify-center items-center py-16">
-            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-red-700" />
+            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-brand-red" />
           </div>
         )}
 
         {isError && (
-          <div className="space-y-3 rounded-xl border p-6 text-center">
+          <div className="space-y-3 rounded-[14px] border bg-white p-6 text-center">
             <p>No se pudieron consultar tus gestiones.</p>
 
             <Button
@@ -155,20 +155,20 @@ export default function SeleccionarUnidadPage() {
 
         {/* Estado 0 unidades */}
         {!isLoading && !isFetching && !isError && unidades.length === 0 && (
-          <div className="text-center py-10 max-w-md mx-auto bg-card border rounded-2xl p-8 shadow-xs space-y-4">
+          <div className="text-center py-10 max-w-md mx-auto bg-card border rounded-[14px] p-8 shadow-xs space-y-4">
             <Building2 className="h-12 w-12 text-muted-foreground mx-auto" />
-            <h3 className="font-bold text-lg text-foreground">No hay Unidades de Gestión registradas</h3>
+            <h3 className="font-bold text-lg text-foreground">Aún no hay unidades de gestión</h3>
             <p className="text-xs text-muted-foreground">
               {isSuperAdmin
-                ? "Como Administrador, puedes ingresar directamente para crear la primera Unidad de Gestión de Calidad."
-                : "Contacta al administrador para que registre tu Unidad de Gestión."}
+                ? "Como Administrador, puedes ingresar directamente para crear la primera unidad de gestión."
+                : "Contacta al administrador para que te asigne una unidad de gestión."}
             </p>
             {isSuperAdmin && (
               <Button
                 onClick={handleContinueWithoutUnidad}
-                className="w-full bg-red-700 hover:bg-red-800 text-white font-semibold gap-2"
+                className="w-full font-semibold gap-2"
               >
-                Ingresar a Consola de Administración
+                Ir a la consola de administración
                 <ArrowRight className="h-4 w-4" />
               </Button>
             )}
@@ -187,22 +187,22 @@ export default function SeleccionarUnidadPage() {
                   onClick={() => setSelectedId(ug.id)}
                   className={`group relative overflow-hidden transition-all duration-300 cursor-pointer border backdrop-blur-xl ${
                     isSelected
-                      ? "bg-red-50/50 dark:bg-red-950/30 border-red-600 shadow-md ring-2 ring-red-600/20 scale-[1.02]"
-                      : "bg-card hover:bg-accent/40 border-border hover:border-red-600/40 hover:shadow-md"
+                      ? "bg-white border-brand-red ring-3 ring-[rgb(167_17_0/0.18)] shadow-[0_10px_24px_-12px_rgba(167,17,0,.45)]"
+                      : "bg-white border-border hover:border-[rgb(167_17_0/0.35)] hover:shadow-[0_10px_24px_-14px_rgba(16,24,40,.25)]"
                   }`}
                 >
                   <CardHeader className="pb-3">
                     <div className="flex items-center justify-between gap-2 mb-2">
-                      <Badge className="font-mono font-bold bg-red-700 text-white border-0 text-xs px-2.5 py-0.5 shadow-2xs">
+                      <Badge className="font-mono bg-[#FBE9E7] text-brand-red-dark">
                         {ug.codigo}
                       </Badge>
-                      <Badge variant="outline" className="text-[11px] font-bold bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/30 dark:text-amber-400 dark:border-amber-900/50">
+                      <Badge variant="outline" className="bg-[#FEF3C7] text-[#92400E] border-transparent">
                         <Calendar className="h-3 w-3 mr-1" />
                         ISO {ug.anioISO || 2026}
                       </Badge>
                     </div>
 
-                    <CardTitle className="text-base font-bold text-foreground group-hover:text-red-700 transition-colors">
+                    <CardTitle className="text-base font-bold text-foreground group-hover:text-brand-red transition-colors">
                       {ug.nombre}
                     </CardTitle>
 
@@ -215,10 +215,10 @@ export default function SeleccionarUnidadPage() {
 
                   <CardContent className="space-y-4 pt-0">
                     {ug.alcances && ug.alcances.length > 0 && (
-                      <div className="p-2.5 rounded-xl bg-muted/40 border text-xs space-y-1">
-                        <div className="flex items-center gap-1.5 font-bold text-foreground uppercase tracking-wider text-[10px]">
+                      <div className="p-2.5 rounded-[10px] bg-[#F7F8FB] border text-xs space-y-1">
+                        <div className="flex items-center gap-1.5 font-bold text-foreground text-[10px]">
                           <ShieldCheck className="h-3.5 w-3.5 text-amber-600" />
-                          Servicios en el Alcance ({ug.alcances.length})
+                          Servicios en el alcance ({ug.alcances.length})
                         </div>
                         <p className="text-xs text-muted-foreground truncate">
                           {ug.alcances.map((a) => a.servicio).join(" • ")}
@@ -233,11 +233,11 @@ export default function SeleccionarUnidadPage() {
                       }}
                       className={`w-full font-semibold gap-2 transition-all ${
                         isSelected
-                          ? "bg-red-700 hover:bg-red-800 text-white shadow-xs"
-                          : "bg-red-700 hover:bg-red-800 text-white shadow-xs"
+                          ? " shadow-xs"
+                          : " shadow-xs"
                       }`}
                     >
-                      <span>Ingresar a esta Unidad</span>
+                      <span>Ingresar a esta unidad</span>
                       <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
                     </Button>
                   </CardContent>

@@ -1,3 +1,4 @@
+import { AppTopbar } from "@/components/app-topbar"
 import {esSuperadmin} from '@/modules/auth/utils/es-superadmin';
 import { useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -579,7 +580,7 @@ export function SolicitudesDetallePage() {
           );
         case 'OBSERVADO':
           return (
-            <span className="flex items-center gap-1 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 px-2 py-0.5 rounded">
+            <span className="flex items-center gap-1 text-xs font-semibold text-brand-red bg-red-50 border border-red-200 px-2 py-0.5 rounded">
               <AlertCircle className="h-3 w-3" /> Observado
             </span>
           );
@@ -599,7 +600,7 @@ export function SolicitudesDetallePage() {
           <AppSidebar />
           <SidebarInset>
             <div className="flex flex-col items-center justify-center h-96 gap-3">
-              <Loader2 className="h-8 w-8 animate-spin text-red-700" />
+              <Loader2 className="h-8 w-8 animate-spin text-brand-red" />
               <span className="text-sm text-muted-foreground">Cargando expediente de la solicitud...</span>
             </div>
           </SidebarInset>
@@ -629,7 +630,7 @@ export function SolicitudesDetallePage() {
       <SidebarProvider>
         <AppSidebar />
         <SidebarInset>
-          <header className="flex h-16 shrink-0 items-center justify-between gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 border-b px-4">
+          <AppTopbar>
             <div className="flex items-center gap-2">
               <SidebarTrigger className="-ml-1" />
               <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
@@ -653,7 +654,7 @@ export function SolicitudesDetallePage() {
               <ArrowLeft className="h-3.5 w-3.5" />
               Bandeja
             </Button>
-          </header>
+          </AppTopbar>
 
           <div className="flex flex-1 flex-col gap-6 p-4 pt-6 max-w-7xl w-full mx-auto">
             {/* Header Card */}
@@ -662,7 +663,7 @@ export function SolicitudesDetallePage() {
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b pb-4">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <code className="text-sm font-mono font-bold text-red-700 bg-red-50 border border-red-200 px-2.5 py-0.5 rounded">
+                      <code className="text-sm font-mono font-bold text-brand-red bg-red-50 border border-red-200 px-2.5 py-0.5 rounded">
                         {solicitud.codigo}
                       </code>
                       {getEstadoBadge(solicitud.estado)}
@@ -684,7 +685,7 @@ export function SolicitudesDetallePage() {
                         variant="outline"
                         className="gap-1.5 text-xs font-semibold bg-white text-slate-800 border-slate-300 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-100 shadow-xs"
                       >
-                        <Printer className="h-3.5 w-3.5 text-red-700" />
+                        <Printer className="h-3.5 w-3.5 text-brand-red" />
                         Expediente PDF con Firmas
                       </Button>
                       {/* Jefe: Derivar */}
@@ -694,7 +695,7 @@ export function SolicitudesDetallePage() {
                           className="gap-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-xs"
                         >
                           <Send className="h-3.5 w-3.5" />
-                          Derivar a Técnico
+                          Derivar a técnico
                         </Button>
                       )}
 
@@ -706,7 +707,7 @@ export function SolicitudesDetallePage() {
                           className="gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs"
                         >
                           {isIniciando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Clock className="h-3.5 w-3.5" />}
-                          Iniciar Atención
+                          Iniciar atención
                         </Button>
                       )}
 
@@ -717,7 +718,7 @@ export function SolicitudesDetallePage() {
                           className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          Completar Etapa
+                          Completar etapa
                         </Button>
                       )}
 
@@ -747,10 +748,10 @@ export function SolicitudesDetallePage() {
                       <Button
                         type="button"
                         onClick={() => setPdfModalOpen(true)}
-                        className="gap-1.5 text-xs font-bold bg-red-700 hover:bg-red-800 text-white shadow-xs"
+                        className="gap-1.5 text-xs font-bold shadow-xs"
                       >
                         <Printer className="h-3.5 w-3.5" />
-                        Expediente PDF con Firmas
+                        Expediente PDF con firmas
                       </Button>
                     </div>
                   )}
@@ -797,9 +798,9 @@ export function SolicitudesDetallePage() {
               {/* Origen */}
               <Card className="border shadow-xs">
                 <CardHeader className="bg-muted/30 py-2.5 px-4 border-b">
-                  <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                    <Building2 className="h-3.5 w-3.5 text-red-700" />
-                    Origen del Requerimiento
+                  <CardTitle className="text-xs font-bold text-muted-foreground flex items-center gap-1.5">
+                    <Building2 className="h-3.5 w-3.5 text-brand-red" />
+                    Origen del requerimiento
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-4 space-y-2 text-xs">
@@ -827,9 +828,9 @@ export function SolicitudesDetallePage() {
               {/* Destino */}
               <Card className="border shadow-xs">
                 <CardHeader className="bg-muted/30 py-2.5 px-4 border-b">
-                  <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                    <GitBranch className="h-3.5 w-3.5 text-red-700" />
-                    Destino y Procedimiento SGC
+                  <CardTitle className="text-xs font-bold text-muted-foreground flex items-center gap-1.5">
+                    <GitBranch className="h-3.5 w-3.5 text-brand-red" />
+                    Destino y procedimiento SGC
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="p-4 space-y-2 text-xs">
@@ -885,7 +886,7 @@ export function SolicitudesDetallePage() {
                   variant="outline"
                   size="sm"
                   onClick={() => setPdfModalOpen(true)}
-                  className="gap-1.5 text-xs font-semibold text-red-700 border-red-200 hover:bg-red-50 dark:hover:bg-red-950/40"
+                  className="gap-1.5 text-xs font-semibold text-brand-red border-red-200 hover:bg-red-50 dark:hover:bg-red-950/40"
                 >
                   <Printer className="h-3.5 w-3.5" />
                   Ver / Descargar PDF Oficial
@@ -926,7 +927,7 @@ export function SolicitudesDetallePage() {
               </CardHeader>
               <CardContent className="p-4 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
                 <div className="bg-white dark:bg-slate-900 p-3 rounded-lg border border-emerald-100 dark:border-emerald-950 shadow-2xs">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                  <span className="text-[10px] font-bold text-slate-400 block mb-1">
                     Quién solicitó
                   </span>
                   <span className="font-bold text-slate-900 dark:text-slate-100 block truncate">
@@ -938,7 +939,7 @@ export function SolicitudesDetallePage() {
                 </div>
 
                 <div className="bg-white dark:bg-slate-900 p-3 rounded-lg border border-emerald-100 dark:border-emerald-950 shadow-2xs">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                  <span className="text-[10px] font-bold text-slate-400 block mb-1">
                     Qué área atendió
                   </span>
                   <span className="font-bold text-slate-900 dark:text-slate-100 block truncate">
@@ -950,7 +951,7 @@ export function SolicitudesDetallePage() {
                 </div>
 
                 <div className="bg-white dark:bg-slate-900 p-3 rounded-lg border border-emerald-100 dark:border-emerald-950 shadow-2xs">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                  <span className="text-[10px] font-bold text-slate-400 block mb-1">
                     Quién recibió y derivó
                   </span>
                   <span className="font-bold text-slate-900 dark:text-slate-100 block truncate">
@@ -964,7 +965,7 @@ export function SolicitudesDetallePage() {
                 </div>
 
                 <div className="bg-white dark:bg-slate-900 p-3 rounded-lg border border-emerald-100 dark:border-emerald-950 shadow-2xs">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                  <span className="text-[10px] font-bold text-slate-400 block mb-1">
                     Documentos adjuntos
                   </span>
                   <span className="font-bold text-emerald-800 dark:text-emerald-300 block">
@@ -976,7 +977,7 @@ export function SolicitudesDetallePage() {
                 </div>
 
                 <div className="bg-white dark:bg-slate-900 p-3 rounded-lg border border-emerald-100 dark:border-emerald-950 shadow-2xs">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                  <span className="text-[10px] font-bold text-slate-400 block mb-1">
                     Cuándo se cerró
                   </span>
                   <span className="font-bold text-slate-900 dark:text-slate-100 block">
@@ -990,7 +991,7 @@ export function SolicitudesDetallePage() {
                 </div>
 
                 <div className="bg-white dark:bg-slate-900 p-3 rounded-lg border border-emerald-100 dark:border-emerald-950 shadow-2xs">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                  <span className="text-[10px] font-bold text-slate-400 block mb-1">
                     Trazabilidad completa
                   </span>
                   <span className="font-bold text-slate-900 dark:text-slate-100 block">
@@ -1009,7 +1010,7 @@ export function SolicitudesDetallePage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                      <GitBranch className="h-4 w-4 text-red-700" />
+                      <GitBranch className="h-4 w-4 text-brand-red" />
                       Flujo de Ejecución del Procedimiento (8 Pasos Oficiales)
                     </CardTitle>
                     <CardDescription className="text-xs">
@@ -1030,7 +1031,7 @@ export function SolicitudesDetallePage() {
                         className={`flex items-start gap-3.5 p-3.5 rounded-lg border transition-all ${etapa.estado === 'COMPLETADO'
                             ? 'bg-emerald-50/40 border-emerald-200 dark:bg-emerald-950/15'
                             : etapa.estado === 'EN_PROCESO'
-                              ? 'bg-blue-50/50 border-blue-400 dark:bg-blue-950/25 shadow-xs ring-1 ring-blue-300/60'
+                              ? 'bg-blue-50/50 border-blue-400 dark:bg-blue-950/25 shadow-[0_1px_2px_rgba(16,24,40,.04)] ring-1 ring-blue-300/60'
                               : etapa.estado === 'OBSERVADO'
                                 ? 'bg-red-50/40 border-red-300'
                                 : 'bg-muted/15 border-border/80 opacity-70'
@@ -1057,7 +1058,7 @@ export function SolicitudesDetallePage() {
                               <span className="font-semibold text-sm text-foreground">
                                 {etapa.nombre}
                               </span>
-                              <Badge variant="outline" className="text-[10px] font-normal uppercase">
+                              <Badge variant="outline" className="text-[10px] font-normal">
                                 {etapa.tipoPaso}
                               </Badge>
                             </div>
@@ -1107,7 +1108,7 @@ export function SolicitudesDetallePage() {
                             if (etapaAdjuntos.length === 0) return null;
                             return (
                               <div className="mt-2.5 pt-2 border-t border-border/50 flex flex-wrap items-center gap-2">
-                                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+                                <span className="text-[10px] font-semibold text-muted-foreground flex items-center gap-1">
                                   <Paperclip className="h-3 w-3" />
                                   Adjunto en Media:
                                 </span>
@@ -1147,9 +1148,9 @@ export function SolicitudesDetallePage() {
                     <History className="h-3.5 w-3.5" />
                     Trazabilidad de Auditoría ({solicitud.movimientos?.length || 0})
                   </TabsTrigger>
-                  <TabsTrigger value="ficha-auditoria" className="gap-2 text-xs font-semibold text-red-700">
-                    <ShieldCheck className="h-3.5 w-3.5 text-red-700" />
-                    Ficha Resumen Auditoría SGC
+                  <TabsTrigger value="ficha-auditoria" className="gap-2 text-xs font-semibold text-brand-red">
+                    <ShieldCheck className="h-3.5 w-3.5 text-brand-red" />
+                    Ficha resumen auditoría SGC
                   </TabsTrigger>
                 </TabsList>
                 {puedeAdjuntarEvidencia && (
@@ -1180,7 +1181,7 @@ export function SolicitudesDetallePage() {
                       >
                         <div>
                           <div className="flex items-center justify-between gap-2 mb-1.5">
-                            <Badge variant="outline" className="text-[10px] uppercase font-semibold">
+                            <Badge variant="outline" className="text-[10px] font-semibold">
                               {adj.tipo}
                             </Badge>
                             <span className="text-[10px] text-muted-foreground">
@@ -1220,8 +1221,8 @@ export function SolicitudesDetallePage() {
               <TabsContent value="auditoria" className="pt-4">
                 <Card className="border shadow-xs">
                   <CardHeader className="py-3 px-4 border-b bg-muted/30">
-                    <CardTitle className="text-xs font-semibold uppercase text-muted-foreground">
-                      Bitácora Inmutable de Movimientos y Derivaciones
+                    <CardTitle className="text-xs font-semibold text-muted-foreground">
+                      Bitácora inmutable de movimientos y derivaciones
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="p-0 divide-y divide-border">
@@ -1273,8 +1274,8 @@ export function SolicitudesDetallePage() {
                   <CardHeader className="py-3.5 px-5 border-b bg-muted/30 flex flex-row items-center justify-between">
                     <div>
                       <CardTitle className="text-sm font-bold flex items-center gap-2">
-                        <ShieldCheck className="h-4 w-4 text-red-700" />
-                        Expediente de Auditoría y Trazabilidad SGC
+                        <ShieldCheck className="h-4 w-4 text-brand-red" />
+                        Expediente de auditoría y trazabilidad SGC
                       </CardTitle>
                       <CardDescription className="text-xs">
                         Resumen formal consolidado para auditores de calidad y órganos de control.
@@ -1294,7 +1295,7 @@ export function SolicitudesDetallePage() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {/* Bloque 1: Origen */}
                       <div className="p-3.5 rounded-lg border bg-muted/20 space-y-2">
-                        <h4 className="font-bold text-foreground flex items-center gap-1.5 text-xs text-red-700 uppercase tracking-wider">
+                        <h4 className="font-bold text-foreground flex items-center gap-1.5 text-xs text-brand-red">
                           <Building2 className="h-3.5 w-3.5" /> 1. Origen y Solicitante
                         </h4>
                         <div className="flex justify-between py-1 border-b">
@@ -1321,7 +1322,7 @@ export function SolicitudesDetallePage() {
 
                       {/* Bloque 2: Destino */}
                       <div className="p-3.5 rounded-lg border bg-muted/20 space-y-2">
-                        <h4 className="font-bold text-foreground flex items-center gap-1.5 text-xs text-red-700 uppercase tracking-wider">
+                        <h4 className="font-bold text-foreground flex items-center gap-1.5 text-xs text-brand-red">
                           <GitBranch className="h-3.5 w-3.5" /> 2. Destino y Atención
                         </h4>
                         <div className="flex justify-between py-1 border-b">
@@ -1353,7 +1354,7 @@ export function SolicitudesDetallePage() {
 
                     {/* Bloque 3: Fechas y Cronología */}
                     <div className="p-3.5 rounded-lg border bg-muted/20 space-y-2">
-                      <h4 className="font-bold text-foreground flex items-center gap-1.5 text-xs text-red-700 uppercase tracking-wider">
+                      <h4 className="font-bold text-foreground flex items-center gap-1.5 text-xs text-brand-red">
                         <Clock className="h-3.5 w-3.5" /> 3. Fechas Clave y Trazabilidad Temporal
                       </h4>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1383,7 +1384,7 @@ export function SolicitudesDetallePage() {
 
                     {/* Bloque 4: Conformidad y Cierre */}
                     <div className="p-3.5 rounded-lg border bg-muted/20 space-y-2">
-                      <h4 className="font-bold text-foreground flex items-center gap-1.5 text-xs text-red-700 uppercase tracking-wider">
+                      <h4 className="font-bold text-foreground flex items-center gap-1.5 text-xs text-brand-red">
                         <CheckCircle2 className="h-3.5 w-3.5" /> 4. Conformidad y Evidencias
                       </h4>
                       <div className="flex justify-between py-1 border-b">
@@ -1497,7 +1498,7 @@ export function SolicitudesDetallePage() {
                   className="bg-amber-600 hover:bg-amber-700 text-white"
                 >
                   {isDerivando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Confirmar Derivación
+                  Confirmar derivación
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -1532,7 +1533,7 @@ export function SolicitudesDetallePage() {
                 </Button>
                 <Button onClick={handleCompletarEtapa} disabled={isCompletando} className="bg-emerald-600 hover:bg-emerald-700 text-white">
                   {isCompletando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Guardar y Avanzar Etapa
+                  Guardar y avanzar etapa
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -1583,7 +1584,7 @@ export function SolicitudesDetallePage() {
           <Dialog open={modalObservarOpen} onOpenChange={setModalObservarOpen}>
             <DialogContent className="sm:max-w-md">
               <DialogHeader>
-                <DialogTitle>Observar Solicitud</DialogTitle>
+                <DialogTitle>Observar solicitud</DialogTitle>
                 <DialogDescription>
                   Indica qué puntos faltan o no quedaron conformes para que el técnico subsane.
                 </DialogDescription>
@@ -1615,7 +1616,7 @@ export function SolicitudesDetallePage() {
                   variant="destructive"
                 >
                   {isObservando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Enviar Observación
+                  Enviar observación
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -1625,7 +1626,7 @@ export function SolicitudesDetallePage() {
           <Dialog open={modalAdjuntoOpen} onOpenChange={setModalAdjuntoOpen}>
             <DialogContent className="sm:max-w-lg">
               <DialogHeader>
-                <DialogTitle>Adjuntar Evidencia Adicional</DialogTitle>
+                <DialogTitle>Adjuntar evidencia adicional</DialogTitle>
                 <DialogDescription>
                   El archivo quedará asociado a la etapa y al ciclo de atención que estaban activos al abrir este formulario.
                 </DialogDescription>
@@ -1669,10 +1670,10 @@ export function SolicitudesDetallePage() {
                     !archivoEvidencia ||
                     !puedeAdjuntarEvidencia
                   }
-                  className="bg-red-700 hover:bg-red-800 text-white"
+                  className=""
                 >
                   {isSubiendoAdjunto && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Guardar Evidencia
+                  Guardar evidencia
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -1684,7 +1685,7 @@ export function SolicitudesDetallePage() {
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                   <ShieldCheck className="h-5 w-5 text-blue-700" />
-                  Firmar Atención y Solución Técnica
+                  Firmar atención y solución técnica
                 </DialogTitle>
                 <DialogDescription className="text-xs">
                   Estamparás tu firma digital institucional como resolutor técnico, registrando fecha, hora y código de auditoría SGC.
@@ -1731,7 +1732,7 @@ export function SolicitudesDetallePage() {
                   className="bg-blue-700 hover:bg-blue-800 text-white font-bold gap-1.5"
                 >
                   {isFirmandoAtencion ? <Loader2 className="h-4 w-4 animate-spin" /> : <PenTool className="h-4 w-4" />}
-                  Confirmar y Estampar Firma
+                  Confirmar y estampar firma
                 </Button>
               </DialogFooter>
             </DialogContent>

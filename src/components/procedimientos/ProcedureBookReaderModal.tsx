@@ -77,7 +77,7 @@ export const ProcedureBookReaderModal: React.FC<ProcedureBookReaderModalProps> =
       >
         {/* ESTRUCTURA VISUAL DE ARCHIVADOR / LIBRO ABIERTO */}
         <div className="relative w-full h-full flex flex-col rounded-2xl overflow-hidden shadow-[0_30px_90px_rgba(0,0,0,0.85)] border-4 border-amber-950/80 bg-[#160b06]">
-          {pdfError && <p role="alert" className="p-3 text-sm text-red-700 bg-background">{pdfError}</p>}
+          {pdfError && <p role="alert" className="p-3 text-sm text-brand-red bg-background">{pdfError}</p>}
           {/* LOMOS EXTERIORES DE CUERO / TAPA DURA DEL LIBRO */}
           <div className="absolute inset-x-0 top-0 h-2 bg-gradient-to-r from-[#291309] via-amber-700/40 to-[#291309]" />
           <div className="absolute inset-x-0 bottom-0 h-2 bg-gradient-to-r from-[#291309] via-amber-700/40 to-[#291309]" />
@@ -85,7 +85,7 @@ export const ProcedureBookReaderModal: React.FC<ProcedureBookReaderModalProps> =
           {/* CABECERA INSTITUCIONAL DEL LIBRO ABIERTO */}
           <div className="relative z-10 px-5 py-3.5 bg-gradient-to-r from-[#1e0e07] via-[#2d160b] to-[#1e0e07] border-b border-amber-600/30 flex items-center justify-between gap-3 text-white">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="p-2 rounded-lg bg-red-700/80 text-white shadow-md border border-red-500/30 shrink-0">
+              <div className="p-2 rounded-lg bg-brand-red/80 text-white shadow-md border border-red-500/30 shrink-0">
                 <BookOpen className="h-5 w-5" />
               </div>
 
@@ -222,7 +222,7 @@ export const ProcedureBookReaderModal: React.FC<ProcedureBookReaderModalProps> =
                       className="mt-4 gap-2 text-xs"
                     >
                       <ListChecks className="h-4 w-4" />
-                      Ver Ficha Técnica y Pasos
+                      Ver ficha técnica y pasos
                     </Button>
                   </div>
                 )}
@@ -259,7 +259,7 @@ export const ProcedureBookReaderModal: React.FC<ProcedureBookReaderModalProps> =
                           key={paso.id || idx}
                           className="flex items-start gap-3 p-3 rounded-lg border bg-muted/20"
                         >
-                          <span className="flex items-center justify-center w-6 h-6 rounded-full bg-red-700 text-white font-bold text-xs shrink-0">
+                          <span className="flex items-center justify-center w-6 h-6 rounded-full bg-brand-red text-white font-bold text-xs shrink-0">
                             {paso.orden || idx + 1}
                           </span>
                           <div className="flex-1 min-w-0">

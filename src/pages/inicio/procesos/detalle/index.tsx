@@ -1,3 +1,4 @@
+import { AppTopbar } from "@/components/app-topbar"
 import {usePermisosGestion} from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
 import {gestionActivaId} from '@/modules/archivos/archivoLogic';
 import {useArchivoAutorizado, usePdfProcedimiento} from '@/modules/archivos/useArchivoAutorizado';
@@ -65,7 +66,7 @@ export function ProcesoDetallePage() {
         <AppSidebar />
         <SidebarInset>
           <div className="flex flex-col items-center justify-center min-h-[400px]">
-            <Loader2 className="h-8 w-8 animate-spin text-red-700" />
+            <Loader2 className="h-8 w-8 animate-spin text-brand-red" />
             <p className="text-sm text-muted-foreground mt-2 font-medium">Cargando detalle del procedimiento...</p>
           </div>
         </SidebarInset>
@@ -126,7 +127,7 @@ export function ProcesoDetallePage() {
       <AppSidebar />
       <SidebarInset>
         {/* Header Breadcrumbs */}
-        <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b px-4">
+        <AppTopbar>
           <div className="flex items-center gap-2">
             <SidebarTrigger className="-ml-1" />
             <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
@@ -149,17 +150,17 @@ export function ProcesoDetallePage() {
 
           <Button variant="outline" size="sm" onClick={() => navigate("/inicio/procesos")} className="gap-1.5 font-medium">
             <ArrowLeft className="h-4 w-4" />
-            Volver a Procedimientos
+            Volver a procedimientos
           </Button>
-        </header>
+        </AppTopbar>
 
-        <div className="flex flex-1 flex-col gap-6 p-6 pt-6 w-full">
+        <div className="flex flex-1 flex-col gap-6 p-4 md:p-8 w-full">
           {/* HEADER CABECERA DEL PROCEDIMIENTO */}
-          <div className="bg-card border rounded-2xl p-6 shadow-xs space-y-4">
+          <div className="bg-card border rounded-[14px] p-6 shadow-xs space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Badge className="font-mono bg-red-700 text-white font-bold text-xs px-2.5 py-0.5">
+                  <Badge className="font-mono bg-[#FBE9E7] text-brand-red-dark font-bold text-xs px-2.5 py-0.5">
                     {proceso.codigo}
                   </Badge>
                   <Badge variant="outline" className="font-mono text-xs border-slate-300">
@@ -175,11 +176,11 @@ export function ProcesoDetallePage() {
                     {proceso.activo ? "Activo" : "Inactivo"}
                   </Badge>
                 </div>
-                <h1 className="text-2xl font-bold tracking-tight text-foreground pt-1">{proceso.nombre}</h1>
+                <h1 className="text-[1.35rem] md:text-[1.6rem] font-extrabold tracking-[-0.025em] text-brand-ink text-foreground pt-1">{proceso.nombre}</h1>
               </div>
 
               <Button disabled={!tienePermiso('procedimientos.editar')} onClick={() => navigate(`/inicio/procesos/editar/${proceso.id}`)} variant="outline" className="gap-1.5 font-semibold shrink-0">
-                Editar Procedimiento
+                Editar procedimiento
               </Button>
             </div>
 
@@ -188,7 +189,7 @@ export function ProcesoDetallePage() {
               <div className="flex items-center gap-2 p-3 rounded-lg bg-muted/40 border">
                 <Building2 className="h-4 w-4 text-red-600 shrink-0" />
                 <div>
-                  <p className="text-muted-foreground uppercase font-semibold text-[10px]">Área Perteneciente</p>
+                  <p className="text-muted-foreground font-semibold text-[10px]">Área Perteneciente</p>
                   <p className="font-bold text-foreground">{proceso.area?.nombre || "No asignada"}</p>
                 </div>
               </div>
@@ -196,7 +197,7 @@ export function ProcesoDetallePage() {
               <div className="flex items-center gap-2 p-3 rounded-lg bg-muted/40 border">
                 <User className="h-4 w-4 text-red-600 shrink-0" />
                 <div>
-                  <p className="text-muted-foreground uppercase font-semibold text-[10px]">Responsable</p>
+                  <p className="text-muted-foreground font-semibold text-[10px]">Responsable</p>
                   <p className="font-bold text-foreground">
                     {proceso.responsable?.nombres
                       ? `${proceso.responsable.nombres} ${proceso.responsable.apellidoPaterno || ''}`
@@ -208,7 +209,7 @@ export function ProcesoDetallePage() {
               <div className="flex items-center gap-2 p-3 rounded-lg bg-muted/40 border">
                 <GitBranch className="h-4 w-4 text-red-600 shrink-0" />
                 <div>
-                  <p className="text-muted-foreground uppercase font-semibold text-[10px]">Resumen de Estructura</p>
+                  <p className="text-muted-foreground font-semibold text-[10px]">Resumen de Estructura</p>
                   <p className="font-bold text-foreground">
                     {pasos.length} pasos • {cronogramas.length} cronogramas • {tareasEspecificas.length} tareas
                   </p>
@@ -222,7 +223,7 @@ export function ProcesoDetallePage() {
             <Card className="border-emerald-600/30 bg-emerald-50/20">
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase">Cumplidas / Evidencia Subida</p>
+                  <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Cumplidas / Evidencia Subida</p>
                   <p className="text-2xl font-extrabold text-emerald-700 mt-1">{countCompletadas} / {todasLasTareas.length}</p>
                 </div>
                 <div className="p-3 bg-emerald-100 text-emerald-700 rounded-xl">
@@ -234,7 +235,7 @@ export function ProcesoDetallePage() {
             <Card className="border-amber-500/30 bg-amber-50/20">
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase">Por Vencer (≤3d)</p>
+                  <p className="text-xs font-semibold text-amber-700 dark:text-amber-400">Por Vencer (≤3d)</p>
                   <p className="text-2xl font-extrabold text-amber-700 mt-1">{countPorVencer}</p>
                 </div>
                 <div className="p-3 bg-amber-100 text-amber-700 rounded-xl">
@@ -246,10 +247,10 @@ export function ProcesoDetallePage() {
             <Card className="border-red-600/30 bg-red-50/20">
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-semibold text-red-700 dark:text-red-400 uppercase">Vencidas</p>
-                  <p className="text-2xl font-extrabold text-red-700 mt-1">{countVencidas}</p>
+                  <p className="text-xs font-semibold text-brand-red dark:text-red-400">Vencidas</p>
+                  <p className="text-2xl font-extrabold text-brand-red mt-1">{countVencidas}</p>
                 </div>
-                <div className="p-3 bg-red-100 text-red-700 rounded-xl">
+                <div className="p-3 bg-red-100 text-brand-red rounded-xl">
                   <AlertTriangle className="h-6 w-6" />
                 </div>
               </CardContent>
@@ -260,19 +261,19 @@ export function ProcesoDetallePage() {
           {(proceso.objetivo || proceso.descripcion) && (
             <Card>
               <CardHeader className="pb-3 border-b bg-muted/20">
-                <CardTitle className="text-base font-bold">Objetivo y Descripción del Procedimiento</CardTitle>
+                <CardTitle className="text-base font-bold">Objetivo y descripción del procedimiento</CardTitle>
               </CardHeader>
               <CardContent className="p-4 space-y-3 text-sm">
                 {proceso.objetivo && (
                   <div>
-                    <h4 className="font-semibold text-xs text-muted-foreground uppercase">Objetivo</h4>
+                    <h4 className="font-semibold text-xs text-muted-foreground">Objetivo</h4>
                     <p className="text-foreground mt-0.5">{proceso.objetivo}</p>
                   </div>
                 )}
 
                 {proceso.descripcion && (
                   <div>
-                    <h4 className="font-semibold text-xs text-muted-foreground uppercase">Descripción</h4>
+                    <h4 className="font-semibold text-xs text-muted-foreground">Descripción</h4>
                     <p className="text-foreground mt-0.5">{proceso.descripcion}</p>
                   </div>
                 )}
@@ -298,7 +299,7 @@ export function ProcesoDetallePage() {
                     return (
                       <div key={idx} className="flex items-center justify-between p-3 border rounded-xl bg-card text-sm">
                         <div className="flex items-center gap-2.5 truncate">
-                          <FileText className="h-4 w-4 text-red-700 shrink-0" />
+                          <FileText className="h-4 w-4 text-brand-red shrink-0" />
                           <span className="font-medium text-foreground truncate">{filename}</span>
                         </div>
 
@@ -347,7 +348,7 @@ export function ProcesoDetallePage() {
                     <TableRow className="bg-muted/30">
                       <TableHead className="w-16 text-center">Orden</TableHead>
                       <TableHead>Nombre de la Actividad</TableHead>
-                      <TableHead>Responsable del Paso</TableHead>
+                      <TableHead>Responsable del paso</TableHead>
                       <TableHead>Descripción / Instrucciones</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -391,7 +392,7 @@ export function ProcesoDetallePage() {
                         <h3 className="font-bold text-sm text-foreground">{crono.titulo}</h3>
                         {crono.descripcion && <p className="text-xs text-muted-foreground">{crono.descripcion}</p>}
                       </div>
-                      <Badge variant="outline" className="font-semibold text-xs border-red-300 text-red-700 bg-red-50">
+                      <Badge variant="outline" className="font-semibold text-xs border-red-300 text-brand-red bg-red-50">
                         {crono.tareas?.length || 0} sub-tarea(s)
                       </Badge>
                     </div>
@@ -400,7 +401,7 @@ export function ProcesoDetallePage() {
                       <TableHeader>
                         <TableRow className="bg-muted/20">
                           <TableHead className="text-xs">Sub-tarea Programada</TableHead>
-                          <TableHead className="text-xs">Fecha Límite</TableHead>
+                          <TableHead className="text-xs">Fecha límite</TableHead>
                           <TableHead className="text-xs">Semáforo</TableHead>
                           <TableHead className="text-xs">Responsable</TableHead>
                           <TableHead className="text-xs">Evidencias / Pruebas Subidas</TableHead>
@@ -478,7 +479,7 @@ export function ProcesoDetallePage() {
                   <TableHeader>
                     <TableRow className="bg-muted/30">
                       <TableHead>Tarea / Orden Directa</TableHead>
-                      <TableHead>Fecha Límite</TableHead>
+                      <TableHead>Fecha límite</TableHead>
                       <TableHead>Semáforo / Estado</TableHead>
                       <TableHead>Responsable</TableHead>
                       <TableHead>Evidencias / Pruebas Subidas</TableHead>

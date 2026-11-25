@@ -73,7 +73,7 @@ export function AreasTable() {
             <TableHead>Nombre</TableHead>
             <TableHead>Descripción</TableHead>
             <TableHead>Estado</TableHead>
-            <TableHead className="text-right">Acciones</TableHead>
+            <TableHead data-acciones className="text-right">Acciones</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -93,7 +93,7 @@ export function AreasTable() {
                   </Badge>
                 </TableCell>
                 <TableCell
-                  className="font-semibold cursor-pointer hover:text-red-700 transition-colors"
+                  className="font-semibold cursor-pointer hover:text-brand-red transition-colors"
                   onClick={() => handleOpenDetail(area)}
                 >
                   {area.nombre}

@@ -60,7 +60,7 @@ export const ProcedureCoverView: React.FC<ProcedureCoverViewProps> = ({
         <div className="flex items-center gap-2">
           <Badge
             variant="outline"
-            className="text-xs font-bold px-2.5 py-0.5 bg-red-50 text-red-700 border-red-200"
+            className="text-xs font-bold px-2.5 py-0.5 bg-red-50 text-brand-red border-red-200"
           >
             Paso 2 • Portada del Archivador
           </Badge>
@@ -98,7 +98,7 @@ export const ProcedureCoverView: React.FC<ProcedureCoverViewProps> = ({
               <Landmark className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-base font-extrabold tracking-tight text-red-700">SIGCS</p>
+              <p className="text-base font-extrabold tracking-tight text-brand-red">SIGCS</p>
               <p className="text-[10px] font-semibold tracking-wider uppercase text-zinc-500">
                 Sistema de Gestión de Calidad
               </p>
@@ -176,7 +176,7 @@ export const ProcedureCoverView: React.FC<ProcedureCoverViewProps> = ({
         <Button
           onClick={onOpenProcedure}
           size="lg"
-          className="w-full max-w-md h-13 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-base shadow-xl gap-2 transition-transform active:scale-98"
+          className="w-full max-w-md h-13 rounded-xl font-extrabold text-base shadow-xl gap-2 transition-transform active:scale-98"
         >
           <BookOpen className="h-5 w-5" />
           <span>Abrir procedimiento</span>

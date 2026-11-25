@@ -109,7 +109,7 @@ export function VistasModuloTable() {
               <TableHead>Sección</TableHead>
               <TableHead className="w-[80px] text-center">Orden</TableHead>
               <TableHead>Estado</TableHead>
-              <TableHead className="text-right">Acciones</TableHead>
+              <TableHead data-acciones className="text-right">Acciones</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

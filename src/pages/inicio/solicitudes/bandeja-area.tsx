@@ -1,3 +1,6 @@
+import { FolderKanbanIcon } from "lucide-react"
+import { PageHeader } from "@/components/ui/page-header"
+import { AppTopbar } from "@/components/app-topbar"
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { SidebarProvider, SidebarTrigger, SidebarInset } from '@/components/ui/sidebar';
@@ -384,7 +387,7 @@ const handleConfirmarDerivacion = async () => {
     switch (prioridad) {
       case 'URGENTE':
         return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-red-700 bg-red-100 border border-red-300 px-2 py-0.5 rounded-full animate-pulse">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-brand-red bg-red-100 border border-red-300 px-2 py-0.5 rounded-full animate-pulse">
             <span className="h-1.5 w-1.5 rounded-full bg-red-600" />
             Urgente
           </span>
@@ -419,7 +422,7 @@ const handleConfirmarDerivacion = async () => {
       <AppSidebar />
       <SidebarInset>
         {/* Top bar */}
-        <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b px-4 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+        <AppTopbar>
           <div className="flex items-center gap-2">
             <SidebarTrigger className="-ml-1" />
             <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
@@ -442,30 +445,24 @@ const handleConfirmarDerivacion = async () => {
           <div className="flex items-center gap-2">
             <NotificacionesPopover />
           </div>
-        </header>
+        </AppTopbar>
 
-        <div className="flex flex-1 flex-col gap-6 p-4 pt-6 max-w-7xl w-full mx-auto">
+        <div className="flex flex-1 flex-col gap-6 p-4 md:p-8 max-w-7xl w-full mx-auto">
           {/* Header */}
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <div>
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 rounded-lg">
-                  <FolderKanban className="h-6 w-6" />
-                </div>
-                <div>
-                  <div className="flex items-center flex-wrap gap-2">
-                    <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-                      Bandeja del Área
-                    </h1>
-                    {puedeLeerBandeja && areas.length > 0 ? (
+          <div>
+          <PageHeader
+            icon={<FolderKanbanIcon />}
+            title="Bandeja del área"
+            description="Recepción y derivación de requerimientos. Asigna técnicos y monitorea el cumplimiento."
+            badges={<>{puedeLeerBandeja && areas.length > 0 ? (
                       <Select
                         value={selectedAreaId === null ? '' : String(selectedAreaId)}
                         onValueChange={(val) => val && handleSelectArea(parseInt(val, 10))}
                       >
-                        <SelectTrigger className="h-8 text-xs font-semibold bg-white dark:bg-slate-900 border-amber-300 text-amber-900 dark:text-amber-200 w-auto min-w-[200px]">
-                          <Building2 className="h-3.5 w-3.5 mr-1.5 text-amber-600" />
-                          <SelectValue placeholder="Seleccionar Área">
-                            {areas.find((a) => a.id === selectedAreaId)?.nombre || 'Seleccionar Área'}
+                        <SelectTrigger className="h-8 text-xs font-semibold w-auto min-w-[200px]">
+                          <Building2 className="h-3.5 w-3.5 mr-1.5 text-brand-slate" />
+                          <SelectValue placeholder="Seleccionar área">
+                            {areas.find((a) => a.id === selectedAreaId)?.nombre || 'Seleccionar área'}
                           </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
@@ -479,14 +476,47 @@ const handleConfirmarDerivacion = async () => {
                     ) : (
                       <Badge
                         variant="secondary"
-                        className="text-xs font-semibold bg-amber-100/70 text-amber-900 border border-amber-300 gap-1.5 py-1 px-2.5"
+                        className="gap-1.5"
                       >
-                        <Building2 className="h-3 w-3 text-amber-700" />
-                        {selectedAreaObj?.nombre || 'Área Asignada'}
+                        <Building2 className="h-3 w-3 text-brand-slate" />
+                        {selectedAreaObj?.nombre || 'Área asignada'}
                       </Badge>
-                    )}
-                  </div>
-                  {errorAreas ? (
+                    )}</>}
+            actions={<><Button
+                variant="outline"
+                
+                onClick={() => refetch()}
+                disabled={
+                  isFetching ||
+                  cargandoAreas ||
+                  errorAreas ||
+                  selectedAreaId === null ||
+                  !puedeLeerBandeja
+                }
+                className="gap-1.5"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
+                <span>Refrescar</span>
+              </Button>
+              <Button
+                variant="outline"
+                
+                onClick={() => navigate('/inicio/solicitudes/pendientes')}
+                className="gap-1.5"
+              >
+                <Inbox className="h-3.5 w-3.5 text-brand-red" />
+                <span>Mis pendientes</span>
+              </Button>
+              <Button
+                
+                onClick={() => navigate('/inicio/solicitudes/nueva')}
+                className="gap-1.5"
+              >
+                <PlusIcon className="h-3.5 w-3.5" />
+                <span>Nueva solicitud</span>
+              </Button></>}
+          />
+          <div className="-mt-4 empty:hidden">{errorAreas ? (
                     <div className="space-y-2 text-sm">
                       <p>No se pudieron consultar las áreas de esta gestión.</p>
 
@@ -508,49 +538,7 @@ const handleConfirmarDerivacion = async () => {
                         ? 'Selecciona un área para consultar su bandeja.'
                         : 'Esta gestión no tiene áreas activas asociadas.'}
                     </p>
-                  ) : null}
-                  <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-                    Recepción y derivación institucional de requerimientos. Asigna técnicos y monitorea el cumplimiento.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center flex-wrap gap-2 w-full md:w-auto">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => refetch()}
-                disabled={
-                  isFetching ||
-                  cargandoAreas ||
-                  errorAreas ||
-                  selectedAreaId === null ||
-                  !puedeLeerBandeja
-                }
-                className="gap-1.5 text-xs h-9"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
-                <span>Refrescar</span>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => navigate('/inicio/solicitudes/pendientes')}
-                className="gap-1.5 text-xs h-9"
-              >
-                <Inbox className="h-3.5 w-3.5 text-red-700" />
-                <span>Mis Pendientes</span>
-              </Button>
-              <Button
-                size="sm"
-                onClick={() => navigate('/inicio/solicitudes/nueva')}
-                className="gap-1.5 text-xs h-9 bg-red-700 hover:bg-red-800 text-white shadow-xs"
-              >
-                <PlusIcon className="h-3.5 w-3.5" />
-                <span>Nueva Solicitud</span>
-              </Button>
-            </div>
+                  ) : null}</div>
           </div>
 
           {/* Quick Metrics Cards */}
@@ -561,8 +549,8 @@ const handleConfirmarDerivacion = async () => {
               onClick={() => setActiveTab('todas')}
             >
               <CardHeader className="flex flex-row items-center justify-between pb-1 p-3">
-                <CardTitle className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                  Total Área
+                <CardTitle className="text-[11px] font-semibold text-muted-foreground">
+                  Total área
                 </CardTitle>
                 <FolderKanban className="h-4 w-4 text-slate-500" />
               </CardHeader>
@@ -580,8 +568,8 @@ const handleConfirmarDerivacion = async () => {
               onClick={() => setActiveTab('por-derivar')}
             >
               <CardHeader className="flex flex-row items-center justify-between pb-1 p-3">
-                <CardTitle className="text-[11px] font-semibold text-amber-800 dark:text-amber-300 uppercase tracking-wider">
-                  Por Derivar
+                <CardTitle className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                  Por derivar
                 </CardTitle>
                 <Clock className="h-4 w-4 text-amber-600" />
               </CardHeader>
@@ -597,8 +585,8 @@ const handleConfirmarDerivacion = async () => {
               onClick={() => setActiveTab('en-atencion')}
             >
               <CardHeader className="flex flex-row items-center justify-between pb-1 p-3">
-                <CardTitle className="text-[11px] font-semibold text-blue-700 uppercase tracking-wider">
-                  En Atención
+                <CardTitle className="text-[11px] font-semibold text-blue-700">
+                  En atención
                 </CardTitle>
                 <Wrench className="h-4 w-4 text-blue-600" />
               </CardHeader>
@@ -616,8 +604,8 @@ const handleConfirmarDerivacion = async () => {
               onClick={() => setActiveTab('por-conformidad')}
             >
               <CardHeader className="flex flex-row items-center justify-between pb-1 p-3">
-                <CardTitle className="text-[11px] font-semibold text-purple-700 uppercase tracking-wider">
-                  Por Conformidad
+                <CardTitle className="text-[11px] font-semibold text-purple-700">
+                  Por conformidad
                 </CardTitle>
                 <CheckCircle2 className="h-4 w-4 text-purple-600" />
               </CardHeader>
@@ -633,7 +621,7 @@ const handleConfirmarDerivacion = async () => {
               onClick={() => setActiveTab('cerradas')}
             >
               <CardHeader className="flex flex-row items-center justify-between pb-1 p-3">
-                <CardTitle className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider">
+                <CardTitle className="text-[11px] font-semibold text-emerald-700">
                   Cerradas
                 </CardTitle>
                 <CheckCircle className="h-4 w-4 text-emerald-600" />
@@ -699,7 +687,7 @@ const handleConfirmarDerivacion = async () => {
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="TODOS">Todos Técnicos</SelectItem>
+                    <SelectItem value="TODOS">Todos técnicos</SelectItem>
                     <SelectItem value="SIN_ASIGNAR">⚠️ Sin Asignar</SelectItem>
                     {tecnicosArea.map((u) => (
                       <SelectItem key={u.id} value={u.id.toString()} className="text-xs">
@@ -763,13 +751,13 @@ const handleConfirmarDerivacion = async () => {
                 <TableHeader>
                   <TableRow className="bg-slate-50/80 dark:bg-slate-900/50">
                     <TableHead className="w-[130px]">Código</TableHead>
-                    <TableHead>Asunto y Procedimiento</TableHead>
-                    <TableHead>Área Solicitante</TableHead>
+                    <TableHead>Asunto y procedimiento</TableHead>
+                    <TableHead>Área solicitante</TableHead>
                     <TableHead>Solicitante</TableHead>
-                    <TableHead>Técnico Asignado</TableHead>
+                    <TableHead>Técnico asignado</TableHead>
                     <TableHead className="w-[90px]">Prioridad</TableHead>
                     <TableHead className="w-[110px]">Estado</TableHead>
-                    <TableHead className="text-right">Acciones</TableHead>
+                    <TableHead data-acciones className="text-right">Acciones</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -777,7 +765,7 @@ const handleConfirmarDerivacion = async () => {
                     <TableRow>
                       <TableCell colSpan={8} className="h-40 text-center">
                         <div className="flex flex-col items-center justify-center gap-2">
-                          <Loader2 className="h-6 w-6 animate-spin text-red-700" />
+                          <Loader2 className="h-6 w-6 animate-spin text-brand-red" />
                           <span className="text-xs text-muted-foreground font-medium">
                             Cargando la bandeja del área...
                           </span>
@@ -821,7 +809,7 @@ const handleConfirmarDerivacion = async () => {
                         onClick={() => navigate(`/inicio/solicitudes/${sol.id}`)}
                       >
                         <TableCell>
-                          <code className="text-xs font-mono font-bold text-red-700 bg-red-50 dark:bg-red-950/40 px-2 py-0.5 rounded border border-red-200 dark:border-red-900/50">
+                          <code className="text-xs font-mono font-bold text-brand-red bg-red-50 dark:bg-red-950/40 px-2 py-0.5 rounded border border-red-200 dark:border-red-900/50">
                             {sol.codigo}
                           </code>
                           <div className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1">
@@ -897,7 +885,7 @@ const handleConfirmarDerivacion = async () => {
                               size="sm"
                               variant="ghost"
                               onClick={() => navigate(`/inicio/solicitudes/${sol.id}`)}
-                              className="h-7 text-xs gap-1 hover:text-red-700 hover:bg-red-50"
+                              className="h-7 text-xs gap-1 hover:text-brand-red hover:bg-red-50"
                             >
                               <Eye className="h-3 w-3" />
                               <span>Ver</span>
@@ -919,7 +907,7 @@ const handleConfirmarDerivacion = async () => {
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-base">
                 <Share2 className="h-4 w-4 text-amber-600" />
-                Derivar Requerimiento a Técnico
+                Derivar requerimiento a técnico
               </DialogTitle>
               <DialogDescription className="text-xs">
                 Selecciona un miembro autorizado del área destino y registra las instrucciones para la atención.
@@ -1040,7 +1028,7 @@ const handleConfirmarDerivacion = async () => {
                         className="text-xs bg-amber-700 hover:bg-amber-800 text-white gap-1.5"
                       >
                         {isDerivando && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                        Confirmar Derivación
+                        Confirmar derivación
                       </Button>
                     </DialogFooter>
                   </DialogContent>

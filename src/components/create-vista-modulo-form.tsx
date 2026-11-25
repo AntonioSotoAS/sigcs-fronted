@@ -74,7 +74,7 @@ export function CreateVistaModuloForm({
   return (
     <Card className={cn('w-full max-w-2xl mx-auto', className)} {...props}>
       <CardHeader>
-        <CardTitle>Crear Vista de Módulo</CardTitle>
+        <CardTitle>Crear vista de módulo</CardTitle>
         <CardDescription>
           Registra una nueva vista o módulo del sistema con su ruta y menú dinámico.
         </CardDescription>
@@ -130,7 +130,7 @@ export function CreateVistaModuloForm({
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="seccion">Sección en Menú</FieldLabel>
+                <FieldLabel htmlFor="seccion">Sección en menú</FieldLabel>
                 <Input
                   id="seccion"
                   name="seccion"
@@ -186,9 +186,9 @@ export function CreateVistaModuloForm({
               >
                 Cancelar
               </Button>
-              <Button type="submit" disabled={isLoading} className="bg-red-700 hover:bg-red-800 text-white">
+              <Button type="submit" disabled={isLoading} className="">
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Guardar Vista
+                Guardar vista
               </Button>
             </div>
           </FieldGroup>

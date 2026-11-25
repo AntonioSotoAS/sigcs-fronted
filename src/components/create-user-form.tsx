@@ -16,7 +16,7 @@ export function CreateUserForm({
   return (
     <Card className={cn("w-full max-w-2xl mx-auto", className)} {...props}>
       <CardHeader>
-        <CardTitle>Crear Nuevo Usuario</CardTitle>
+        <CardTitle>Crear nuevo usuario</CardTitle>
         <CardDescription>
           Ingresa los datos del nuevo usuario para registrarlo en el sistema.
         </CardDescription>
@@ -30,20 +30,20 @@ export function CreateUserForm({
                 <Input id="dni" placeholder="12345678" maxLength={8} required />
               </Field>
               <Field>
-                <FieldLabel htmlFor="correoInstitucional">Correo Institucional</FieldLabel>
+                <FieldLabel htmlFor="correoInstitucional">Correo institucional</FieldLabel>
                 <Input id="correoInstitucional" type="email" placeholder="usuario@institucion.gob.pe" required />
               </Field>
               <Field>
                 <FieldLabel htmlFor="nombres">Nombres</FieldLabel>
-                <Input id="nombres" placeholder="NOMBRES COMPLETOS" className="uppercase" required />
+                <Input id="nombres" placeholder="NOMBRES COMPLETOS" className="" required />
               </Field>
               <Field>
-                <FieldLabel htmlFor="apellidoPaterno">Apellido Paterno</FieldLabel>
-                <Input id="apellidoPaterno" placeholder="APELLIDO PATERNO" className="uppercase" required />
+                <FieldLabel htmlFor="apellidoPaterno">Apellido paterno</FieldLabel>
+                <Input id="apellidoPaterno" placeholder="APELLIDO PATERNO" className="" required />
               </Field>
               <Field>
-                <FieldLabel htmlFor="apellidoMaterno">Apellido Materno</FieldLabel>
-                <Input id="apellidoMaterno" placeholder="APELLIDO MATERNO" className="uppercase" required />
+                <FieldLabel htmlFor="apellidoMaterno">Apellido materno</FieldLabel>
+                <Input id="apellidoMaterno" placeholder="APELLIDO MATERNO" className="" required />
               </Field>
               <Field>
                 <FieldLabel htmlFor="telefono">Teléfono (Opcional)</FieldLabel>
@@ -80,7 +80,7 @@ export function CreateUserForm({
             </div>
             <div className="flex justify-end gap-4 mt-4">
               <Button type="button" variant="outline">Cancelar</Button>
-              <Button type="submit">Guardar Usuario</Button>
+              <Button type="submit">Guardar usuario</Button>
             </div>
           </FieldGroup>
         </form>

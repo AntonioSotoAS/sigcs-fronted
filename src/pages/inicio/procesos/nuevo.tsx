@@ -1,3 +1,6 @@
+import { WorkflowIcon } from "lucide-react"
+import { PageHeader } from "@/components/ui/page-header"
+import { AppTopbar } from "@/components/app-topbar"
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
 import {
@@ -16,7 +19,7 @@ export function ProcesosNuevoPage() {
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset>
-        <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 border-b px-4">
+        <AppTopbar>
           <div className="flex items-center gap-2">
             <SidebarTrigger className="-ml-1" />
             <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
@@ -36,12 +39,13 @@ export function ProcesosNuevoPage() {
               </BreadcrumbList>
             </Breadcrumb>
           </div>
-        </header>
+        </AppTopbar>
         <div className="flex flex-1 flex-col gap-4 p-6 pt-8 w-full">
-          <div className="mb-2">
-            <h2 className="text-2xl font-bold tracking-tight">Crear Nuevo Procedimiento</h2>
-            <p className="text-sm text-muted-foreground mt-1">Complete la información del procedimiento y defina sus actividades principales.</p>
-          </div>
+          <PageHeader
+            icon={<WorkflowIcon />}
+            title="Nuevo procedimiento"
+            description="Completa la información del procedimiento y define sus actividades principales."
+          />
           <CreateProcesoForm />
         </div>
       </SidebarInset>

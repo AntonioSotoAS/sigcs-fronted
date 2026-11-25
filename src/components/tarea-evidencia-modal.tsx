@@ -102,7 +102,7 @@ export function TareaEvidenciaModal({
 
           {files.length > 0 && (
             <div className="p-3 border rounded-lg bg-card space-y-2 text-xs max-h-48 overflow-y-auto">
-              <p className="font-bold text-muted-foreground uppercase text-[10px]">
+              <p className="font-bold text-muted-foreground text-[10px]">
                 Archivos seleccionados ({files.length})
               </p>
               {files.map((f, i) => (
@@ -134,7 +134,7 @@ export function TareaEvidenciaModal({
             </Button>
             <Button type="submit" disabled={isSubmitting || !puede || files.length === 0} className="gap-2 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold">
               {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
-              Subir y Cumplir Tarea
+              Subir y cumplir tarea
             </Button>
           </DialogFooter>
         </form>

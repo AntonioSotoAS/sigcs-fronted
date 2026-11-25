@@ -1,3 +1,5 @@
+import { PageHeader } from "@/components/ui/page-header"
+import { AppTopbar } from "@/components/app-topbar"
 import { useState } from "react"
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
@@ -73,7 +75,7 @@ export function AuditoriaLoginPage() {
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset>
-        <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b px-4">
+        <AppTopbar>
           <div className="flex items-center gap-2">
             <SidebarTrigger className="-ml-1" />
             <Separator orientation="vertical" className="mr-2 h-4" />
@@ -93,23 +95,17 @@ export function AuditoriaLoginPage() {
               </BreadcrumbList>
             </Breadcrumb>
           </div>
-        </header>
+        </AppTopbar>
 
-        <div className="flex flex-1 flex-col gap-4 p-4 pt-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-                <HistoryIcon className="h-6 w-6 text-purple-600" />
-                Auditoría de Logins
-              </h2>
-              <p className="text-sm text-muted-foreground mt-0.5">
-                Historial detallado de inicios de sesión, dirección IP, navegador y hora de acceso.
-              </p>
-            </div>
-          </div>
+        <div className="flex flex-1 flex-col gap-4 p-4 md:p-8">
+          <PageHeader
+            icon={<HistoryIcon />}
+            title="Auditoría de accesos"
+            description="Historial de inicios de sesión: dirección IP, navegador y hora de acceso."
+          />
 
           {/* Filtros Bar */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 bg-card p-4 rounded-xl border">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 bg-card p-4 rounded-[14px] border shadow-[0_1px_2px_rgba(16,24,40,.04)]">
             {/* Buscar */}
             <div className="lg:col-span-4 relative">
               <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -186,7 +182,7 @@ export function AuditoriaLoginPage() {
                   <TableHead>Dirección IP</TableHead>
                   <TableHead>Navegador / Sistema</TableHead>
                   <TableHead>Estado</TableHead>
-                  <TableHead>Fecha y Hora</TableHead>
+                  <TableHead>Fecha y hora</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

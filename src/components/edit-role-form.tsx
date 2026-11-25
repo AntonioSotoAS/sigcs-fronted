@@ -67,7 +67,7 @@ export function EditRoleForm({
   return (
     <Card className={cn("w-full max-w-2xl mx-auto", className)} {...props}>
       <CardHeader>
-        <CardTitle>Editar Rol</CardTitle>
+        <CardTitle>Editar rol</CardTitle>
         <CardDescription>
           Modifica la información y estado de este rol.
         </CardDescription>
@@ -77,7 +77,7 @@ export function EditRoleForm({
           <FieldGroup>
             <div className="grid grid-cols-1 gap-4">
               <Field>
-                <FieldLabel htmlFor="nombre">Nombre del Rol</FieldLabel>
+                <FieldLabel htmlFor="nombre">Nombre del rol</FieldLabel>
                 <Input id="nombre" name="nombre" defaultValue={role.nombre} placeholder="ej. SUPERADMIN" maxLength={50} required />
               </Field>
               <Field>
@@ -102,19 +102,19 @@ export function EditRoleForm({
                   <Button
                     type="button"
                     variant="secondary"
-                    className="w-full sm:w-auto gap-2 text-red-700 bg-red-50 hover:bg-red-100 border border-red-200"
+                    className="w-full sm:w-auto gap-2 text-brand-red bg-red-50 hover:bg-red-100 border border-red-200"
                     onClick={() => navigate(`/inicio/roles-vista?rolId=${roleId}`)}
                   >
                     <ShieldCheck className="h-4 w-4" />
-                    Asignar Vistas y Permisos
+                    Asignar vistas y permisos
                   </Button>
                   <div className="flex gap-3 w-full sm:w-auto justify-end">
                     <Button type="button" variant="outline" onClick={() => navigate(-1)} disabled={isUpdating}>
                       Cancelar
                     </Button>
-                    <Button type="submit" disabled={isUpdating} className="bg-red-700 hover:bg-red-800 text-white">
+                    <Button type="submit" disabled={isUpdating} className="">
                       {isUpdating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                      Guardar Cambios
+                      Guardar cambios
                     </Button>
                   </div>
                 </div>

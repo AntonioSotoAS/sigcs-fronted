@@ -57,7 +57,7 @@ export function AsignarAreaModal({ open, onOpenChange, unidadGestionId, tipo }: 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Asignar Área {getTipoLabel(tipo)}</DialogTitle>
+          <DialogTitle>Asignar área {getTipoLabel(tipo)}</DialogTitle>
           <DialogDescription>
             Selecciona el área que formará parte de la estructura de procesos de esta unidad.
           </DialogDescription>
@@ -81,7 +81,7 @@ export function AsignarAreaModal({ open, onOpenChange, unidadGestionId, tipo }: 
 
             <Button type="button" onClick={handleConfirm} disabled={isLoading}>
               {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Asignar Área
+              Asignar área
             </Button>
           </div>
         </div>

@@ -5,13 +5,13 @@ import App from './App.tsx'
 import { Provider } from 'react-redux'
 import { store } from './store'
 
-import { Toaster } from 'react-hot-toast'
+import { AppToaster } from './components/app-toaster'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Provider store={store}>
       <App />
-      <Toaster position="top-right" />
+      <AppToaster />
     </Provider>
   </StrictMode>,
 )

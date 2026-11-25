@@ -119,7 +119,7 @@ export function EditVistaModuloForm({
   return (
     <Card className={cn('w-full max-w-2xl mx-auto', className)} {...props}>
       <CardHeader>
-        <CardTitle>Editar Vista de Módulo</CardTitle>
+        <CardTitle>Editar vista de módulo</CardTitle>
         <CardDescription>
           Modifica los parámetros de ruta, visualización y estado de la vista.
         </CardDescription>
@@ -175,7 +175,7 @@ export function EditVistaModuloForm({
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="seccion">Sección en Menú</FieldLabel>
+                <FieldLabel htmlFor="seccion">Sección en menú</FieldLabel>
                 <Input
                   id="seccion"
                   name="seccion"
@@ -232,9 +232,9 @@ export function EditVistaModuloForm({
               >
                 Cancelar
               </Button>
-              <Button type="submit" disabled={isUpdating} className="bg-red-700 hover:bg-red-800 text-white">
+              <Button type="submit" disabled={isUpdating} className="">
                 {isUpdating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Guardar Cambios
+                Guardar cambios
               </Button>
             </div>
           </FieldGroup>

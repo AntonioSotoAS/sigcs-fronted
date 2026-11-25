@@ -154,7 +154,7 @@ export function EditUnidadGestionForm({
       <form onSubmit={handleSubmit} className="space-y-6">
         <Card className="border shadow-xs">
           <CardHeader>
-            <CardTitle>Editar Unidad de Gestión de Calidad</CardTitle>
+            <CardTitle>Editar unidad de gestión de calidad</CardTitle>
             <CardDescription>
               Modifica la información general, el año de gestión ISO, el Manual General y los servicios al alcance.
             </CardDescription>
@@ -163,17 +163,17 @@ export function EditUnidadGestionForm({
             <FieldGroup className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <Field>
-                  <FieldLabel htmlFor="codigo">Código del Sistema</FieldLabel>
+                  <FieldLabel htmlFor="codigo">Código del sistema</FieldLabel>
                   <div className="relative">
                     <Input
                       id="codigo"
                       name="codigo"
                       defaultValue={unidad.codigo}
                       disabled
-                      className="bg-muted/50 font-mono font-bold text-red-700 cursor-not-allowed"
+                      className="bg-muted/50 font-mono font-bold text-brand-red cursor-not-allowed"
                     />
                     <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 text-[11px] text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 font-medium">
-                      <Sparkles className="h-3 w-3 text-red-700" />
+                      <Sparkles className="h-3 w-3 text-brand-red" />
                       Autogenerado
                     </div>
                   </div>
@@ -203,7 +203,7 @@ export function EditUnidadGestionForm({
                 </Field>
 
                 <Field className="md:col-span-2">
-                  <FieldLabel htmlFor="descripcion">Descripción General</FieldLabel>
+                  <FieldLabel htmlFor="descripcion">Descripción general</FieldLabel>
                   <Textarea
                     id="descripcion"
                     name="descripcion"
@@ -217,7 +217,7 @@ export function EditUnidadGestionForm({
 
               {/* SECCIÓN ADJUNTO: MANUAL GENERAL DE GESTIÓN DE CALIDAD */}
               <div className="p-4 border rounded-xl bg-red-50/20 border-red-200 space-y-3">
-                <div className="flex items-center gap-2 font-bold text-xs uppercase text-red-700">
+                <div className="flex items-center gap-2 font-bold text-xs text-brand-red">
                   <FileText className="h-4 w-4" />
                   Manual General de Gestión de Calidad (SGC)
                 </div>
@@ -228,7 +228,7 @@ export function EditUnidadGestionForm({
                 {pathManual ? (
                   <div className="flex items-center justify-between p-3 border rounded-lg bg-card text-xs">
                     <div className="flex items-center gap-2 min-w-0 pr-2">
-                      <FileText className="h-4 w-4 text-red-700 shrink-0" />
+                      <FileText className="h-4 w-4 text-brand-red shrink-0" />
                       <span className="font-semibold text-foreground truncate">{pathManual.split("/").pop()}</span>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
@@ -237,17 +237,17 @@ export function EditUnidadGestionForm({
                         variant="ghost"
                         size="sm"
                         onClick={handleViewManual}
-                        className="h-7 px-2 text-xs gap-1 text-red-700 hover:bg-red-50"
+                        className="h-7 px-2 text-xs gap-1 text-brand-red hover:bg-red-50"
                       >
                         <EyeIcon className="h-3.5 w-3.5" />
-                        Ver Manual
+                        Ver manual
                       </Button><span className="text-xs text-muted-foreground">Manual conservado</span>
                     </div>
                   </div>
                 ) : manualFile ? (
                   <div className="flex items-center justify-between p-3 border rounded-lg bg-card text-xs">
                     <div className="flex items-center gap-2 min-w-0 pr-2">
-                      <FileText className="h-4 w-4 text-red-700 shrink-0" />
+                      <FileText className="h-4 w-4 text-brand-red shrink-0" />
                       <span className="font-semibold text-foreground truncate">{manualFile.name}</span>
                       <span className="text-[10px] text-muted-foreground">({(manualFile.size / 1024 / 1024).toFixed(2)} MB)</span>
                     </div>
@@ -263,7 +263,7 @@ export function EditUnidadGestionForm({
                   </div>
                 ) : (
                   <div className="flex items-center gap-3">
-                    <label className="cursor-pointer inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-white border border-red-300 text-xs font-semibold text-red-700 hover:bg-red-50 transition-colors shadow-2xs">
+                    <label className="cursor-pointer inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-white border border-red-300 text-xs font-semibold text-brand-red hover:bg-red-50 transition-colors shadow-2xs">
                       <Upload className="h-3.5 w-3.5" />
                       Cargar / Reemplazar Manual General
                       <input
@@ -294,7 +294,7 @@ export function EditUnidadGestionForm({
               <div className="pt-2 border-t space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="text-sm font-bold uppercase tracking-wider text-foreground">
+                    <h4 className="text-sm font-bold text-foreground">
                       Servicios al Alcance ISO ({alcances.length})
                     </h4>
                     <p className="text-xs text-muted-foreground">
@@ -306,16 +306,16 @@ export function EditUnidadGestionForm({
                     variant="outline"
                     size="sm"
                     onClick={addAlcance}
-                    className="text-xs font-semibold gap-1 text-red-700 border-red-200 hover:bg-red-50"
+                    className="text-xs font-semibold gap-1 text-brand-red border-red-200 hover:bg-red-50"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Agregar Servicio
+                    Agregar servicio
                   </Button>
                 </div>
 
                 {alcances.length === 0 ? (
                   <div className="p-4 text-center border border-dashed rounded-lg bg-muted/20 text-xs text-muted-foreground">
-                    No hay servicios al alcance agregados. Haz clic en <strong className="text-red-700">+ Agregar Servicio</strong> para añadir uno.
+                    No hay servicios al alcance agregados. Haz clic en <strong className="text-brand-red">+ Agregar Servicio</strong> para añadir uno.
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -326,7 +326,7 @@ export function EditUnidadGestionForm({
                             placeholder="Nombre del Servicio (ej: ORIENTACIÓN JURÍDICA)"
                             value={alc.servicio}
                             onChange={(e) => updateAlcanceItem(index, "servicio", e.target.value)}
-                            className="font-bold text-xs uppercase"
+                            className="font-bold text-xs"
                           />
                           <Button
                             type="button"
@@ -359,7 +359,7 @@ export function EditUnidadGestionForm({
           <Button type="button" variant="outline" onClick={() => navigate('/inicio/unidades-gestion')} disabled={isSaving}>
             Cancelar
           </Button>
-          <Button type="submit" className="bg-red-700 hover:bg-red-800 text-white font-semibold min-w-[140px]" disabled={isSaving}>
+          <Button type="submit" className=" font-semibold min-w-[140px]" disabled={isSaving}>
             {isSaving ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -375,7 +375,7 @@ export function EditUnidadGestionForm({
       {/* GESTIÓN DE ÁREAS ASIGNADAS */}
       <Card className="border shadow-xs">
         <CardHeader>
-          <CardTitle>Áreas Involucradas</CardTitle>
+          <CardTitle>Áreas involucradas</CardTitle>
           <CardDescription>
             Administra las áreas asociadas clasificadas por tipo de gestión.
           </CardDescription>
@@ -385,7 +385,7 @@ export function EditUnidadGestionForm({
             {/* Estratégicas */}
             <div className="space-y-3 p-4 border rounded-lg bg-rose-50/20 border-rose-200">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 font-bold text-xs uppercase text-rose-700">
+                <div className="flex items-center gap-2 font-bold text-xs text-rose-700">
                   <Target className="h-4 w-4" />
                   Estratégicas ({estrategicas.length})
                 </div>
@@ -409,7 +409,7 @@ export function EditUnidadGestionForm({
             {/* Operativas */}
             <div className="space-y-3 p-4 border rounded-lg bg-amber-50/20 border-amber-200">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 font-bold text-xs uppercase text-amber-700">
+                <div className="flex items-center gap-2 font-bold text-xs text-amber-700">
                   <Settings className="h-4 w-4" />
                   Operativas ({operativas.length})
                 </div>
@@ -433,7 +433,7 @@ export function EditUnidadGestionForm({
             {/* Apoyo */}
             <div className="space-y-3 p-4 border rounded-lg bg-blue-50/20 border-blue-200">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 font-bold text-xs uppercase text-blue-700">
+                <div className="flex items-center gap-2 font-bold text-xs text-blue-700">
                   <Users className="h-4 w-4" />
                   Apoyo ({apoyo.length})
                 </div>

@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom"
 import {
   Avatar,
   AvatarFallback,
-  AvatarImage,
 } from "@/components/ui/avatar"
 import {
   DropdownMenu,
@@ -14,13 +13,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import {
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  useSidebar,
-} from "@/components/ui/sidebar"
-import { EllipsisVerticalIcon, LogOutIcon, RefreshCwIcon, DownloadIcon } from "lucide-react"
+import { ChevronDownIcon, LogOutIcon, RefreshCwIcon, DownloadIcon } from "lucide-react"
+import { sentenceCase } from "@/lib/texto"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import { logout } from "@/modules/auth/store/authSlice"
 import { baseApi } from "@/store/api/baseApi"
@@ -36,7 +30,6 @@ export function NavUser({
     username?: string
   }
 }) {
-  const { isMobile } = useSidebar()
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
 
@@ -111,6 +104,9 @@ export function NavUser({
   const username = activeUser?.username ? `@${activeUser.username}` : (email ? `@${email.split("@")[0]}` : "@usuario")
   const avatarUrl = activeUser?.fotoUrl ? getFullFileUrl(activeUser.fotoUrl) : (initialUser?.avatar || "")
 
+  const rol = activeUser?.rol?.nombre ? sentenceCase(String(activeUser.rol.nombre)) : ""
+  void avatarUrl
+
   const getInitials = (str: string) => {
     const parts = str.trim().split(" ")
     if (parts.length >= 2) {
@@ -132,75 +128,64 @@ export function NavUser({
   }
 
   return (
-    <SidebarMenu>
-      <SidebarMenuItem>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <SidebarMenuButton size="lg" className="aria-expanded:bg-muted" />
-            }
-          >
-            <Avatar className="size-8 rounded-lg border shrink-0">
-              
-              <AvatarFallback className="rounded-lg bg-red-100 text-red-700 font-bold text-xs">
-                {getInitials(name)}
-              </AvatarFallback>
-            </Avatar>
-            <div className="grid flex-1 text-left text-sm leading-tight min-w-0">
-              <span className="truncate font-bold text-foreground">{name}</span>
-              <span className="truncate text-xs text-muted-foreground font-mono">
-                {username}
-              </span>
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label="Menú de usuario"
+        className="flex h-10 max-w-[240px] items-center gap-2.5 rounded-full border border-border bg-white py-1 pr-2.5 pl-1 text-left transition-colors outline-none hover:border-[#C9CDD8] hover:bg-[#F8F9FB] focus-visible:ring-3 focus-visible:ring-[rgb(167_17_0/0.25)] aria-expanded:bg-[#F8F9FB]"
+      >
+        <Avatar className="size-8 shrink-0 rounded-full">
+          <AvatarFallback className="rounded-full bg-brand-gradient text-xs font-bold text-white">
+            {getInitials(name)}
+          </AvatarFallback>
+        </Avatar>
+        <span className="hidden min-w-0 flex-col leading-tight sm:flex">
+          <span className="truncate text-[0.84rem] font-semibold text-brand-ink">{name}</span>
+          <span className="truncate text-[0.72rem] text-brand-slate">{rol || username}</span>
+        </span>
+        <ChevronDownIcon className="hidden size-4 shrink-0 text-brand-slate sm:block" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="min-w-64" side="bottom" align="end" sideOffset={8}>
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="p-0 font-normal">
+            <div className="flex flex-col items-center gap-2 px-3 pt-4 pb-3 text-center">
+              <Avatar className="size-14 rounded-full">
+                <AvatarFallback className="rounded-full bg-brand-gradient text-base font-bold text-white">
+                  {getInitials(name)}
+                </AvatarFallback>
+              </Avatar>
+              <div className="min-w-0">
+                <p className="truncate font-bold text-brand-ink">{name}</p>
+                <p className="truncate text-xs text-brand-slate">{email}</p>
+              </div>
+              {rol && (
+                <span className="rounded-[8px] bg-[#FBE9E7] px-2 py-0.5 text-[0.74rem] font-semibold text-brand-red-dark">
+                  {rol}
+                </span>
+              )}
             </div>
-            <EllipsisVerticalIcon className="ml-auto size-4 shrink-0 text-muted-foreground" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            className="min-w-56"
-            side={isMobile ? "bottom" : "right"}
-            align="end"
-            sideOffset={4}
-          >
-            <DropdownMenuGroup>
-              <DropdownMenuLabel className="p-0 font-normal">
-                <div className="flex items-center gap-2 px-1.5 py-2 text-left text-sm">
-                  <Avatar className="size-9 rounded-lg border shrink-0">
-                    
-                    <AvatarFallback className="rounded-lg bg-red-100 text-red-700 font-bold text-xs">
-                      {getInitials(name)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="grid flex-1 text-left text-sm leading-tight min-w-0">
-                    <span className="truncate font-bold text-foreground">{name}</span>
-                    <span className="truncate text-xs text-muted-foreground font-mono">
-                      {username}
-                    </span>
-                    <span className="truncate text-[11px] text-slate-500">
-                      {email}
-                    </span>
-                  </div>
-                </div>
-              </DropdownMenuLabel>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            {deferredPrompt && (
-              <DropdownMenuItem onClick={handleInstallPWA} className="cursor-pointer font-semibold text-emerald-700 dark:text-emerald-400">
-                <DownloadIcon className="mr-2 h-4 w-4" />
-                Instalar Aplicación (PWA)
-              </DropdownMenuItem>
-            )}
-            {isSuperAdmin && (
-              <DropdownMenuItem onClick={handleCambiarUnidad} className="cursor-pointer font-semibold text-red-700 dark:text-red-400">
-                <RefreshCwIcon className="mr-2 h-4 w-4" />
-                Cambiar Unidad de Gestión
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">
-              <LogOutIcon className="mr-2 h-4 w-4" />
-              Cerrar Sesión
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </SidebarMenuItem>
-    </SidebarMenu>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        {deferredPrompt && (
+          <DropdownMenuItem onClick={handleInstallPWA} className="cursor-pointer">
+            <DownloadIcon className="mr-2 h-4 w-4" />
+            Instalar aplicación
+          </DropdownMenuItem>
+        )}
+        {isSuperAdmin && (
+          <DropdownMenuItem onClick={handleCambiarUnidad} className="cursor-pointer">
+            <RefreshCwIcon className="mr-2 h-4 w-4" />
+            Cambiar unidad de gestión
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem
+          onClick={handleLogout}
+          className="cursor-pointer font-semibold text-brand-red focus:bg-[#FBE9E7] focus:text-brand-red-dark"
+        >
+          <LogOutIcon className="mr-2 h-4 w-4 text-brand-red" />
+          Cerrar sesión
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

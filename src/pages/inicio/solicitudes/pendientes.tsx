@@ -1,3 +1,6 @@
+import { InboxIcon } from "lucide-react"
+import { PageHeader } from "@/components/ui/page-header"
+import { AppTopbar } from "@/components/app-topbar"
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SidebarProvider, SidebarTrigger, SidebarInset } from '@/components/ui/sidebar';
@@ -327,7 +330,7 @@ export function MisPendientesPage() {
     switch (prioridad) {
       case 'URGENTE':
         return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-red-700 bg-red-100 border border-red-300 px-2 py-0.5 rounded-full animate-pulse">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-brand-red bg-red-100 border border-red-300 px-2 py-0.5 rounded-full animate-pulse">
             <span className="h-1.5 w-1.5 rounded-full bg-red-600" />
             Urgente
           </span>
@@ -362,7 +365,7 @@ export function MisPendientesPage() {
       <AppSidebar />
       <SidebarInset>
         {/* Top bar */}
-        <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b px-4 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+        <AppTopbar>
           <div className="flex items-center gap-2">
             <SidebarTrigger className="-ml-1" />
             <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
@@ -385,60 +388,43 @@ export function MisPendientesPage() {
           <div className="flex items-center gap-2">
             <NotificacionesPopover />
           </div>
-        </header>
+        </AppTopbar>
 
-        <div className="flex flex-1 flex-col gap-6 p-4 pt-6 max-w-7xl w-full mx-auto">
+        <div className="flex flex-1 flex-col gap-6 p-4 md:p-8 max-w-7xl w-full mx-auto">
           {/* Header */}
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <div>
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-red-100 dark:bg-red-950/50 text-red-700 rounded-lg">
-                  <Inbox className="h-6 w-6" />
-                </div>
-                <div>
-                  <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                    Mis Pendientes
-                    <Badge variant="outline" className="text-xs font-semibold px-2">
-                      {misPendientes.length} asignadas
-                    </Badge>
-                  </h1>
-                  <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-                    Requerimientos asignados directamente a ti para atención técnica, ejecución y evidencias.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center flex-wrap gap-2 w-full md:w-auto">
-              <Button
+          <PageHeader
+            icon={<InboxIcon />}
+            title="Mis pendientes"
+            description="Requerimientos asignados a ti para atención técnica, ejecución y evidencias."
+            badges={<><span className="rounded-[8px] bg-[#FBE9E7] px-2 py-0.5 text-[0.74rem] font-semibold text-brand-red-dark">{misPendientes.length} asignadas</span></>}
+            actions={<><Button
                 variant="outline"
-                size="sm"
+                
                 onClick={() => refetch()}
                 disabled={isFetching}
-                className="gap-1.5 text-xs h-9"
+                className="gap-1.5"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
                 <span>Refrescar</span>
               </Button>
               <Button
                 variant="outline"
-                size="sm"
+                
                 onClick={() => navigate('/inicio/solicitudes/bandeja-area')}
-                className="gap-1.5 text-xs h-9"
+                className="gap-1.5"
               >
                 <FolderKanban className="h-3.5 w-3.5 text-slate-600" />
-                <span>Bandeja del Área</span>
+                <span>Bandeja del área</span>
               </Button>
               <Button
-                size="sm"
+                
                 onClick={() => navigate('/inicio/solicitudes/nueva')}
-                className="gap-1.5 text-xs h-9 bg-red-700 hover:bg-red-800 text-white shadow-xs"
+                className="gap-1.5"
               >
                 <PlusIcon className="h-3.5 w-3.5" />
-                <span>Nueva Solicitud</span>
-              </Button>
-            </div>
-          </div>
+                <span>Nueva solicitud</span>
+              </Button></>}
+          />
 
           {/* Quick Metrics Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -449,8 +435,8 @@ export function MisPendientesPage() {
               onClick={() => setActiveTab('todas')}
             >
               <CardHeader className="flex flex-row items-center justify-between pb-1 p-3">
-                <CardTitle className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                  Total Asignadas
+                <CardTitle className="text-[11px] font-semibold text-muted-foreground">
+                  Total asignadas
                 </CardTitle>
                 <Inbox className="h-4 w-4 text-slate-500" />
               </CardHeader>
@@ -467,8 +453,8 @@ export function MisPendientesPage() {
               onClick={() => setActiveTab('por-iniciar')}
             >
               <CardHeader className="flex flex-row items-center justify-between pb-1 p-3">
-                <CardTitle className="text-[11px] font-semibold text-amber-700 uppercase tracking-wider">
-                  Por Iniciar
+                <CardTitle className="text-[11px] font-semibold text-amber-700">
+                  Por iniciar
                 </CardTitle>
                 <Clock className="h-4 w-4 text-amber-600" />
               </CardHeader>
@@ -485,8 +471,8 @@ export function MisPendientesPage() {
               onClick={() => setActiveTab('en-atencion')}
             >
               <CardHeader className="flex flex-row items-center justify-between pb-1 p-3">
-                <CardTitle className="text-[11px] font-semibold text-blue-700 uppercase tracking-wider">
-                  En Atención
+                <CardTitle className="text-[11px] font-semibold text-blue-700">
+                  En atención
                 </CardTitle>
                 <Wrench className="h-4 w-4 text-blue-600" />
               </CardHeader>
@@ -503,7 +489,7 @@ export function MisPendientesPage() {
               onClick={() => setActiveTab('observadas')}
             >
               <CardHeader className="flex flex-row items-center justify-between pb-1 p-3">
-                <CardTitle className="text-[11px] font-semibold text-rose-700 uppercase tracking-wider">
+                <CardTitle className="text-[11px] font-semibold text-rose-700">
                   Observadas
                 </CardTitle>
                 <AlertCircle className="h-4 w-4 text-rose-600" />
@@ -521,8 +507,8 @@ export function MisPendientesPage() {
               onClick={() => setActiveTab('por-conformidad')}
             >
               <CardHeader className="flex flex-row items-center justify-between pb-1 p-3">
-                <CardTitle className="text-[11px] font-semibold text-purple-700 uppercase tracking-wider">
-                  Por Conformidad
+                <CardTitle className="text-[11px] font-semibold text-purple-700">
+                  Por conformidad
                 </CardTitle>
                 <CheckCircle2 className="h-4 w-4 text-purple-600" />
               </CardHeader>
@@ -594,7 +580,7 @@ export function MisPendientesPage() {
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="TODAS">Todas Prioridades</SelectItem>
+                    <SelectItem value="TODAS">Todas prioridades</SelectItem>
                     <SelectItem value="URGENTE">Urgente</SelectItem>
                     <SelectItem value="ALTA">Alta</SelectItem>
                     <SelectItem value="MEDIA">Media</SelectItem>
@@ -630,13 +616,13 @@ export function MisPendientesPage() {
                 <TableHeader>
                   <TableRow className="bg-slate-50/80 dark:bg-slate-900/50">
                     <TableHead className="w-[130px]">Código</TableHead>
-                    <TableHead>Asunto y Procedimiento</TableHead>
-                    <TableHead>Área Solicitante</TableHead>
+                    <TableHead>Asunto y procedimiento</TableHead>
+                    <TableHead>Área solicitante</TableHead>
                     <TableHead>Solicitante</TableHead>
-                    <TableHead>Etapa Actual</TableHead>
+                    <TableHead>Etapa actual</TableHead>
                     <TableHead className="w-[90px]">Prioridad</TableHead>
                     <TableHead className="w-[110px]">Estado</TableHead>
-                    <TableHead className="text-right">Acciones</TableHead>
+                    <TableHead data-acciones className="text-right">Acciones</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -644,7 +630,7 @@ export function MisPendientesPage() {
                     <TableRow>
                       <TableCell colSpan={8} className="h-40 text-center">
                         <div className="flex flex-col items-center justify-center gap-2">
-                          <Loader2 className="h-6 w-6 animate-spin text-red-700" />
+                          <Loader2 className="h-6 w-6 animate-spin text-brand-red" />
                           <span className="text-xs text-muted-foreground font-medium">
                             Cargando tus solicitudes asignadas...
                           </span>
@@ -687,7 +673,7 @@ export function MisPendientesPage() {
                         onClick={() => navigate(`/inicio/solicitudes/${sol.id}`)}
                       >
                         <TableCell>
-                          <code className="text-xs font-mono font-bold text-red-700 bg-red-50 dark:bg-red-950/40 px-2 py-0.5 rounded border border-red-200 dark:border-red-900/50">
+                          <code className="text-xs font-mono font-bold text-brand-red bg-red-50 dark:bg-red-950/40 px-2 py-0.5 rounded border border-red-200 dark:border-red-900/50">
                             {sol.codigo}
                           </code>
                           <div className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1">
@@ -770,7 +756,7 @@ export function MisPendientesPage() {
                               size="sm"
                               variant="ghost"
                               onClick={() => navigate(`/inicio/solicitudes/${sol.id}`)}
-                              className="h-7 text-xs gap-1 hover:text-red-700 hover:bg-red-50"
+                              className="h-7 text-xs gap-1 hover:text-brand-red hover:bg-red-50"
                             >
                               <Eye className="h-3 w-3" />
                               <span>Ver</span>
@@ -792,7 +778,7 @@ export function MisPendientesPage() {
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-base">
                 <Play className="h-4 w-4 text-blue-600" />
-                Iniciar Atención Técnica
+                Iniciar atención técnica
               </DialogTitle>
               <DialogDescription className="text-xs">
                 Confirma el inicio de labores para la solicitud{' '}
@@ -836,7 +822,7 @@ export function MisPendientesPage() {
                 className="text-xs bg-blue-600 hover:bg-blue-700 text-white gap-1.5"
               >
                 {isIniciando && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                Confirmar Inicio
+                Confirmar inicio
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -861,7 +847,7 @@ export function MisPendientesPage() {
                 <div className="p-3 bg-slate-50 dark:bg-slate-900 rounded-lg border text-xs space-y-1">
                   <p>
                     <strong>Etapa Actual:</strong>{' '}
-                    <span className="text-red-700 font-semibold">
+                    <span className="text-brand-red font-semibold">
                       {solicitudToComplete.pasoActual?.nombre || 'Atención técnica'}
                     </span>
                   </p>
@@ -907,7 +893,7 @@ export function MisPendientesPage() {
                 className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
               >
                 {isCompletando && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                Guardar y Avanzar Etapa
+                Guardar y avanzar etapa
               </Button>
             </DialogFooter>
           </DialogContent>

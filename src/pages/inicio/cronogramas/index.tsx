@@ -1,3 +1,6 @@
+import { CalendarRangeIcon } from "lucide-react"
+import { PageHeader } from "@/components/ui/page-header"
+import { AppTopbar } from "@/components/app-topbar"
 import {TareaAcciones,CronogramaDesactivarButton} from '@/components/tarea-acciones';
 import {usePermisosGestion} from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
 import {useArchivoAutorizado} from '@/modules/archivos/useArchivoAutorizado';
@@ -217,7 +220,7 @@ export function CronogramasPage() {
       <AppSidebar />
       <SidebarInset>
         {/* Header Breadcrumbs */}
-        <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b px-4">
+        <AppTopbar>
           <div className="flex items-center gap-2">
             <SidebarTrigger className="-ml-1" />
             <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
@@ -236,35 +239,24 @@ export function CronogramasPage() {
 
           <Button
             disabled={!tienePermiso('cronogramas.crear')||!tienePermiso('tareas.crear')} onClick={() => setCreateCronoModalOpen(true)}
-            className="gap-2 bg-red-700 hover:bg-red-800 text-white font-semibold shadow-xs"
+            className="gap-2 font-semibold shadow-xs"
           >
             <Plus className="h-4 w-4" />
-            Nuevo Cronograma
+            Nuevo cronograma
           </Button>
-        </header>
+        </AppTopbar>
 
-        <div className="flex flex-1 flex-col gap-6 p-6 pt-6 w-full">
-          <div className="flex gap-3 items-center"><Button variant="outline" disabled={page<=1||isFetching} onClick={()=>setPage(p=>p-1)}>Anterior</Button><span>Procedimientos: página {page} de {(rawProcedimientos as any)?.totalPages||1}. Los cronogramas, búsqueda y conteos corresponden a esta página.</span><Button variant="outline" disabled={page>=((rawProcedimientos as any)?.totalPages||1)||isFetching} onClick={()=>setPage(p=>p+1)}>Siguiente</Button></div>
+        <div className="flex flex-1 flex-col gap-6 p-4 md:p-8 w-full">
+          <PageHeader
+            icon={<CalendarRangeIcon />}
+            title="Cronogramas"
+            description="Monitorea el cumplimiento de las actividades programadas con semáforo de alertas."
+            badges={<><span className="rounded-[8px] bg-[#F1F2F6] px-2 py-0.5 text-[0.74rem] font-semibold text-brand-slate">Unidad: {activeUnidad?.nombre || "Gestión de calidad"}</span></>}
+          />
+          <div className="flex flex-wrap gap-3 items-center text-sm text-brand-slate"><Button variant="outline" disabled={page<=1||isFetching} onClick={()=>setPage(p=>p-1)}>Anterior</Button><span>Procedimientos: página {page} de {(rawProcedimientos as any)?.totalPages||1}. Los cronogramas, búsqueda y conteos corresponden a esta página.</span><Button variant="outline" disabled={page>=((rawProcedimientos as any)?.totalPages||1)||isFetching} onClick={()=>setPage(p=>p+1)}>Siguiente</Button></div>
           {isError&&<p role="alert">No se pudieron consultar los cronogramas. <button className="underline" onClick={()=>void refetch()}>Reintentar</button></p>}
           {/* BANNER INFORMATIVO / HEADER DE SECCIÓN */}
-          <div className="bg-card border rounded-2xl p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <Badge className="bg-red-700 text-white font-bold text-xs px-2.5 py-0.5">
-                  Planificación & Seguimiento
-                </Badge>
-                <span className="text-xs text-muted-foreground">
-                  Unidad: <strong>{activeUnidad?.nombre || "Gestión de Calidad"}</strong>
-                </span>
-              </div>
-              <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                Cronogramas de Trabajo del Procedimiento
-              </h1>
-              <p className="text-xs text-muted-foreground max-w-2xl">
-                Monitoree el cumplimiento de las sub-tareas programadas, filtro por rango de fechas desde el backend y semáforo de alertas.
-              </p>
-            </div>
-          </div>
+          
 
           {/* TARJETAS DE RESUMEN KPI - SEMÁFORO DE LA PÁGINA */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -277,7 +269,7 @@ export function CronogramasPage() {
             >
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase">
+                  <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                     Al Día / Completadas (Verde)
                   </p>
                   <p className="text-2xl font-extrabold text-emerald-700 mt-1">{countVerde}</p>
@@ -297,7 +289,7 @@ export function CronogramasPage() {
             >
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-semibold text-amber-700 dark:text-amber-400 uppercase">
+                  <p className="text-xs font-semibold text-amber-700 dark:text-amber-400">
                     Por Vencer ≤ 3 días (Amarillo)
                   </p>
                   <p className="text-2xl font-extrabold text-amber-700 mt-1">{countAmarillo}</p>
@@ -317,12 +309,12 @@ export function CronogramasPage() {
             >
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-semibold text-red-700 dark:text-red-400 uppercase">
+                  <p className="text-xs font-semibold text-brand-red dark:text-red-400">
                     Vencidas (Rojo)
                   </p>
-                  <p className="text-2xl font-extrabold text-red-700 mt-1">{countRojo}</p>
+                  <p className="text-2xl font-extrabold text-brand-red mt-1">{countRojo}</p>
                 </div>
-                <div className="p-3 bg-red-100 text-red-700 rounded-xl">
+                <div className="p-3 bg-red-100 text-brand-red rounded-xl">
                   <AlertTriangle className="h-6 w-6" />
                 </div>
               </CardContent>
@@ -375,7 +367,7 @@ export function CronogramasPage() {
                       variant="ghost"
                       size="sm"
                       onClick={handleClearFilters}
-                      className="h-9 text-xs px-2 text-red-700 hover:bg-red-50 hover:text-red-800 gap-1 shrink-0"
+                      className="h-9 text-xs px-2 text-brand-red hover:bg-red-50 hover:text-brand-red-dark gap-1 shrink-0"
                     >
                       <X className="h-3.5 w-3.5" />
                       Limpiar
@@ -416,7 +408,7 @@ export function CronogramasPage() {
                   size="sm"
                   variant={filterSemaf === "ROJO" ? "default" : "outline"}
                   onClick={() => setFilterSemaf("ROJO")}
-                  className={cn("h-8 text-xs font-semibold", filterSemaf === "ROJO" && "bg-red-700 text-white")}
+                  className={cn("h-8 text-xs font-semibold", filterSemaf === "ROJO" && "bg-brand-red text-white")}
                 >
                   Vencidas ({countRojo})
                 </Button>
@@ -428,7 +420,7 @@ export function CronogramasPage() {
           <Card className="border shadow-xs">
             <CardHeader className="pb-3 border-b bg-muted/20">
               <CardTitle className="text-base font-bold flex items-center gap-2">
-                <Layers className="h-5 w-5 text-red-700" />
+                <Layers className="h-5 w-5 text-brand-red" />
                 Cronogramas Registrados ({filteredCronogramas.length})
               </CardTitle>
             </CardHeader>
@@ -473,7 +465,7 @@ export function CronogramasPage() {
 
                           <div>
                             <div className="flex items-center gap-2 flex-wrap">
-                              <Badge className="font-mono bg-red-700 text-white font-bold text-[11px]">
+                              <Badge className="font-mono bg-[#FBE9E7] text-brand-red-dark font-bold text-[11px]">
                                 {crono.procedimientoCodigo}
                               </Badge>
                               <span className="text-xs text-muted-foreground">
@@ -499,9 +491,9 @@ export function CronogramasPage() {
                             variant="ghost"
                             size="sm"
                             onClick={() => navigate(`/inicio/procesos/detalle/${crono.procedimientoId}`)}
-                            className="h-8 text-xs font-semibold gap-1 text-red-700 hover:text-red-800 hover:bg-red-50"
+                            className="h-8 text-xs font-semibold gap-1 text-brand-red hover:text-brand-red-dark hover:bg-red-50"
                           >
-                            Ver Procedimiento
+                            Ver procedimiento
                             <ExternalLink className="h-3.5 w-3.5" />
                           </Button>
                         </div>
@@ -520,10 +512,10 @@ export function CronogramasPage() {
                                 <TableRow className="bg-muted/20">
                                   <TableHead className="w-12 text-center">#</TableHead>
                                   <TableHead>Sub-tarea Programada</TableHead>
-                                  <TableHead>Fecha Límite</TableHead>
+                                  <TableHead>Fecha límite</TableHead>
                                   <TableHead>Semáforo / Alertas</TableHead>
                                   <TableHead>Evidencia / Prueba</TableHead>
-                                  <TableHead className="text-right">Acciones</TableHead>
+                                  <TableHead data-acciones className="text-right">Acciones</TableHead>
                                 </TableRow>
                               </TableHeader>
                               <TableBody>
@@ -590,7 +582,7 @@ export function CronogramasPage() {
                                           disabled={!tienePermiso('tareas.adjuntar_evidencia')||!tienePermiso('tareas.completar')} onClick={() => handleOpenEvidenciaModal(tarea.id, tarea.nombre)}
                                           className={cn(
                                             "h-7 text-xs font-semibold gap-1",
-                                            !isCompletada && "bg-red-700 hover:bg-red-800 text-white"
+                                            !isCompletada && ""
                                           )}
                                         >
                                           <UploadCloud className="h-3.5 w-3.5" />
@@ -627,7 +619,7 @@ export function CronogramasPage() {
       <Dialog open={isCreateCronoModalOpen} onOpenChange={setCreateCronoModalOpen}>
         <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Crear Nuevo Cronograma de Trabajo</DialogTitle>
+            <DialogTitle>Crear nuevo cronograma de trabajo</DialogTitle>
             <DialogDescription>
               Selecciona el procedimiento al que pertenecerá este cronograma y define su plan de sub-tareas.
             </DialogDescription>

@@ -68,9 +68,9 @@ export function NotificacionesPopover() {
       <PopoverTrigger
         render={
           <Button variant="ghost" size="icon" className="relative h-9 w-9">
-            <Bell className="h-4 w-4 text-muted-foreground" />
+            <Bell className="h-[18px] w-[18px] text-brand-slate" />
             {count > 0 && (
-              <span className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white shadow">
+              <span className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-brand-red text-[10px] font-bold text-white ring-2 ring-white">
                 {count > 9 ? '9+' : count}
               </span>
             )}

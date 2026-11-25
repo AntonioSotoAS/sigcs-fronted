@@ -1,3 +1,6 @@
+import { FilePlus2Icon } from "lucide-react"
+import { PageHeader } from "@/components/ui/page-header"
+import { AppTopbar } from "@/components/app-topbar"
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
 import {
@@ -16,7 +19,7 @@ export function DocumentosNuevoPage() {
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset>
-        <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 border-b px-4">
+        <AppTopbar>
           <div className="flex items-center gap-2">
             <SidebarTrigger className="-ml-1" />
             <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
@@ -36,12 +39,13 @@ export function DocumentosNuevoPage() {
               </BreadcrumbList>
             </Breadcrumb>
           </div>
-        </header>
-        <div className="flex flex-1 flex-col gap-4 p-6 pt-8">
-          <div className="mb-2">
-            <h2 className="text-2xl font-bold tracking-tight">Subir Nuevo Documento</h2>
-            <p className="text-sm text-muted-foreground mt-1">Registre la documentación y relaciónela con su área y proceso correspondiente.</p>
-          </div>
+        </AppTopbar>
+        <div className="flex flex-1 flex-col gap-4 p-4 md:p-8">
+          <PageHeader
+            icon={<FilePlus2Icon />}
+            title="Subir documento"
+            description="Registra el documento y relaciónalo con su área y procedimiento."
+          />
           <CreateDocumentoForm />
         </div>
       </SidebarInset>

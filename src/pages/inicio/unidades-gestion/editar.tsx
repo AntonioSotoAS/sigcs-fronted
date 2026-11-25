@@ -1,3 +1,4 @@
+import { AppTopbar } from "@/components/app-topbar"
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
 import {
@@ -19,7 +20,7 @@ export function UnidadesGestionEditarPage() {
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset>
-        <header className="flex h-16 shrink-0 items-center justify-between gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 border-b px-4">
+        <AppTopbar>
           <div className="flex items-center gap-2">
             <SidebarTrigger className="-ml-1" />
             <Separator
@@ -46,7 +47,7 @@ export function UnidadesGestionEditarPage() {
               </BreadcrumbList>
             </Breadcrumb>
           </div>
-        </header>
+        </AppTopbar>
         <div className="flex flex-1 flex-col gap-4 p-4 pt-8">
           {id ? (
             <EditUnidadGestionForm unidadGestionId={parseInt(id, 10)} />

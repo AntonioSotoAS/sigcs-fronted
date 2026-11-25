@@ -1,3 +1,5 @@
+import { PageHeader } from "@/components/ui/page-header"
+import { KeyRoundIcon } from "lucide-react"
 import { useState } from 'react';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { GestionLayout } from '@/components/gestion-layout';
@@ -18,7 +20,7 @@ function Seleccion({ title, opciones, inicial, onSave }: {
     const [search, setSearch] = useState('');
     const visibles = opciones.filter(p => `${p.codigo} ${p.nombre}`.toLowerCase().includes(search.toLowerCase()));
     const fuera = ids.filter(id => !opciones.some(o => o.id === id));
-    return <section className="space-y-3 rounded-xl border p-4"><h2 className="font-bold">{title}</h2><Input placeholder="Buscar…" value={search} onChange={e => setSearch(e.target.value)}/>
+    return <section className="space-y-3 rounded-[14px] border bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,.04)]"><h2 className="text-[1.02rem] font-bold text-brand-ink">{title}</h2><Input placeholder="Buscar…" value={search} onChange={e => setSearch(e.target.value)}/>
  <p className="text-xs text-muted-foreground">{ids.length} seleccionados. Guardar sustituye la asignación completa de este rol.</p>
  {!!fuera.length && <p role="alert" className="text-sm">Hay asignaciones fuera de tu catálogo disponible. Se conservan; el servidor validará si puedes modificar este rol.</p>}
  <div className="grid gap-2 md:grid-cols-2 max-h-80 overflow-auto">{visibles.map(o => <label key={o.id} className="flex gap-2 border rounded p-2 text-sm"><input type="checkbox" disabled={busy || (o.activo === false && !ids.includes(o.id))} checked={ids.includes(o.id)} onChange={e => setIds(v => e.target.checked ? [...v, o.id] : v.filter(id => id !== o.id))}/><span>{o.nombre}<small className="block text-muted-foreground">{o.codigo || o.url}</small></span></label>)}</div>
@@ -58,7 +60,7 @@ function ConfigurarRol({ gestionId, rol }: {
     finally {
         setBusy(false);
     } }
-    return <div className="space-y-4"><div className="border rounded-xl p-4 space-y-3"><h2 className="font-bold">{rol.codigo} · {rol.activo ? 'Activo' : 'Inactivo'}</h2><Input value={nombre} maxLength={150} onChange={e => setNombre(e.target.value)}/><Input value={descripcion} maxLength={2000} placeholder="Descripción" onChange={e => setDescripcion(e.target.value)}/><div className="flex gap-2"><Button disabled={busy || !rol.activo || !nombre.trim()} onClick={() => void run(() => edit({ gestionId, rolId: rol.id, nombre: nombre.trim(), descripcion }).unwrap())}>Actualizar rol</Button><Button variant="outline" disabled={busy || !rol.activo} onClick={() => { if (window.confirm('¿Desactivar este rol en la gestión?'))
+    return <div className="space-y-4"><div className="space-y-3 rounded-[14px] border bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,.04)]"><h2 className="text-[1.02rem] font-bold text-brand-ink">{rol.codigo} · {rol.activo ? 'Activo' : 'Inactivo'}</h2><Input value={nombre} maxLength={150} onChange={e => setNombre(e.target.value)}/><Input value={descripcion} maxLength={2000} placeholder="Descripción" onChange={e => setDescripcion(e.target.value)}/><div className="flex gap-2"><Button disabled={busy || !rol.activo || !nombre.trim()} onClick={() => void run(() => edit({ gestionId, rolId: rol.id, nombre: nombre.trim(), descripcion }).unwrap())}>Actualizar rol</Button><Button variant="outline" disabled={busy || !rol.activo} onClick={() => { if (window.confirm('¿Desactivar este rol en la gestión?'))
         void run(() => deactivate({ gestionId, rolId: rol.id }).unwrap()); }}>Desactivar</Button></div></div>
  {(permisos.isError || vistas.isError || asignadas.isError) ? <p role="alert">No se pudo cargar la configuración. <button className="underline" onClick={() => { void permisos.refetch(); void vistas.refetch(); void asignadas.refetch(); }}>Reintentar</button></p> : (!permisos.currentData || !vistas.currentData || !asignadas.currentData) ? <p>Cargando configuración…</p> : rol.activo && <>
  <Seleccion key={`p-${rol.id}-${JSON.stringify(rol.permisos)}`} title="Permisos" opciones={permisos.currentData} inicial={rol.permisos.map(p => p.id)} onSave={permisoIds => saveP({ gestionId, rolId: rol.id, permisoIds }).unwrap()}/>
@@ -113,7 +115,7 @@ export function RolesVistaPage() {
     const [nombre, setNombre] = useState('');
     const [descripcion, setDescripcion] = useState('');
     const rol = roles.currentData?.find(r => r.id === selected);
-    return <GestionLayout title="Accesos por gestión"><p>Configura roles, permisos, vistas y miembros de la gestión activa. Las vistas controlan la navegación; los permisos autorizan las acciones.</p><div className="flex gap-2">{puedeRoles && <Button variant={tab === 'roles' ? 'default' : 'outline'} onClick={() => setTab('roles')}>Roles y vistas</Button>}{puedeMiembros && <Button variant={tab === 'miembros' ? 'default' : 'outline'} onClick={() => setTab('miembros')}>Miembros</Button>}</div>
+    return <GestionLayout title="Accesos por gestión"><PageHeader icon={<KeyRoundIcon />} title="Accesos por gestión" description="Roles, permisos, vistas y miembros de la gestión activa. Las vistas controlan el menú; los permisos autorizan las acciones." /><div className="flex gap-2">{puedeRoles && <Button variant={tab === 'roles' ? 'default' : 'outline'} onClick={() => setTab('roles')}>Roles y vistas</Button>}{puedeMiembros && <Button variant={tab === 'miembros' ? 'default' : 'outline'} onClick={() => setTab('miembros')}>Miembros</Button>}</div>
  {gestionId && (tab === 'miembros' || !puedeRoles) ? puedeMiembros && gestionId && <Miembros key={gestionId} gestionId={gestionId} puedeRoles={puedeRoles}/> : gestionId && puedeRoles && <>
  <form className="space-y-3 border rounded-xl p-4" onSubmit={async (e) => { e.preventDefault(); try {
             await crear({ gestionId, codigo: codigo.trim(), nombre: nombre.trim(), descripcion }).unwrap();

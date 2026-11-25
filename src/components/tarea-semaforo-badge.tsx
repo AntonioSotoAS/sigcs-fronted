@@ -39,7 +39,7 @@ export function TareaSemaforoBadge({ estado, fechaLimite, pathEvidencias }: Tare
 
   if (diffDays < 0) {
     return (
-      <Badge className="bg-red-600 hover:bg-red-700 text-white font-bold text-[11px] gap-1 px-2.5 py-0.5 shadow-2xs animate-pulse">
+      <Badge className="bg-red-600 hover:bg-brand-red text-white font-bold text-[11px] gap-1 px-2.5 py-0.5 shadow-2xs animate-pulse">
         <AlertTriangle className="h-3 w-3" />
         🔴 Vencido ({Math.abs(diffDays)}d)
       </Badge>

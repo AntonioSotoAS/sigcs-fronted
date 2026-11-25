@@ -1,3 +1,6 @@
+import { LibraryBigIcon } from "lucide-react"
+import { PageHeader } from "@/components/ui/page-header"
+import { AppTopbar } from "@/components/app-topbar"
 import {useEffect} from 'react';
 import {skipToken} from '@reduxjs/toolkit/query';
 import {usePermisosGestion} from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
@@ -133,7 +136,7 @@ export function ProcesosPage() {
       <AppSidebar />
       <SidebarInset>
         {/* HEADER CON BREADCRUMBS ADAPTATIVOS AL FLUJO */}
-        <header className="flex h-16 shrink-0 items-center justify-between gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 border-b px-4 bg-background">
+        <AppTopbar>
           <div className="flex items-center gap-2">
             <SidebarTrigger className="-ml-1" />
             <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
@@ -200,7 +203,7 @@ export function ProcesosPage() {
                   size="sm"
                   onClick={() => setViewMode('estantes')}
                   className={`h-7 px-3 text-xs gap-1.5 font-semibold ${viewMode === 'estantes'
-                    ? 'bg-red-700 text-white hover:bg-red-800'
+                    ? 'bg-brand-red text-white hover:bg-brand-red-dark'
                     : 'text-muted-foreground'
                     }`}
                 >
@@ -212,7 +215,7 @@ export function ProcesosPage() {
                   size="sm"
                   onClick={() => setViewMode('tabla')}
                   className={`h-7 px-3 text-xs gap-1.5 font-semibold ${viewMode === 'tabla'
-                    ? 'bg-red-700 text-white hover:bg-red-800'
+                    ? 'bg-brand-red text-white hover:bg-brand-red-dark'
                     : 'text-muted-foreground'
                     }`}
                 >
@@ -222,10 +225,10 @@ export function ProcesosPage() {
               </div>
             </div>
           )}
-        </header>
+        </AppTopbar>
 
         {/* CONTENEDOR PRINCIPAL */}
-        <div className="flex flex-1 flex-col gap-5 p-4 md:p-6 max-w-7xl mx-auto w-full">
+        <div className="flex flex-1 flex-col gap-5 p-4 md:p-8 max-w-7xl mx-auto w-full">
           {flowStep==='biblioteca'&&<ManualGestionPanel/>}
           {isError&&<p role="alert">No se pudieron consultar los procedimientos. <button className="underline" onClick={()=>void refetch()}>Reintentar</button></p>}
           {/* ========================================================= */}
@@ -234,30 +237,19 @@ export function ProcesosPage() {
           {flowStep === 'biblioteca' && (
             <div className="space-y-5 animate-in fade-in-50 duration-300">
               {/* TÍTULO Y BOTONES DE ACCIÓN */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-foreground flex items-center gap-2.5">
-                    <span>Biblioteca de Procedimientos</span>
-                    <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-red-600/10 text-red-700 border border-red-200">
-                      {dbData?.total ?? 0} procedimientos
-                    </span>
-                  </h1>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    Explora los procedimientos del sistema de gestión de calidad.
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0 flex-wrap">
-
-                  <Button
+              <PageHeader
+            icon={<LibraryBigIcon />}
+            title="Procedimientos"
+            description="Biblioteca de procedimientos del sistema de gestión de calidad."
+            badges={<><span className="rounded-[8px] bg-[#FBE9E7] px-2 py-0.5 text-[0.74rem] font-semibold text-brand-red-dark">{dbData?.total ?? 0} procedimientos</span></>}
+            actions={<><Button
                     disabled={!tienePermiso('procedimientos.crear')} onClick={() => navigate('/inicio/procesos/nuevo')}
-                    className="gap-2 bg-red-700 hover:bg-red-800 text-white font-bold shadow-md transition-all active:scale-95 text-xs"
+                    className="gap-2"
                   >
                     <PlusIcon className="h-4 w-4" />
-                    Crear Procedimiento
-                  </Button>
-                </div>
-              </div>
+                    Crear procedimiento
+                  </Button></>}
+          />
 
               {/* BARRA DE BÚSQUEDA Y FILTRO POR ÁREA */}
               <div className="flex flex-col sm:flex-row items-center gap-3">
@@ -288,7 +280,7 @@ export function ProcesosPage() {
                       <SelectValue placeholder="Todas las áreas" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="ALL">Todas las Áreas</SelectItem>
+                      <SelectItem value="ALL">Todas las áreas</SelectItem>
                       {areasData.map(a=><SelectItem key={a.id} value={String(a.id)}>{a.nombre}</SelectItem>)}
                     </SelectContent>
                   </Select>
@@ -313,7 +305,7 @@ export function ProcesosPage() {
                 <div className="space-y-6 pt-1">
                   {isLoadingProcesos || isFetching ? (
                     <div className="p-16 border rounded-xl bg-card shadow-2xs text-center space-y-3">
-                      <Loader2 className="h-8 w-8 animate-spin text-red-700 mx-auto" />
+                      <Loader2 className="h-8 w-8 animate-spin text-brand-red mx-auto" />
                       <p className="text-sm font-semibold text-muted-foreground">
                         Cargando estantes y procedimientos oficiales...
                       </p>
@@ -344,7 +336,7 @@ export function ProcesosPage() {
                             Prueba modificando los términos de búsqueda o registra un nuevo procedimiento con el botón superior.
                           </p>
                           <Button variant="outline" size="sm" onClick={handleClearFilters}>
-                            Restablecer Filtros
+                            Restablecer filtros
                           </Button>
                         </div>
                       )}

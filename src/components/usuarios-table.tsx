@@ -107,12 +107,12 @@ export function UsuariosTable() {
             <TableHead className="w-12">Foto</TableHead>
             <TableHead>DNI</TableHead>
             <TableHead>Username</TableHead>
-            <TableHead>Nombres y Apellidos</TableHead>
+            <TableHead>Nombres y apellidos</TableHead>
             <TableHead>Correo</TableHead>
             <TableHead>Rol</TableHead>
             <TableHead>Área</TableHead>
             <TableHead>Estado</TableHead>
-            <TableHead className="text-right">Acciones</TableHead>
+            <TableHead data-acciones className="text-right">Acciones</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -130,11 +130,11 @@ export function UsuariosTable() {
                 <TableRow key={user.id} className="hover:bg-muted/40 transition-colors">
                   <TableCell>
                     <Avatar
-                      className="h-8 w-8 border cursor-pointer hover:ring-2 hover:ring-red-700/50 transition-all"
+                      className="h-8 w-8 border cursor-pointer hover:ring-2 hover:ring-brand-red/50 transition-all"
                       onClick={() => handleOpenDetail(user)}
                     >
                       
-                      <AvatarFallback className="bg-red-50 text-red-700 font-semibold text-xs">
+                      <AvatarFallback className="bg-red-50 text-brand-red font-semibold text-xs">
                         {getInitials(user.nombres, user.apellidoPaterno)}
                       </AvatarFallback>
                     </Avatar>
@@ -143,7 +143,7 @@ export function UsuariosTable() {
                   <TableCell className="font-mono text-sm font-semibold text-slate-800 dark:text-slate-200">
                     {usernameValue}
                   </TableCell>
-                  <TableCell className="font-semibold cursor-pointer hover:text-red-700 transition-colors" onClick={() => handleOpenDetail(user)}>
+                  <TableCell className="font-semibold cursor-pointer hover:text-brand-red transition-colors" onClick={() => handleOpenDetail(user)}>
                     {user.nombres} {user.apellidoPaterno} {user.apellidoMaterno}
                   </TableCell>
                   <TableCell>{user.correoInstitucional}</TableCell>
@@ -173,7 +173,7 @@ export function UsuariosTable() {
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => setUsuarioToReset(user)}>
                           <KeyRoundIcon className="mr-2 h-4 w-4 text-amber-600" />
-                          Resetear Contraseña
+                          Resetear contraseña
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           className="text-destructive focus:bg-destructive/10 focus:text-destructive"

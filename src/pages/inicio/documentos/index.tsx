@@ -1,3 +1,6 @@
+import { FileTextIcon } from "lucide-react"
+import { PageHeader } from "@/components/ui/page-header"
+import { AppTopbar } from "@/components/app-topbar"
 import { Button } from "@/components/ui/button"
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
@@ -23,7 +26,7 @@ export function DocumentosPage() {
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset>
-        <header className="flex h-16 shrink-0 items-center justify-between gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 border-b px-4">
+        <AppTopbar>
           <div className="flex items-center gap-2">
             <SidebarTrigger className="-ml-1" />
             <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
@@ -39,23 +42,20 @@ export function DocumentosPage() {
               </BreadcrumbList>
             </Breadcrumb>
           </div>
-        </header>
-        <div className="flex flex-1 flex-col gap-4 p-4 pt-8">
-          <div className="flex justify-between items-center mb-4">
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight">Gestión de Documentos</h2>
-              <p className="text-sm text-muted-foreground mt-1">Administra la documentación del sistema de gestión de calidad.</p>
-            </div>
-            {tienePermiso('documentos.crear') && (
-              <Button
+        </AppTopbar>
+        <div className="flex flex-1 flex-col gap-4 p-4 md:p-8">
+          <PageHeader
+            icon={<FileTextIcon />}
+            title="Documentos"
+            description="Administra la documentación del sistema de gestión de calidad."
+            actions={<>{tienePermiso('documentos.crear') && (<Button
                 onClick={() => navigate('/inicio/documentos/nuevo')}
-                className="gap-2 bg-red-700 hover:bg-red-800 text-white"
+                className="gap-2"
               >
                 <PlusIcon className="h-4 w-4" />
-                Subir Nuevo Documento
-              </Button>
-            )}
-          </div>
+                Subir documento
+              </Button>)}</>}
+          />
           <DocumentosTable />
         </div>
       </SidebarInset>

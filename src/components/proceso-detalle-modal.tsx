@@ -85,7 +85,7 @@ export function ProcesoDetalleModal({ proceso, open, onOpenChange }: ProcesoDeta
                   <Building2 className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Área Pertenece</p>
+                  <p className="text-xs font-semibold text-muted-foreground">Área Pertenece</p>
                   <p className="text-sm font-medium text-foreground mt-0.5">{proceso.area?.nombre ?? "—"}</p>
                 </div>
               </CardContent>
@@ -97,7 +97,7 @@ export function ProcesoDetalleModal({ proceso, open, onOpenChange }: ProcesoDeta
                   <User className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Responsable del Proceso</p>
+                  <p className="text-xs font-semibold text-muted-foreground">Responsable del Proceso</p>
                   <p className="text-sm font-medium text-foreground mt-0.5">{responsableName}</p>
                 </div>
               </CardContent>
@@ -108,7 +108,7 @@ export function ProcesoDetalleModal({ proceso, open, onOpenChange }: ProcesoDeta
           {proceso.objetivo && (
             <Card className="bg-primary/5 border-primary/15">
               <CardContent className="p-4 space-y-1.5">
-                <div className="flex items-center gap-2 text-primary font-semibold text-xs uppercase tracking-wider">
+                <div className="flex items-center gap-2 text-primary font-semibold text-xs">
                   <Target className="h-3.5 w-3.5" />
                   Objetivo del Proceso
                 </div>
@@ -121,7 +121,7 @@ export function ProcesoDetalleModal({ proceso, open, onOpenChange }: ProcesoDeta
           {proceso.descripcion && !proceso.objetivo && (
             <Card className="bg-muted/20 border-muted">
               <CardContent className="p-4 space-y-1.5">
-                <div className="flex items-center gap-2 text-muted-foreground font-semibold text-xs uppercase tracking-wider">
+                <div className="flex items-center gap-2 text-muted-foreground font-semibold text-xs">
                   <FileText className="h-3.5 w-3.5" />
                   Detalles Adicionales
                 </div>
@@ -204,7 +204,7 @@ export function ProcesoDetalleModal({ proceso, open, onOpenChange }: ProcesoDeta
                       <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold text-xs shadow-sm z-10">
                         {paso.orden}
                       </div>
-                      <div className="flex-1 rounded-lg border bg-card p-3 shadow-xs transition-colors hover:border-primary/40">
+                      <div className="flex-1 rounded-lg border bg-card p-3 shadow-[0_1px_2px_rgba(16,24,40,.04)] transition-colors hover:border-primary/40">
                         <div className="flex items-center justify-between gap-2">
                           <p className="font-medium text-sm text-foreground">{paso.nombre}</p>
                           {respPaso && (

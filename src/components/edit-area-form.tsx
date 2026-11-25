@@ -78,7 +78,7 @@ export function EditAreaForm({
   return (
     <Card className={cn("w-full max-w-2xl mx-auto", className)} {...props}>
       <CardHeader>
-        <CardTitle>Editar Área</CardTitle>
+        <CardTitle>Editar área</CardTitle>
         <CardDescription>
           Modifica la información y estado de esta área.
         </CardDescription>
@@ -88,11 +88,11 @@ export function EditAreaForm({
           <FieldGroup>
             <div className="grid grid-cols-1 gap-4">
               <Field>
-                <FieldLabel htmlFor="nombre">Nombre del Área</FieldLabel>
-                <Input id="nombre" name="nombre" defaultValue={area.nombre} className="uppercase" placeholder="EJ. RECURSOS HUMANOS" maxLength={100} required />
+                <FieldLabel htmlFor="nombre">Nombre del área</FieldLabel>
+                <Input id="nombre" name="nombre" defaultValue={area.nombre} className="" placeholder="EJ. RECURSOS HUMANOS" maxLength={100} required />
               </Field>
               <Field>
-                <FieldLabel htmlFor="tipo">Tipo de Área</FieldLabel>
+                <FieldLabel htmlFor="tipo">Tipo de área</FieldLabel>
                 <Select value={tipo} onValueChange={(v) => v != null && setTipo(v)}>
                   <SelectTrigger id="tipo">
                     <SelectValue placeholder="Selecciona un tipo" />
@@ -132,7 +132,7 @@ export function EditAreaForm({
               </Button>
               <Button type="submit" disabled={isUpdating}>
                 {isUpdating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Guardar Cambios
+                Guardar cambios
               </Button>
             </div>
           </FieldGroup>

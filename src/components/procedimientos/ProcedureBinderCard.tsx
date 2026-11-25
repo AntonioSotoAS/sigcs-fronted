@@ -84,7 +84,7 @@ export const ProcedureBinderCard: React.FC<ProcedureBinderCardProps> = ({
         spineBg: 'bg-gradient-to-r from-red-950 via-red-700 to-red-900 text-white',
         border: 'border-red-900/60',
         ringOuter: 'border-zinc-300 bg-gradient-to-b from-zinc-200 via-zinc-400 to-zinc-500',
-        areaIcon: <Users className="h-3 w-3 text-red-700 shrink-0" />,
+        areaIcon: <Users className="h-3 w-3 text-brand-red shrink-0" />,
       };
     }
     if (a.includes('sala') || a.includes('civil') || a.includes('jurisdic')) {
@@ -152,7 +152,7 @@ export const ProcedureBinderCard: React.FC<ProcedureBinderCardProps> = ({
         <div className="my-auto rounded-[3px] bg-white text-zinc-900 p-2.5 h-[225px] md:h-[235px] flex flex-col justify-between shadow-[inset_0_1px_3px_rgba(0,0,0,0.2),0_1px_2px_rgba(0,0,0,0.15)] border border-zinc-300/80">
           {/* CÓDIGO DEL PROCEDIMIENTO */}
           <div className="text-center border-b border-zinc-200 pb-1.5">
-            <p className="text-xs md:text-sm font-extrabold font-mono text-red-700 tracking-wider">
+            <p className="text-xs md:text-sm font-extrabold font-mono text-brand-red tracking-wider">
               {procedimiento.codigo}
             </p>
           </div>
@@ -172,7 +172,7 @@ export const ProcedureBinderCard: React.FC<ProcedureBinderCardProps> = ({
             <div className="flex items-center justify-center gap-1">
               {theme.areaIcon}
               <p
-                className="text-[9px] md:text-[10px] font-bold uppercase tracking-wider text-zinc-600 truncate max-w-[105px]"
+                className="text-[9px] md:text-[10px] font-bold text-zinc-600 truncate max-w-[105px]"
                 title={areaNombre}
               >
                 {areaNombre}
@@ -191,7 +191,7 @@ export const ProcedureBinderCard: React.FC<ProcedureBinderCardProps> = ({
             {/* PILL DE ESTADO */}
             <div className="flex justify-center pt-0.5">
               <span
-                className={`text-[9px] md:text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full tracking-wide ${badge.className}`}
+                className={`text-[9px] md:text-[10px] font-bold px-2.5 py-0.5 rounded-full tracking-wide ${badge.className}`}
               >
                 {badge.label}
               </span>
@@ -213,7 +213,7 @@ export const ProcedureBinderCard: React.FC<ProcedureBinderCardProps> = ({
 
         {/* Botón flotante de acción rápida en hover */}
         <div className="absolute -top-3 right-2 opacity-0 group-hover:opacity-100 transition-all duration-200 transform translate-y-1 group-hover:translate-y-0 z-20">
-          <div className="p-1 rounded-full bg-red-600 text-white shadow-lg hover:bg-red-700">
+          <div className="p-1 rounded-full bg-red-600 text-white shadow-lg hover:bg-brand-red">
             <Eye className="h-3.5 w-3.5" />
           </div>
         </div>

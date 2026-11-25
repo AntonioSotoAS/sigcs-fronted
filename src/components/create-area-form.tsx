@@ -47,7 +47,7 @@ export function CreateAreaForm({
   return (
     <Card className={cn("w-full max-w-2xl mx-auto", className)} {...props}>
       <CardHeader>
-        <CardTitle>Crear Nueva Área</CardTitle>
+        <CardTitle>Crear nueva área</CardTitle>
         <CardDescription>
           Configura una nueva área para clasificar la gestión de la institución.
         </CardDescription>
@@ -57,11 +57,11 @@ export function CreateAreaForm({
           <FieldGroup>
             <div className="grid grid-cols-1 gap-4">
               <Field>
-                <FieldLabel htmlFor="nombre">Nombre del Área</FieldLabel>
-                <Input id="nombre" name="nombre" className="uppercase" placeholder="EJ. RECURSOS HUMANOS" maxLength={100} required />
+                <FieldLabel htmlFor="nombre">Nombre del área</FieldLabel>
+                <Input id="nombre" name="nombre" className="" placeholder="EJ. RECURSOS HUMANOS" maxLength={100} required />
               </Field>
               <Field>
-                <FieldLabel htmlFor="tipo">Tipo de Área</FieldLabel>
+                <FieldLabel htmlFor="tipo">Tipo de área</FieldLabel>
                 <Select value={tipo} onValueChange={(v) => v != null && setTipo(v)}>
                   <SelectTrigger id="tipo">
                     <SelectValue placeholder="Selecciona un tipo" />
@@ -101,7 +101,7 @@ export function CreateAreaForm({
               </Button>
               <Button type="submit" disabled={isLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Guardar Área
+                Guardar área
               </Button>
             </div>
           </FieldGroup>

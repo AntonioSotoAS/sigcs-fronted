@@ -71,9 +71,9 @@ export function UnidadesGestionTable() {
               <TableHead>Nombre de la Unidad</TableHead>
               <TableHead>Año (ISO)</TableHead>
               <TableHead>Manual SGC</TableHead>
-              <TableHead>Áreas Asignadas</TableHead>
+              <TableHead>Áreas asignadas</TableHead>
               <TableHead>Estado</TableHead>
-              <TableHead className="text-right">Acciones</TableHead>
+              <TableHead data-acciones className="text-right">Acciones</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -85,7 +85,7 @@ export function UnidadesGestionTable() {
 
               return (
                 <TableRow key={ug.id} className="hover:bg-muted/40 transition-colors">
-                  <TableCell className="font-mono text-xs font-bold text-red-700 whitespace-nowrap">
+                  <TableCell className="font-mono text-xs font-bold text-brand-red whitespace-nowrap">
                     {ug.codigo}
                   </TableCell>
                   <TableCell>
@@ -108,11 +108,11 @@ export function UnidadesGestionTable() {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleViewManual(ug.id)}
-                        className="h-7 px-2 text-xs font-semibold text-red-700 hover:bg-red-50 gap-1 border border-red-200"
+                        className="h-7 px-2 text-xs font-semibold text-brand-red hover:bg-red-50 gap-1 border border-red-200"
                         title="Ver Manual General de Gestión de Calidad"
                       >
                         <BookOpen className="h-3.5 w-3.5" />
-                        Ver Manual
+                        Ver manual
                       </Button>
                     ) : (
                       <span className="text-[11px] text-muted-foreground italic">Sin manual</span>
@@ -157,7 +157,7 @@ export function UnidadesGestionTable() {
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onClick={() => setSelectedUnidad(ug)}>
                           <EyeIcon className="mr-2 h-4 w-4 text-blue-600" />
-                          Ver Detalle
+                          Ver detalle
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => navigate(`/inicio/unidades-gestion/${ug.id}/editar`)}>
                           <PencilIcon className="mr-2 h-4 w-4" />
@@ -223,11 +223,11 @@ export function UnidadesGestionTable() {
             {selectedUnidad?.pathManual && (
               <div className="p-4 border rounded-xl bg-red-50/30 border-red-200 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="p-2.5 rounded-lg bg-red-700 text-white shrink-0">
+                  <div className="p-2.5 rounded-lg bg-brand-red text-white shrink-0">
                     <BookOpen className="h-5 w-5" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-bold uppercase tracking-wider text-red-900">
+                    <p className="text-xs font-bold text-red-900">
                       Manual General de Gestión de Calidad (SGC)
                     </p>
                     <p className="text-xs text-muted-foreground truncate">
@@ -241,16 +241,16 @@ export function UnidadesGestionTable() {
                     variant="ghost"
                     size="sm"
                     onClick={() => handleViewManual(selectedUnidad.id)}
-                    className="text-xs font-semibold text-red-700 hover:bg-red-100 gap-1"
+                    className="text-xs font-semibold text-brand-red hover:bg-red-100 gap-1"
                   >
                     <EyeIcon className="h-4 w-4" />
-                    Ver Manual
+                    Ver manual
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => handleDownloadManual(selectedUnidad.id)}
-                    className="text-xs font-semibold border-red-300 text-red-800 hover:bg-red-50 gap-1"
+                    className="text-xs font-semibold border-red-300 text-brand-red-dark hover:bg-red-50 gap-1"
                   >
                     <DownloadIcon className="h-4 w-4" />
                     Descargar
@@ -260,12 +260,12 @@ export function UnidadesGestionTable() {
             )}
 
             <div>
-              <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wider mb-2">Descripción</h4>
+              <h4 className="font-semibold text-sm text-muted-foreground mb-2">Descripción</h4>
               <p className="text-sm">{selectedUnidad?.descripcion || <span className="italic text-muted-foreground">Sin descripción</span>}</p>
             </div>
 
             <div>
-              <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wider mb-2">Alcance del SGC</h4>
+              <h4 className="font-semibold text-sm text-muted-foreground mb-2">Alcance del SGC</h4>
               <div className="bg-muted p-4 rounded-md text-sm whitespace-pre-wrap">
                 {selectedUnidad?.alcance || <span className="italic text-muted-foreground">Sin alcance general definido</span>}
               </div>
@@ -274,14 +274,14 @@ export function UnidadesGestionTable() {
             {/* Servicios y Alcances ISO */}
             {selectedUnidad?.alcances && selectedUnidad.alcances.length > 0 && (
               <div>
-                <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
+                <h4 className="font-semibold text-sm text-muted-foreground mb-3 flex items-center gap-2">
                   <ShieldCheck className="h-4 w-4 text-amber-600" />
                   Servicios Incluidos en el Alcance ISO ({selectedUnidad.alcances.length})
                 </h4>
                 <div className="space-y-2">
                   {selectedUnidad.alcances.map((alc, index) => (
                     <div key={index} className="p-3 border rounded-lg bg-card shadow-2xs">
-                      <p className="text-xs font-bold text-red-700 uppercase tracking-wide">{alc.servicio}</p>
+                      <p className="text-xs font-bold text-brand-red tracking-wide">{alc.servicio}</p>
                       {alc.descripcion && (
                         <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{alc.descripcion}</p>
                       )}
@@ -292,7 +292,7 @@ export function UnidadesGestionTable() {
             )}
 
             <div>
-              <h4 className="font-semibold text-sm text-muted-foreground uppercase tracking-wider mb-4">Áreas Involucradas</h4>
+              <h4 className="font-semibold text-sm text-muted-foreground mb-4">Áreas Involucradas</h4>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {/* Estratégicas */}

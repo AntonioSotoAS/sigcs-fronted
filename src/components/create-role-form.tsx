@@ -38,7 +38,7 @@ export function CreateRoleForm({
   return (
     <Card className={cn("w-full max-w-2xl mx-auto", className)} {...props}>
       <CardHeader>
-        <CardTitle>Crear Nuevo Rol</CardTitle>
+        <CardTitle>Crear nuevo rol</CardTitle>
         <CardDescription>
           Configura un nuevo rol para el sistema y asígnale los permisos base.
         </CardDescription>
@@ -48,7 +48,7 @@ export function CreateRoleForm({
           <FieldGroup>
             <div className="grid grid-cols-1 gap-4">
               <Field>
-                <FieldLabel htmlFor="nombre">Nombre del Rol</FieldLabel>
+                <FieldLabel htmlFor="nombre">Nombre del rol</FieldLabel>
                 <Input id="nombre" name="nombre" placeholder="ej. SUPERADMIN" maxLength={50} required />
               </Field>
               <Field>
@@ -75,7 +75,7 @@ export function CreateRoleForm({
               </Button>
               <Button type="submit" disabled={isLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Guardar Rol
+                Guardar rol
               </Button>
             </div>
           </FieldGroup>

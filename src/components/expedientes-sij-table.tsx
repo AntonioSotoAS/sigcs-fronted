@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header"
 import { useState } from 'react';
 import {
   Card,
@@ -184,58 +185,36 @@ export function ExpedientesSijTable({
 
   return (
     <div className={`w-full max-w-full min-w-0 space-y-4 overflow-hidden ${className}`}>
-      {/* 1. Header Banner Institucional con Conexión ODBC */}
-      <Card className="border shadow-xs bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white overflow-hidden relative">
-        <div className="absolute top-0 right-0 -mt-6 -mr-6 h-36 w-36 rounded-full bg-blue-500/10 blur-xl pointer-events-none" />
-        <CardContent className="p-4 md:p-5 relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/30 text-[11px] font-semibold gap-1.5 py-0.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                Conexión ODBC Sybase SQL Anywhere (SIJ) Activa
-              </Badge>
-              <Badge variant="outline" className="text-slate-300 border-slate-600 text-[11px] py-0.5">
-                Instancia 602 • 2° Sala Civil
-              </Badge>
-            </div>
-            <h2 className="text-lg md:text-xl font-extrabold tracking-tight text-white flex items-center gap-2">
-              <Scale className="h-5 w-5 text-amber-400 shrink-0" />
-              <span>Flujo Jurisdiccional • Segunda Sala Civil</span>
-            </h2>
-            <p className="text-xs text-slate-300">
-              Tiempos de calificación, duración en sala y sentencias de vista bajo alcance ISO 9001:2015.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => refetch()}
-              disabled={isFetching}
-              className="bg-white/10 hover:bg-white/20 text-white border-white/20 text-xs gap-1.5 font-medium h-8"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`} />
-              <span>{isFetching ? 'Consultando...' : 'Actualizar'}</span>
-            </Button>
-            <Button
-              size="sm"
-              onClick={handleExportCSV}
-              className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs gap-1.5 shadow-sm h-8"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>Exportar Excel</span>
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      {/* 1. Cabecera */}
+      <PageHeader
+        icon={<Scale />}
+        title="Flujo jurisdiccional"
+        description="Tiempos de calificación, duración en sala y sentencias de vista (alcance ISO 9001:2015)."
+        badges={<>
+          <span className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#E7F6EF] px-2 py-0.5 text-[0.74rem] font-semibold text-[#0B7A55]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#0E9F6E]" />
+            Conexión SIJ activa
+          </span>
+          <span className="rounded-[8px] bg-[#F1F2F6] px-2 py-0.5 text-[0.74rem] font-semibold text-brand-slate">Instancia 602 · 2.ª Sala Civil</span>
+        </>}
+        actions={<>
+          <Button variant="outline" onClick={() => refetch()} disabled={isFetching} className="gap-1.5">
+            <RefreshCw className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`} />
+            <span>{isFetching ? 'Consultando…' : 'Actualizar'}</span>
+          </Button>
+          <Button onClick={handleExportCSV} className="gap-1.5">
+            <Download className="h-4 w-4" />
+            <span>Exportar a Excel</span>
+          </Button>
+        </>}
+      />
 
       {/* 2. Tarjetas KPI Compactas */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 w-full">
         <Card className="border shadow-2xs">
           <CardContent className="p-3.5">
             <div className="flex items-center justify-between text-muted-foreground mb-1">
-              <span className="text-xs font-semibold uppercase tracking-wider">Total Expedientes</span>
+              <span className="text-xs font-semibold">Total Expedientes</span>
               <FolderKanban className="h-4 w-4 text-blue-600 shrink-0" />
             </div>
             <p className="text-2xl font-extrabold text-foreground">{kpis.totalExpedientes}</p>
@@ -250,7 +229,7 @@ export function ExpedientesSijTable({
         <Card className="border shadow-2xs">
           <CardContent className="p-3.5">
             <div className="flex items-center justify-between text-muted-foreground mb-1">
-              <span className="text-xs font-semibold uppercase tracking-wider">Prom. Calificación</span>
+              <span className="text-xs font-semibold">Prom. Calificación</span>
               <Clock className="h-4 w-4 text-amber-600 shrink-0" />
             </div>
             <p className="text-2xl font-extrabold text-foreground">
@@ -265,7 +244,7 @@ export function ExpedientesSijTable({
         <Card className="border shadow-2xs">
           <CardContent className="p-3.5">
             <div className="flex items-center justify-between text-muted-foreground mb-1">
-              <span className="text-xs font-semibold uppercase tracking-wider">Prom. Duración Sala</span>
+              <span className="text-xs font-semibold">Prom. Duración Sala</span>
               <Building2 className="h-4 w-4 text-indigo-600 shrink-0" />
             </div>
             <p className="text-2xl font-extrabold text-foreground">
@@ -280,7 +259,7 @@ export function ExpedientesSijTable({
         <Card className="border shadow-2xs">
           <CardContent className="p-3.5">
             <div className="flex items-center justify-between text-muted-foreground mb-1">
-              <span className="text-xs font-semibold uppercase tracking-wider">Sentencias Emitidas</span>
+              <span className="text-xs font-semibold">Sentencias Emitidas</span>
               <CheckCircle className="h-4 w-4 text-emerald-600 shrink-0" />
             </div>
             <p className="text-2xl font-extrabold text-emerald-700 dark:text-emerald-400">
@@ -349,7 +328,7 @@ export function ExpedientesSijTable({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="754">Ley 30364 - Violencia (754)</SelectItem>
-                    <SelectItem value="all">Todos los Procesos</SelectItem>
+                    <SelectItem value="all">Todos los procesos</SelectItem>
                     <SelectItem value="009">Constitucional (009)</SelectItem>
                     <SelectItem value="022">Conocimiento (022)</SelectItem>
                     <SelectItem value="069">Especial (069)</SelectItem>
@@ -439,7 +418,7 @@ export function ExpedientesSijTable({
                   Juzg. Origen
                 </TableHead>
                 <TableHead className="font-extrabold text-foreground w-[210px] min-w-[190px]">
-                  Juzgado Actual
+                  Juzgado actual
                 </TableHead>
                 <TableHead className="font-extrabold text-foreground w-[85px] min-w-[80px] text-center">
                   F. Ingreso
@@ -451,7 +430,7 @@ export function ExpedientesSijTable({
                   T. Calif.
                 </TableHead>
                 <TableHead className="font-extrabold text-foreground w-[115px] min-w-[105px]">
-                  Acto Procesal
+                  Acto procesal
                 </TableHead>
                 <TableHead className="font-extrabold text-foreground w-[85px] min-w-[80px] text-center">
                   F. Sentencia
@@ -491,7 +470,7 @@ export function ExpedientesSijTable({
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                       : duracionDias <= 60
                         ? 'bg-amber-50 text-amber-700 border-amber-200'
-                        : 'bg-red-50 text-red-700 border-red-200';
+                        : 'bg-red-50 text-brand-red border-red-200';
 
                   const calificaDias = exp.t_califica;
                   const calificaBadgeColor =
@@ -499,7 +478,7 @@ export function ExpedientesSijTable({
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                       : calificaDias !== null && calificaDias <= 10
                         ? 'bg-amber-50 text-amber-700 border-amber-200'
-                        : 'bg-red-50 text-red-700 border-red-200';
+                        : 'bg-red-50 text-brand-red border-red-200';
 
                   return (
                     <TableRow
@@ -654,21 +633,21 @@ export function ExpedientesSijTable({
             <div className="space-y-4 pt-2 text-xs">
               <div className="grid grid-cols-2 gap-3 p-3 bg-muted/30 rounded-lg border">
                 <div>
-                  <span className="text-muted-foreground block text-[10px] uppercase font-bold">Materia / Proceso</span>
+                  <span className="text-muted-foreground block text-[10px] font-bold">Materia / Proceso</span>
                   <span className="font-semibold text-foreground text-sm">{selectedExpediente.x_desc_proceso}</span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground block text-[10px] uppercase font-bold">Acto Procesal</span>
+                  <span className="text-muted-foreground block text-[10px] font-bold">Acto Procesal</span>
                   <span className="font-semibold text-foreground text-sm">
                     {selectedExpediente.acto_procesal || '-'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground block text-[10px] uppercase font-bold">Juzgado de Origen</span>
+                  <span className="text-muted-foreground block text-[10px] font-bold">Juzgado de Origen</span>
                   <span className="font-medium text-foreground">{selectedExpediente.juz_origen}</span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground block text-[10px] uppercase font-bold">Juzgado Actual</span>
+                  <span className="text-muted-foreground block text-[10px] font-bold">Juzgado Actual</span>
                   <span className="font-medium text-foreground">{selectedExpediente.juz_actual}</span>
                 </div>
               </div>

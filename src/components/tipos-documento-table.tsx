@@ -64,9 +64,9 @@ export function TiposDocumentoTable() {
   return (
     <div className="space-y-4">
       <div className="flex justify-end">
-        <Button onClick={handleOpenCreate} className="gap-2 bg-red-700 hover:bg-red-800 text-white">
+        <Button onClick={handleOpenCreate} className="gap-2">
           <PlusIcon className="h-4 w-4" />
-          Nuevo Tipo de Documento
+          Nuevo tipo de documento
         </Button>
       </div>
 
@@ -75,9 +75,9 @@ export function TiposDocumentoTable() {
           <TableHeader>
             <TableRow>
               <TableHead className="w-16">ID</TableHead>
-              <TableHead>Nombre del Tipo</TableHead>
+              <TableHead>Nombre del tipo</TableHead>
               <TableHead>Estado</TableHead>
-              <TableHead className="text-right">Acciones</TableHead>
+              <TableHead data-acciones className="text-right">Acciones</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

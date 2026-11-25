@@ -118,7 +118,7 @@ export function PasoFormModal({ open, onOpenChange, initialData, onSave }: PasoF
             <Button
               type="button"
               onClick={handleConfirm}
-              className="bg-red-700 hover:bg-red-800 text-white font-semibold"
+              className=" font-semibold"
             >
               {initialData ? "Actualizar en la lista" : "Añadir paso a la lista"}
             </Button>

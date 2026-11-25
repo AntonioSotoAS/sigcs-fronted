@@ -78,7 +78,7 @@ export function TipoDocumentoFormModal({ open, onOpenChange, initialData }: Tipo
           <FieldGroup className="space-y-4">
             <Field>
               <FieldLabel htmlFor="tipoNombre">
-                Nombre del Tipo de Documento <span className="text-destructive">*</span>
+                Nombre del tipo de documento <span className="text-destructive">*</span>
               </FieldLabel>
               <Input
                 id="tipoNombre"
