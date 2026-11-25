@@ -1,3 +1,4 @@
+import { HistorialVersiones } from '@/components/procedimientos/VersionesProcedimiento';
 import {useArchivoAutorizado, usePdfProcedimiento} from '@/modules/archivos/useArchivoAutorizado';
 import React, { useState } from 'react';
 import {
@@ -362,15 +363,7 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
         </div>
       ) : (
         /* PESTAÑA HISTORIAL DE VERSIONES */
-        <div className="p-6 border rounded-xl bg-card space-y-3">
-          <h3 className="text-sm font-bold flex items-center gap-2">
-            <History className="h-4 w-4 text-amber-600" />
-            <span>Historial de Revisiones y Cambios</span>
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            Versión registrada: <strong>v{procedimiento.version || '1.0'}</strong> • Registrado en {fechaAprobacion}.
-          </p>
-        </div>
+        <HistorialVersiones procedimiento={procedimiento} />
       )}
 
       {/* 4. SECCIÓN INFERIOR: INFORMACIÓN DEL PROCEDIMIENTO (METADATOS IDÉNTICOS AL MOCKUP) */}

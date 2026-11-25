@@ -1,3 +1,4 @@
+import { HistorialVersiones } from '@/components/procedimientos/VersionesProcedimiento';
 import React from 'react';
 import {
   ArrowLeft,
@@ -212,6 +213,8 @@ export const ProcedureCoverView: React.FC<ProcedureCoverViewProps> = ({
           </div>
         </div>
       </div>
+      {/* HISTORIAL DE VERSIONES */}
+      <HistorialVersiones procedimiento={procedimiento} />
     </div>
   );
 };

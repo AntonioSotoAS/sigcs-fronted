@@ -33,7 +33,7 @@ export function DashboardOverview() {
     const { gestionId, tienePermiso } = usePermisosGestion();
     const user = useAppSelector(s => s.auth.user);
     const docs = useGetDocumentosQuery(gestionId && tienePermiso('documentos.leer') ? { unidadGestionId: gestionId, page: 1, limit: 5 } : skipToken);
-    const procs = useGetProcedimientosQuery(gestionId && tienePermiso('procedimientos.leer') ? { unidadGestionId: gestionId, page: 1, limit: 5 } : skipToken);
+    const procs = useGetProcedimientosQuery(gestionId && tienePermiso('procedimientos.leer') ? { unidadGestionId: gestionId, soloPrincipales: true, page: 1, limit: 5 } : skipToken);
     const items = docs.currentData ? (Array.isArray(docs.currentData) ? docs.currentData : docs.currentData.items) : [];
     const ps = procs.currentData?.items || [];
     const superadmin = esSuperadmin(user);

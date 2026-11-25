@@ -71,7 +71,7 @@ export function ProcesosPage() {
   const [selectedProceso, setSelectedProceso] = useState<Procedimiento | null>(null);
 
   // Consulta de procedimientos 100% REALES de la Base de Datos
-  const { currentData: dbData, isLoading: isLoadingProcesos, isFetching, isError, refetch } = useGetProcesosQuery(gestionId?{unidadGestionId:gestionId,page,limit:20,search:search.trim()||undefined,areaId:selectedArea==='ALL'?undefined:Number(selectedArea)}:skipToken);
+  const { currentData: dbData, isLoading: isLoadingProcesos, isFetching, isError, refetch } = useGetProcesosQuery(gestionId?{unidadGestionId:gestionId,soloPrincipales:true,page,limit:20,search:search.trim()||undefined,areaId:selectedArea==='ALL'?undefined:Number(selectedArea)}:skipToken);
   const dbProcesos: Procedimiento[] = useMemo(() => {
     if (!dbData) return [];
     return Array.isArray(dbData) ? dbData : (dbData.items || []);

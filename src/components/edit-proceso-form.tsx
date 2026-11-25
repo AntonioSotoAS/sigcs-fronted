@@ -11,6 +11,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { EditorCamposProcedimiento } from '@/components/procedimientos/editor/EditorCamposProcedimiento';
 import { EditorPasoDialog } from '@/components/procedimientos/editor/EditorPasoDialog';
 import { EditorArchivosProcedimiento } from '@/components/procedimientos/editor/EditorArchivosProcedimiento';
+import { NuevaVersionButton, HistorialVersiones, AvisoVersionHistorica } from '@/components/procedimientos/VersionesProcedimiento';
 import { useEditorGestion } from '@/modules/procedimiento/editor/useEditorGestion';
 import { useEditorProcedimientoQuery, useEditorGuardarMutation, useEditorAgregarPasoMutation, useEditorDesactivarPasoMutation } from '@/modules/procedimiento/editor/editorApi';
 import { datosEdicion, mensajeError, type EditorCampos, type EditorPaso, type EditorProcedimiento } from '@/modules/procedimiento/editor/editorLogic';
@@ -69,8 +70,9 @@ function EditorCargado({ proceso, contexto, actualizando, className, ...props }:
     catch (error) { toast.error(mensajeError(error)); }
   };
   return <div className={cn('mx-auto flex w-full max-w-5xl flex-col gap-6', className)}>
+    <AvisoVersionHistorica procedimiento={proceso} modo="editar" />
     <form {...props} onSubmit={registrarDatos}>
-      <Card><CardHeader className="border-b"><CardTitle className="text-base">Información general del procedimiento</CardTitle></CardHeader><CardContent className="space-y-5 pt-5">
+      <Card><CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b"><div><CardTitle className="text-base">Información general del procedimiento</CardTitle><p className="mt-1 text-xs text-muted-foreground">Versión <strong className="font-mono text-foreground">{proceso.version}</strong> · {proceso.esPrincipal === false ? 'histórica' : 'vigente'}. Si el procedimiento cambió, crea una nueva versión para conservar el PDF y los formatos actuales.</p></div><NuevaVersionButton procedimiento={proceso} /></CardHeader><CardContent className="space-y-5 pt-5">
         <div className="grid gap-4 md:grid-cols-3"><div><label className="text-sm font-medium">Código</label><Input aria-label="Código del procedimiento" value={proceso.codigo} readOnly /></div><div><label className="text-sm font-medium">Versión</label><Input aria-label="Versión del procedimiento" value={proceso.version} readOnly /></div><div><label className="text-sm font-medium">Gestión propietaria</label><Input aria-label="Gestión propietaria" value={contexto.gestion!.nombre} readOnly /></div></div>
         <EditorCamposProcedimiento value={campos} onChange={setCampos} areas={contexto.areas} miembros={contexto.miembros} disabled={busy} />
         <div className="flex justify-end gap-3"><Button type="button" variant="outline" disabled={busy} onClick={() => navigate('/inicio/procesos')}>Volver a procedimientos</Button><Button type="submit" disabled={busy} className="gap-2 bg-brand-red text-white hover:bg-brand-red-dark">{guardadoState.isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Guardar datos generales</Button></div>
@@ -82,5 +84,6 @@ function EditorCargado({ proceso, contexto, actualizando, className, ...props }:
     </CardContent></Card>
     <EditorPasoDialog open={modal} onOpenChange={setModal} miembros={contexto.miembros} busy={busy} persistente onSave={registrarPaso} />
     <EditorArchivosProcedimiento procedimiento={proceso} puedeGestionar={contexto.puede('procedimientos.gestionar_archivos')} disabled={busy} />
+    <HistorialVersiones procedimiento={proceso} modo="editar" />
   </div>;
 }

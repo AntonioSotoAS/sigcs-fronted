@@ -19,7 +19,7 @@ export function ProcedimientoCombobox({ value, onChange, disabled, className, pl
     const [page, setPage] = useState(1);
     const [search, setSearch] = useState('');
     const puede = tienePermiso('procedimientos.leer');
-    const q = useGetProcedimientosQuery(gestionId && puede ? { unidadGestionId: gestionId, areaId, search: search.trim() || undefined, page, limit: 20 } : skipToken);
+    const q = useGetProcedimientosQuery(gestionId && puede ? { unidadGestionId: gestionId, soloPrincipales: true, areaId, search: search.trim() || undefined, page, limit: 20 } : skipToken);
     const selected = useGetProcedimientoQuery(value && puede ? value : skipToken);
     const items: Procedimiento[] = q.currentData?.items || [];
     const elegido = selected.currentData && selected.currentData.unidadGestion?.id === gestionId ? selected.currentData : undefined;

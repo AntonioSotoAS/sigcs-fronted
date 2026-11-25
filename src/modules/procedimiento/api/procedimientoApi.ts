@@ -19,6 +19,27 @@ export interface ProcedimientoQueryParams {
   unidadGestionId?: number;
   fechaInicio?: string;
   fechaFin?: string;
+  /** Solo la versión vigente (principal) de cada código */
+  soloPrincipales?: boolean;
+}
+
+export interface VersionProcedimiento {
+  id: number;
+  codigo: string;
+  version: string;
+  nombre: string;
+  esPrincipal: boolean;
+  tienePdf: boolean;
+  totalFormatos: number;
+  responsable: { id: number; nombres: string; apellidoPaterno?: string } | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NuevaVersionDto {
+  version: string;
+  esPrincipal?: boolean;
+  motivo?: string;
 }
 
 export interface PaginatedProcedimientosResponse {
@@ -77,6 +98,21 @@ export const procedimientoApi = baseApi.injectEndpoints({
         params: params || undefined,
       }),
       providesTags: [{ type: "Proceso", id: "LIST" }],
+    }),
+    getVersionesProcedimiento: builder.query<VersionProcedimiento[], number>({
+      query: (id) => `/procedimiento/${id}/versiones`,
+      providesTags: [{ type: "Proceso", id: "LIST" }],
+    }),
+    crearNuevaVersion: builder.mutation<Procedimiento, { id: number; data: NuevaVersionDto }>({
+      query: ({ id, data }) => ({
+        url: `/procedimiento/${id}/nueva-version`,
+        method: "POST",
+        body: data,
+      }),
+      invalidatesTags: (_result, _error, { id }) => [
+        { type: "Proceso", id },
+        { type: "Proceso", id: "LIST" },
+      ],
     }),
     getProcedimiento: builder.query<Procedimiento, number>({
       query: (id) => `/procedimiento/${id}`,
@@ -146,6 +182,8 @@ export const {
   useGetProcedimientosQuery,
   useGetTareasListQuery,
   useGetProcedimientoQuery,
+  useGetVersionesProcedimientoQuery,
+  useCrearNuevaVersionMutation,
   useCreateProcedimientoMutation,
   useUpdateProcedimientoMutation,
   useDeleteProcedimientoMutation,

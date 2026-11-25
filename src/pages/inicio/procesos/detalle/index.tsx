@@ -1,3 +1,4 @@
+import { HistorialVersiones, AvisoVersionHistorica } from "@/components/procedimientos/VersionesProcedimiento"
 import { AppTopbar } from "@/components/app-topbar"
 import {usePermisosGestion} from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
 import {gestionActivaId} from '@/modules/archivos/archivoLogic';
@@ -155,6 +156,8 @@ export function ProcesoDetallePage() {
         </AppTopbar>
 
         <div className="flex flex-1 flex-col gap-6 p-4 md:p-8 w-full">
+          <AvisoVersionHistorica procedimiento={proceso} />
+
           {/* HEADER CABECERA DEL PROCEDIMIENTO */}
           <div className="bg-card border rounded-[14px] p-6 shadow-xs space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-4">
@@ -169,7 +172,7 @@ export function ProcesoDetallePage() {
                   {proceso.esPrincipal && (
                     <Badge variant="outline" className="text-xs border-amber-500 text-amber-700 bg-amber-50 font-semibold gap-1">
                       <Sparkles className="h-3 w-3 fill-amber-500 text-amber-500" />
-                      Versión Principal
+                      Versión vigente
                     </Badge>
                   )}
                   <Badge variant={proceso.activo ? "default" : "secondary"} className="text-xs">
@@ -179,9 +182,11 @@ export function ProcesoDetallePage() {
                 <h1 className="text-[1.35rem] md:text-[1.6rem] font-extrabold tracking-[-0.025em] text-brand-ink text-foreground pt-1">{proceso.nombre}</h1>
               </div>
 
-              <Button disabled={!tienePermiso('procedimientos.editar')} onClick={() => navigate(`/inicio/procesos/editar/${proceso.id}`)} variant="outline" className="gap-1.5 font-semibold shrink-0">
-                Editar procedimiento
-              </Button>
+              <div className="flex flex-wrap gap-2 shrink-0">
+                <Button disabled={!tienePermiso('procedimientos.editar')} onClick={() => navigate(`/inicio/procesos/editar/${proceso.id}`)} variant="outline" className="gap-1.5 shrink-0">
+                  Editar procedimiento
+                </Button>
+              </div>
             </div>
 
             {/* METADATOS RÁPIDOS */}
@@ -256,6 +261,9 @@ export function ProcesoDetallePage() {
               </CardContent>
             </Card>
           </div>
+
+          {/* HISTORIAL DE VERSIONES */}
+          <HistorialVersiones procedimiento={proceso} />
 
           {/* OBJETIVO Y DESCRIPCIÓN */}
           {(proceso.objetivo || proceso.descripcion) && (

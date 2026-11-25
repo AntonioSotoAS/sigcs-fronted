@@ -127,6 +127,7 @@ export function SolicitudesNuevaPage() {
         puedeLeerProcedimientos
         ? {
           unidadGestionId: gestionId,
+          soloPrincipales: true,
           areaId: Number(selectedAreaDestinoId),
           page: paginaDestino,
           limit: 20,
@@ -144,6 +145,7 @@ export function SolicitudesNuevaPage() {
         puedeLeerProcedimientos
         ? {
           unidadGestionId: gestionId,
+          soloPrincipales: true,
           areaId: Number(selectedAreaSolicitanteId),
           page: paginaOrigen,
           limit: 20,
