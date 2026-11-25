@@ -12,24 +12,16 @@ import {
   LoaderCircleIcon,
   PaperclipIcon,
   PencilIcon,
+  Trash2Icon,
   TriangleAlertIcon,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { SectionCard } from "@/components/ui/section-card"
 import { EmptyState } from "@/components/ui/empty-state"
 import {
-  useCrearNuevaVersionMutation,
+  useDeleteProcedimientoMutation,
   useGetVersionesProcedimientoQuery,
   useUpdateProcedimientoMutation,
   type VersionProcedimiento,
@@ -48,144 +40,22 @@ interface ProcedimientoBase {
   esPrincipal?: boolean
 }
 
-/** Sugiere el siguiente número: 1.0 → 1.1, 2 → 3, 1.9 → 1.10 */
-function siguienteVersion(actual?: string, existentes: string[] = []): string {
-  const base = (actual ?? "1.0").trim()
-  const partes = base.split(".")
-  const ultima = Number(partes[partes.length - 1])
-  let sugerida = Number.isInteger(ultima)
-    ? [...partes.slice(0, -1), String(ultima + 1)].join(".")
-    : `${base}-2`
-  // Evita sugerir una versión que ya existe
-  let intentos = 0
-  while (existentes.includes(sugerida) && intentos < 50) {
-    const p = sugerida.split(".")
-    const n = Number(p[p.length - 1])
-    sugerida = [...p.slice(0, -1), String(n + 1)].join(".")
-    intentos++
-  }
-  return sugerida
-}
-
 const fecha = (iso: string) =>
   new Date(iso).toLocaleDateString("es-PE", { day: "2-digit", month: "short", year: "numeric" })
 
 /* ------------------------------------------------------------------ */
-/* Botón + diálogo "Nueva versión"                                     */
+/* Botón "Nueva versión": abre la pantalla de nueva versión (nada se   */
+/* crea hasta pulsar «Guardar versión» en esa pantalla)                */
 /* ------------------------------------------------------------------ */
 export function NuevaVersionButton({ procedimiento }: { procedimiento: ProcedimientoBase }) {
   const navigate = useNavigate()
   const { tienePermiso } = usePermisosGestion()
-  const { data: versiones = [] } = useGetVersionesProcedimientoQuery(procedimiento.id)
-  const [crear, { isLoading }] = useCrearNuevaVersionMutation()
-
-  const [abierto, setAbierto] = useState(false)
-  const [version, setVersion] = useState("")
-  const [motivo, setMotivo] = useState("")
-  const [vigente, setVigente] = useState(true)
-
-  const abrir = () => {
-    const numeros = versiones.map((v) => v.version)
-    const mayor = versiones.length ? versiones.map((v) => v.version).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).pop() : procedimiento.version
-    setVersion(siguienteVersion(mayor, numeros))
-    setMotivo("")
-    setVigente(true)
-    setAbierto(true)
-  }
-
-  const yaExiste = versiones.some((v) => v.version === version.trim())
-
-  const onSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!version.trim() || yaExiste) return
-    try {
-      const nueva = await crear({
-        id: procedimiento.id,
-        data: { version: version.trim(), esPrincipal: vigente, motivo: motivo.trim() || undefined },
-      }).unwrap()
-      toast.success(`Versión ${nueva.version} creada. Sube ahora el PDF y los formatos actualizados.`)
-      setAbierto(false)
-      navigate(`/inicio/procesos/editar/${nueva.id}`)
-    } catch (error) {
-      toast.error(mensajeError(error, "No se pudo crear la nueva versión."))
-    }
-  }
-
   if (!tienePermiso("procedimientos.crear")) return null
-
   return (
-    <>
-      <Button variant="outline" onClick={abrir} className="gap-1.5 shrink-0">
-        <GitBranchPlusIcon className="h-4 w-4" />
-        Nueva versión
-      </Button>
-
-      <Dialog open={abierto} onOpenChange={setAbierto}>
-        <DialogContent className="sm:max-w-md">
-          <form onSubmit={onSubmit} className="grid gap-5">
-            <DialogHeader>
-              <DialogTitle>Nueva versión de {procedimiento.codigo}</DialogTitle>
-              <DialogDescription>
-                Se copian los datos y los pasos de la versión {procedimiento.version ?? "actual"}. El PDF y los
-                formatos se suben de nuevo para la nueva versión; los anteriores quedan guardados en el historial.
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="grid gap-1.5">
-              <label htmlFor="nv-version" className="text-[0.84rem] font-[650] text-brand-ink">Número de versión</label>
-              <Input
-                id="nv-version"
-                value={version}
-                maxLength={20}
-                required
-                onChange={(e) => setVersion(e.target.value)}
-                aria-invalid={yaExiste || undefined}
-              />
-              {yaExiste && (
-                <p className="text-xs text-destructive">Ya existe la versión {version.trim()}. Usa otro número.</p>
-              )}
-            </div>
-
-            <div className="grid gap-1.5">
-              <label htmlFor="nv-motivo" className="text-[0.84rem] font-[650] text-brand-ink">
-                Qué cambió <span className="font-normal text-brand-slate">(opcional)</span>
-              </label>
-              <Textarea
-                id="nv-motivo"
-                value={motivo}
-                maxLength={2000}
-                rows={3}
-                placeholder="Ej. Se actualizó el plazo del paso 2 y el formato F-01."
-                onChange={(e) => setMotivo(e.target.value)}
-              />
-            </div>
-
-            <label className="flex cursor-pointer items-start gap-2.5 rounded-[10px] border border-border bg-[#F8F9FB] p-3">
-              <input
-                type="checkbox"
-                checked={vigente}
-                onChange={(e) => setVigente(e.target.checked)}
-                className="mt-0.5 size-4 accent-[#A71100]"
-              />
-              <span className="text-sm">
-                <span className="font-semibold text-brand-ink">Marcar como versión vigente</span>
-                <span className="block text-xs text-brand-slate">
-                  Será la que aparece en la biblioteca y en las nuevas solicitudes.
-                </span>
-              </span>
-            </label>
-
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setAbierto(false)}>Cancelar</Button>
-              <Button type="submit" disabled={isLoading || !version.trim() || yaExiste} className="gap-1.5">
-                {isLoading && <LoaderCircleIcon className="h-4 w-4 animate-spin" />}
-                Crear versión
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-    </>
+    <Button type="button" variant="outline" onClick={() => navigate(`/inicio/procesos/nueva-version/${procedimiento.id}`)} className="gap-1.5 shrink-0">
+      <GitBranchPlusIcon className="h-4 w-4" />
+      Nueva versión
+    </Button>
   )
 }
 
@@ -232,6 +102,25 @@ export function HistorialVersiones({
   const { data: versiones = [], isLoading, isError, refetch } = useGetVersionesProcedimientoQuery(procedimiento.id)
   const [actualizar, { isLoading: marcando }] = useUpdateProcedimientoMutation()
   const dispatch = useAppDispatch()
+  const [eliminar, { isLoading: eliminando }] = useDeleteProcedimientoMutation()
+  const [porDescartar, setPorDescartar] = useState<VersionProcedimiento | null>(null)
+
+  const descartar = async () => {
+    const v = porDescartar
+    if (!v) return
+    try {
+      await eliminar(v.id).unwrap()
+      toast.success(`Versión ${v.version} descartada.`)
+      setPorDescartar(null)
+      if (v.id === procedimiento.id) {
+        const otra = versiones.find((x) => x.id !== v.id)
+        navigate(otra ? rutaVersion(otra.id) : "/inicio/procesos")
+      }
+    } catch (error) {
+      toast.error(mensajeError(error, "No se pudo descartar la versión."))
+      setPorDescartar(null)
+    }
+  }
 
   const marcarVigente = async (v: VersionProcedimiento) => {
     try {
@@ -279,8 +168,8 @@ export function HistorialVersiones({
             {versiones.map((v) => {
               const actual = v.id === procedimiento.id
               return (
-                <TableRow key={v.id} className={actual ? "bg-[rgb(167_17_0/0.035)]" : undefined}>
-                  <TableCell>
+                <TableRow key={v.id}>
+                  <TableCell className={actual ? "shadow-[inset_3px_0_0_#A71100]" : undefined}>
                     <div className="font-mono font-semibold text-brand-ink">v{v.version}</div>
                     <div className="text-xs text-brand-slate">{actual ? (modo === "editar" ? "Estás editando esta" : "Estás viendo esta") : v.nombre}</div>
                   </TableCell>
@@ -317,15 +206,31 @@ export function HistorialVersiones({
                           <DownloadIcon className="h-4 w-4" />
                         </Button>
                       )}
-                      {!actual && (
-                        <Button size="sm" variant="outline" className="gap-1" onClick={() => navigate(rutaVersion(v.id))}>
-                          {modo === "editar" ? <PencilIcon className="h-3.5 w-3.5" /> : <EyeIcon className="h-3.5 w-3.5" />}
-                          {modo === "editar" ? "Editar" : "Ver"}
+                      {!actual && modo === "detalle" && (
+                        <Button size="sm" variant="outline" className="gap-1" onClick={() => navigate(`/inicio/procesos/detalle/${v.id}`)}>
+                          <EyeIcon className="h-3.5 w-3.5" />Ver
+                        </Button>
+                      )}
+                      {tienePermiso("procedimientos.editar") && !(actual && modo === "editar") && (
+                        <Button size="sm" variant="outline" className="gap-1" onClick={() => navigate(`/inicio/procesos/editar/${v.id}`)}>
+                          <PencilIcon className="h-3.5 w-3.5" />Editar
                         </Button>
                       )}
                       {!v.esPrincipal && tienePermiso("procedimientos.editar") && (
                         <Button size="sm" variant="outline" disabled={marcando} onClick={() => void marcarVigente(v)}>
                           Marcar vigente
+                        </Button>
+                      )}
+                      {tienePermiso("procedimientos.desactivar") && versiones.length > 1 && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          aria-label={`Descartar la versión ${v.version}`}
+                          title="Descartar versión"
+                          className="text-brand-red hover:text-brand-red-dark"
+                          onClick={() => setPorDescartar(v)}
+                        >
+                          <Trash2Icon className="h-4 w-4" />
                         </Button>
                       )}
                     </div>
@@ -336,6 +241,18 @@ export function HistorialVersiones({
           </TableBody>
         </Table>
       )}
+      <ConfirmDialog
+        open={porDescartar !== null}
+        onOpenChange={(o) => { if (!o) setPorDescartar(null) }}
+        title={`¿Descartar la versión ${porDescartar?.version ?? ""}?`}
+        description={porDescartar?.esPrincipal
+          ? "Es la versión vigente: la versión más reciente que quede pasará a ser la vigente. La versión descartada deja de mostrarse."
+          : "La versión deja de mostrarse en el historial y en la biblioteca."}
+        confirmText="Descartar versión"
+        isDangerous
+        isLoading={eliminando}
+        onConfirm={() => void descartar()}
+      />
     </SectionCard>
   )
 }

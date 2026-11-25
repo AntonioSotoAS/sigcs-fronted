@@ -26,6 +26,7 @@ import { UnidadesGestionEditarPage } from "@/pages/inicio/unidades-gestion/edita
 import { ProcesosPage } from "@/pages/inicio/procesos/index"
 import { ProcesosNuevoPage } from "@/pages/inicio/procesos/nuevo"
 import { ProcesosEditarPage } from "@/pages/inicio/procesos/editar"
+import { ProcesosNuevaVersionPage } from "@/pages/inicio/procesos/nueva-version"
 import { ProcesoDetallePage } from "@/pages/inicio/procesos/detalle/index"
 import { DocumentosPage } from "@/pages/inicio/documentos/index"
 import { DocumentosNuevoPage } from "@/pages/inicio/documentos/nuevo"
@@ -123,6 +124,9 @@ function App() {
 </Route>
 <Route element={<RequirePermisos permisos={['procedimientos.leer', 'procedimientos.editar']} />}>
             <Route path="/inicio/procesos/editar/:id" element={<ProcesosEditarPage />} />
+</Route>
+<Route element={<RequirePermisos permisos={['procedimientos.leer', 'procedimientos.crear']} />}>
+            <Route path="/inicio/procesos/nueva-version/:id" element={<ProcesosNuevaVersionPage />} />
 </Route>
 <Route element={<RequirePermisos permisos={['procedimientos.leer']} />}>
             <Route path="/inicio/procesos/detalle/:id" element={<ProcesoDetallePage />} />

@@ -36,11 +36,6 @@ export interface VersionProcedimiento {
   updatedAt: string;
 }
 
-export interface NuevaVersionDto {
-  version: string;
-  esPrincipal?: boolean;
-  motivo?: string;
-}
 
 export interface PaginatedProcedimientosResponse {
   items: Procedimiento[];
@@ -103,7 +98,7 @@ export const procedimientoApi = baseApi.injectEndpoints({
       query: (id) => `/procedimiento/${id}/versiones`,
       providesTags: [{ type: "Proceso", id: "LIST" }],
     }),
-    crearNuevaVersion: builder.mutation<Procedimiento, { id: number; data: NuevaVersionDto }>({
+    crearNuevaVersion: builder.mutation<Procedimiento, { id: number; data: FormData }>({
       query: ({ id, data }) => ({
         url: `/procedimiento/${id}/nueva-version`,
         method: "POST",
