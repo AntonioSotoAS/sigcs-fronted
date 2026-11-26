@@ -28,5 +28,7 @@ export function validarArchivos(files: File[], pdf = false): string | null {
 export function endpointArchivoValido(url: string): boolean {
     return /^\/procedimiento\/(?:[1-9]\d*\/(?:pdf|formatos\/\d+)|tareas\/[1-9]\d*\/evidencias\/\d+)$/.test(url)
         || /^\/unidades-gestion\/[1-9]\d*\/manual$/.test(url)
-        || /^\/documentos\/[1-9]\d*\/archivos\/\d+$/.test(url);
+        || /^\/documentos\/[1-9]\d*\/archivos\/\d+$/.test(url)
+        // PDF firmado digitalmente de un formato (Firma PJ)
+        || /^\/formatos-digitales\/registros\/[1-9]\d*\/pdf$/.test(url);
 }

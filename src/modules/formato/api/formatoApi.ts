@@ -1,5 +1,5 @@
 import { baseApi } from "@/store/api/baseApi"
-import type { MomentoFormato } from "@/formatos/tipos"
+import type { FirmaRequerida, MomentoFormato, RolFirma } from "@/formatos/tipos"
 
 export interface FormatoAsociado {
   id: number
@@ -18,13 +18,47 @@ export interface RegistroFormato {
   codigo: string
   revision: string
   datos: Record<string, unknown>
-  estado: "BORRADOR" | "ENVIADO"
+  estado: "BORRADOR" | "ENVIADO" | "FIRMADO"
   enviadoAt?: string | null
+  tienePdf?: boolean
+  pdfSha256?: string | null
+  firmasRequeridas?: FirmaRequerida[]
+  firmas?: FirmaHecha[]
   createdAt: string
   updatedAt: string
   solicitudId: number | null
   procedimientoFormato: Pick<FormatoAsociado, "id" | "codigo" | "revision" | "nombre" | "anexo" | "momento"> | null
   creadoPor: { id: number; nombres: string; apellidoPaterno?: string } | null
+}
+
+export interface FirmaHecha {
+  orden: number
+  rol: RolFirma
+  etiqueta: string
+  usuarioId: number
+  usuarioNombre: string
+  firmante: string | null
+  fecha: string
+  sha256: string
+}
+
+export interface SesionFirma {
+  sesionId: string
+  token: string
+  expiraAt: string
+  rol: RolFirma
+  etiqueta: string
+  tipoDocumento: "html" | "pdf"
+  nombreArchivo: string
+  documentoPath: string
+  subidaPath: string
+}
+
+export interface EstadoSesionFirma {
+  id: string
+  estado: "PENDIENTE" | "COMPLETADA" | "CANCELADA" | "ERROR" | "EXPIRADA"
+  error: string | null
+  registroId: number
 }
 
 export interface AsociarFormatoBody {
@@ -80,10 +114,23 @@ export const formatoApi = baseApi.injectEndpoints({
         ...(solicitudId ? [{ type: "FormatoDigital" as const, id: `SOL-${solicitudId}` }] : []),
       ],
     }),
+    iniciarFirma: builder.mutation<SesionFirma, { registroId: number; data: FormData }>({
+      query: ({ registroId, data }) => ({ url: `/formatos-digitales/registros/${registroId}/firmas`, method: "POST", body: data }),
+    }),
+    estadoSesionFirma: builder.query<EstadoSesionFirma, string>({
+      query: (sesionId) => `/formatos-digitales/firmas/${sesionId}`,
+      keepUnusedDataFor: 0,
+    }),
+    cancelarSesionFirma: builder.mutation<void, string>({
+      query: (sesionId) => ({ url: `/formatos-digitales/firmas/${sesionId}`, method: "DELETE" }),
+    }),
   }),
 })
 
 export const {
+  useIniciarFirmaMutation,
+  useLazyEstadoSesionFirmaQuery,
+  useCancelarSesionFirmaMutation,
   useGetFormatosProcedimientoQuery,
   useAsociarFormatoMutation,
   useActualizarAsociacionMutation,

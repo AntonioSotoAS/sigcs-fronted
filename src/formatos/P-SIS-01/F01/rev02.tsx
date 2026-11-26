@@ -80,10 +80,10 @@ function Formulario({ valor, onChange, soloLectura, errores, contexto }: PropsFo
     if (!procedimientoId) return toast.error("Abre este formato desde el procedimiento P-SIS-01 para cargar las solicitudes.")
     try {
       const [a3, a6] = await Promise.all([
-        buscar({ procedimientoId, codigo: "P-SIS-01-F02", desde: valor.desde, hasta: valor.hasta, estado: "ENVIADO" }).unwrap(),
-        buscar({ procedimientoId, codigo: "P-SIS-01-A06", desde: valor.desde, hasta: valor.hasta, estado: "ENVIADO" }).unwrap(),
+        buscar({ procedimientoId, codigo: "P-SIS-01-F02", desde: valor.desde, hasta: valor.hasta }).unwrap(),
+        buscar({ procedimientoId, codigo: "P-SIS-01-A06", desde: valor.desde, hasta: valor.hasta }).unwrap(),
       ])
-      const nuevas = filasDesdeRegistros([...a3, ...a6])
+      const nuevas = filasDesdeRegistros([...a3, ...a6].filter((r) => r.estado !== "BORRADOR"))
       const existentes = new Set(valor.filas.map((f) => `${f.origen}|${f.dni}`))
       const agregar = nuevas.filter((f) => !existentes.has(`${f.origen}|${f.dni}`))
       set({ filas: [...valor.filas.filter((f) => f.apellidos || f.dni), ...agregar] })
@@ -239,6 +239,7 @@ const formato = definirFormato<Datos>({
     nombre: "Formato de seguimiento de cuentas",
     anexo: "Anexo 2",
     momentoSugerido: "INTERNO",
+    firmas: [{ rol: "RESPONSABLE", etiqueta: "VºB° Coordinador de Informática" }],
     cabecera: { ...CABECERA_P_SIS_01, pagina: "7 de 12" },
     pie: "P-SIS-01-F01. Rev. 02",
   },

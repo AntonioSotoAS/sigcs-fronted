@@ -273,6 +273,7 @@ const formato = definirFormato<Datos>({
     nombre: "Formulario de solicitud de cuentas de servicios y sistemas",
     anexo: "Anexo 6",
     momentoSugerido: "REGISTRO",
+    firmas: [{ rol: "RESPONSABLE", etiqueta: "Presidente, administrador, gerente o subgerente" }],
     cabecera: { ...CABECERA_P_SIS_01, pagina: "11 de 12" },
     orientacion: "horizontal",
   },

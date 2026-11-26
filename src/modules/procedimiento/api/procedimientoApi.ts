@@ -21,6 +21,8 @@ export interface ProcedimientoQueryParams {
   fechaFin?: string;
   /** Solo la versión vigente (principal) de cada código */
   soloPrincipales?: boolean;
+  /** ACTIVOS (por defecto), INACTIVOS o TODOS */
+  estado?: "ACTIVOS" | "INACTIVOS" | "TODOS";
 }
 
 export interface VersionProcedimiento {
@@ -132,6 +134,13 @@ export const procedimientoApi = baseApi.injectEndpoints({
         { type: "Proceso", id: "LIST" },
       ],
     }),
+    reactivarProcedimiento: builder.mutation<void, number>({
+      query: (id) => ({
+        url: `/procedimiento/${id}/reactivar`,
+        method: "PATCH",
+      }),
+      invalidatesTags: [{ type: "Proceso", id: "LIST" }],
+    }),
     deleteProcedimiento: builder.mutation<void, number>({
       query: (id) => ({
         url: `/procedimiento/${id}`,
@@ -182,6 +191,7 @@ export const {
   useCreateProcedimientoMutation,
   useUpdateProcedimientoMutation,
   useDeleteProcedimientoMutation,
+  useReactivarProcedimientoMutation,
   useAddPasoProcedimientoMutation,
   useRemovePasoProcedimientoMutation,
   useAddCronogramaProcedimientoMutation,

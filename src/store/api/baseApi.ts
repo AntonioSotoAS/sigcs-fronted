@@ -3,7 +3,7 @@ import { createApi, fetchBaseQuery, type BaseQueryFn, type FetchArgs, type Fetch
 import type { RootState } from '..';
 import { logout } from '../../modules/auth/store/authSlice';
 
-const getApiBaseUrl = (): string => {
+export const getApiBaseUrl = (): string => {
   const configuredUrl =
     import.meta.env.VITE_API_URL?.trim();
 

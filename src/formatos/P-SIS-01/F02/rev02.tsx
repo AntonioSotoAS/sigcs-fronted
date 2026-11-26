@@ -161,6 +161,7 @@ const formato = definirFormato<Datos>({
     nombre: "Formato de solicitud de atención",
     anexo: "Anexo 3",
     momentoSugerido: "REGISTRO",
+    firmas: [{ rol: "SOLICITANTE", etiqueta: "Solicitante" }],
     cabecera: { ...CABECERA_P_SIS_01, pagina: "8 de 12" },
     pie: "P-SIS-01-F02. Rev. 02",
   },

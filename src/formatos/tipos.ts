@@ -46,9 +46,15 @@ export interface MetaFormato {
   /** Texto del pie que identifica el formato, ej. "P-SIS-01-F02. Rev. 02" */
   pie?: string
   orientacion?: "vertical" | "horizontal"
+  /** Firmas digitales que lleva el documento, en orden. Sin firmas = no se firma. */
+  firmas?: FirmaRequerida[]
 }
 
 export type ErroresFormato = Record<string, string>
+
+/** Quién firma: TECNICO (quien atiende), SOLICITANTE, RESPONSABLE (jefe / VºB°). */
+export type RolFirma = "TECNICO" | "SOLICITANTE" | "RESPONSABLE"
+export interface FirmaRequerida { rol: RolFirma; etiqueta: string }
 
 export interface PropsFormulario<T> {
   valor: T

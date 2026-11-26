@@ -218,6 +218,7 @@ const formato = definirFormato<Datos>({
     nombre: "Boleta de atención",
     anexo: "Anexo 4",
     momentoSugerido: "ATENCION",
+    firmas: [{ rol: "TECNICO", etiqueta: "Atendido por" }, { rol: "SOLICITANTE", etiqueta: "Firma y sello del usuario" }],
     cabecera: { ...CABECERA_P_SIS_01, pagina: "9 de 12" },
     pie: "P-SIS-01-F03. Rev. 02",
   },

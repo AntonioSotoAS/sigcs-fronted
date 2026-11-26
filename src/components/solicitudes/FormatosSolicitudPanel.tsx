@@ -1,11 +1,14 @@
-import { useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import toast from "react-hot-toast"
 import { CheckCircle2Icon, CircleDashedIcon, FileTextIcon, LayersIcon, PencilLineIcon, SaveIcon, SendIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { SectionCard } from "@/components/ui/section-card"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { FormatoDinamico, DocumentoImprimible } from "@/formatos/FormatoDinamico"
-import { cargarFormato, validarFormato } from "@/formatos/registro"
+import { cargarFormato, useFormatoDef, validarFormato } from "@/formatos/registro"
+import { encontrarHoja } from "@/formatos/snapshot"
+import { FirmaDocumento } from "@/components/formatos/FirmaDocumento"
+import type { ContextoFormato, RolFirma } from "@/formatos/tipos"
 import { useContextoFormato } from "@/formatos/contexto"
 import { ETIQUETA_MOMENTO, type ErroresFormato } from "@/formatos/tipos"
 import {
@@ -41,12 +44,12 @@ export function FormatosSolicitudPanel({ solicitud }: { solicitud: SolicitudBase
   const usuario = useAppSelector((s) => s.auth.user)
   const { tienePermiso } = usePermisosGestion()
   const { data: asociados = [] } = useGetFormatosProcedimientoQuery({ procedimientoId: solicitud.procedimientoDestino.id })
-  const { data: registros = [] } = useGetRegistrosSolicitudQuery(solicitud.id)
+  const { data: registros = [], refetch: recargarRegistros } = useGetRegistrosSolicitudQuery(solicitud.id)
   const [crear, { isLoading: creando }] = useCrearRegistroMutation()
   const [actualizar, { isLoading: actualizando }] = useActualizarRegistroMutation()
   const contexto = useContextoFormato(solicitud, solicitud.procedimientoDestino)
 
-  const [verDoc, setVerDoc] = useState<Fila | null>(null)
+  const [verDocClave, setVerDocClave] = useState<string | null>(null)
   const [llenando, setLlenando] = useState<Fila | null>(null)
   const [valor, setValor] = useState<unknown>(undefined)
   const [errores, setErrores] = useState<ErroresFormato | undefined>()
@@ -60,6 +63,16 @@ export function FormatosSolicitudPanel({ solicitud }: { solicitud: SolicitudBase
       .filter((r) => !asociados.some((a) => a.id === r.procedimientoFormato?.id))
       .map((r) => ({ asociacion: null, registro: r, codigo: r.codigo, revision: r.revision, nombre: r.procedimientoFormato?.nombre ?? r.codigo, anexo: r.procedimientoFormato?.anexo, momento: r.procedimientoFormato?.momento ?? "REGISTRO" })),
   ]
+  const claveFila = (f: Fila) => (f.asociacion ? `a-${f.asociacion.id}` : `r-${f.registro?.id}`)
+  // Se busca en cada render para mostrar siempre el registro actualizado (p. ej. tras firmar)
+  const verDoc = verDocClave ? filas.find((f) => claveFila(f) === verDocClave) ?? null : null
+
+  const puedeFirmar = (rol: RolFirma) => {
+    if (rol === "SOLICITANTE") return esSolicitante
+    if (rol === "TECNICO") return usuario?.id === solicitud.asignadoA?.id || tienePermiso("solicitudes.completar_etapa") || tienePermiso("solicitudes.iniciar_atencion")
+    return tienePermiso("procedimientos.editar") || tienePermiso("solicitudes.derivar") || tienePermiso("gestion.roles.administrar")
+  }
+
   if (filas.length === 0) return null
 
   const esSolicitante = usuario?.id === solicitud.solicitante.id
@@ -110,7 +123,11 @@ export function FormatosSolicitudPanel({ solicitud }: { solicitud: SolicitudBase
                 <p className="text-[0.88rem] font-semibold text-brand-ink">{f.anexo ? `${f.anexo} · ` : ""}{f.nombre}</p>
                 <p className="text-xs text-brand-slate"><span className="font-mono">{f.codigo} rev. {f.revision}</span> · {ETIQUETA_MOMENTO[f.momento]}</p>
               </div>
-              {estado === "ENVIADO" ? (
+              {estado === "FIRMADO" ? (
+                <span className="inline-flex items-center gap-1 rounded-[8px] bg-[#E7F6EF] px-2 py-0.5 text-[0.74rem] font-semibold text-[#0B7A55]"><CheckCircle2Icon className="h-3 w-3" />Firmado</span>
+              ) : estado === "ENVIADO" && (f.registro?.firmas?.length ?? 0) > 0 ? (
+                <span className="rounded-[8px] bg-[#E0F2FE] px-2 py-0.5 text-[0.74rem] font-semibold text-[#0369A1]">Firma {f.registro?.firmas?.length} de {f.registro?.firmasRequeridas?.length}</span>
+              ) : estado === "ENVIADO" ? (
                 <span className="inline-flex items-center gap-1 rounded-[8px] bg-[#E7F6EF] px-2 py-0.5 text-[0.74rem] font-semibold text-[#0B7A55]"><CheckCircle2Icon className="h-3 w-3" />Enviado</span>
               ) : estado === "BORRADOR" ? (
                 <span className="rounded-[8px] bg-[#FEF3C7] px-2 py-0.5 text-[0.74rem] font-semibold text-[#92400E]">Borrador</span>
@@ -119,7 +136,7 @@ export function FormatosSolicitudPanel({ solicitud }: { solicitud: SolicitudBase
               )}
               <div className="flex gap-1.5">
                 {f.registro && (
-                  <Button type="button" size="sm" variant="outline" className="gap-1" onClick={() => setVerDoc(f)}>
+                  <Button type="button" size="sm" variant="outline" className="gap-1" onClick={() => setVerDocClave(claveFila(f))}>
                     <FileTextIcon className="h-3.5 w-3.5" />Ver documento
                   </Button>
                 )}
@@ -134,12 +151,12 @@ export function FormatosSolicitudPanel({ solicitud }: { solicitud: SolicitudBase
         })}
       </ul>
 
-      <Dialog open={verDoc !== null} onOpenChange={(o) => { if (!o) setVerDoc(null) }}>
+      <Dialog open={verDoc !== null} onOpenChange={(o) => { if (!o) setVerDocClave(null) }}>
         <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-[1180px]">
           <DialogHeader><DialogTitle>{verDoc?.anexo} · {verDoc?.nombre}</DialogTitle></DialogHeader>
           {verDoc?.registro && (
-            // Se abre SIEMPRE con el código y revisión con que se llenó
-            <DocumentoImprimible codigo={verDoc.registro.codigo} revision={verDoc.registro.revision} valor={verDoc.registro.datos} contexto={contexto} />
+            <DocumentoConFirmas registro={verDoc.registro} contexto={contexto} puedeFirmar={puedeFirmar}
+              onCambio={() => void recargarRegistros()} />
           )}
         </DialogContent>
       </Dialog>
@@ -161,5 +178,28 @@ export function FormatosSolicitudPanel({ solicitud }: { solicitud: SolicitudBase
         </DialogContent>
       </Dialog>
     </SectionCard>
+  )
+}
+
+/** Documento A4 (con el código y revisión con que se llenó) + bloque de firmas digitales. */
+function DocumentoConFirmas({ registro, contexto, puedeFirmar, onCambio }: {
+  registro: RegistroFormato
+  contexto: ContextoFormato
+  puedeFirmar: (rol: RolFirma) => boolean
+  onCambio: () => void
+}) {
+  const { def } = useFormatoDef(registro.codigo, registro.revision)
+  const contenedor = useRef<HTMLDivElement>(null)
+  const obtenerHoja = useCallback(() => encontrarHoja(contenedor.current), [])
+  return (
+    <div className="grid gap-4">
+      {registro.estado !== "BORRADOR" && (
+        <FirmaDocumento registro={registro} firmasMeta={def?.meta.firmas ?? []} puedeFirmar={puedeFirmar}
+          obtenerHoja={obtenerHoja} onCambio={onCambio} />
+      )}
+      <div ref={contenedor}>
+        <DocumentoImprimible codigo={registro.codigo} revision={registro.revision} valor={registro.datos} contexto={contexto} />
+      </div>
+    </div>
   )
 }

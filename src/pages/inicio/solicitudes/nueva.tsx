@@ -1,3 +1,4 @@
+import { SelectBuscable } from '@/components/ui/select-buscable';
 import { FormatosEnFormulario } from '@/components/solicitudes/FormatosEnFormulario';
 import { useContextoFormato } from '@/formatos/contexto';
 import { cargarFormato, validarFormato } from '@/formatos/registro';
@@ -25,13 +26,6 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import {
   Loader2,
   Building2,
@@ -195,36 +189,14 @@ export function SolicitudesNuevaPage() {
     );
   }, [unidades, selectedUnidadId, activeUnidad]);
 
-  const selectedAreaSolicitanteNombre = useMemo(() => {
-    return (
-      areas.find((a) => String(a.id) === selectedAreaSolicitanteId)?.nombre ||
-      (currentUser?.area && String(currentUser.area.id) === selectedAreaSolicitanteId
-        ? currentUser.area.nombre
-        : undefined)
-    );
-  }, [areas, selectedAreaSolicitanteId, currentUser?.area]);
 
-  const selectedProcesoOrigenNombre = useMemo(() => {
-    const p = procesosOrigenDisponibles.find((item: any) => String(item.id) === selectedProcesoOrigenId);
-    return p ? `${p.nombre} (${p.codigo})` : undefined;
-  }, [procesosOrigenDisponibles, selectedProcesoOrigenId]);
 
   const selectedAreaDestinoNombre = useMemo(() => {
     const a = areas.find((item) => String(item.id) === selectedAreaDestinoId);
     return a ? a.nombre : undefined;
   }, [areas, selectedAreaDestinoId]);
 
-  const selectedProcedimientoDestino = useMemo(() => {
-    return procedimientosDestinoDisponibles.find(
-      (item: any) => String(item.id) === selectedProcedimientoDestinoId
-    );
-  }, [procedimientosDestinoDisponibles, selectedProcedimientoDestinoId]);
 
-  const selectedProcedimientoDestinoNombre = useMemo(() => {
-    return selectedProcedimientoDestino
-      ? `${selectedProcedimientoDestino.nombre} (${selectedProcedimientoDestino.codigo})`
-      : undefined;
-  }, [selectedProcedimientoDestino]);
 
 
   // Formatos digitales que el solicitante llena al registrar (momento REGISTRO)
@@ -475,54 +447,33 @@ export function SolicitudesNuevaPage() {
 
                 <Field>
                   <FieldLabel htmlFor="areaSolicitanteId">Área Solicitante *</FieldLabel>
-                  <Select
+                  <SelectBuscable
+                    id="areaSolicitanteId"
                     value={selectedAreaSolicitanteId}
-                    onValueChange={(value) => {
-                      setSelectedAreaSolicitanteId(value || '');
+                    onChange={(value) => {
+                      setSelectedAreaSolicitanteId(value);
                       setSelectedProcesoOrigenId('');
                       setPaginaOrigen(1);
                     }}
-                  >
-                    <SelectTrigger id="areaSolicitanteId" className="w-full">
-                      <SelectValue placeholder="Selecciona Área...">
-                        {selectedAreaSolicitanteNombre || 'Selecciona Área...'}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {areasSolicitantesDisponibles.map((a) => (
-                        <SelectItem key={a.id} value={String(a.id)}>
-                          {a.nombre}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    opciones={areasSolicitantesDisponibles.map((a) => ({ value: String(a.id), label: a.nombre, icono: <Building2 /> }))}
+                    placeholder="Selecciona el área"
+                    placeholderBusqueda="Buscar área…"
+                  />
                 </Field>
 
                 <Field>
                   <FieldLabel htmlFor="procesoOrigenId">Proceso Origen (Referencia)</FieldLabel>
-                  <Select
+                  <SelectBuscable
+                    id="procesoOrigenId"
                     value={selectedProcesoOrigenId}
-                    onValueChange={(v) => setSelectedProcesoOrigenId(v || '')}
-                    disabled={
-                      !selectedAreaSolicitanteId ||
-                      !puedeLeerProcedimientos ||
-                      cargandoOrigen ||
-                      errorOrigen
-                    }
-                  >
-                    <SelectTrigger id="procesoOrigenId" className="w-full">
-                      <SelectValue placeholder="ej. Vista de la Causa">
-                        {selectedProcesoOrigenNombre || 'ej. Vista de la Causa'}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {procesosOrigenDisponibles.map((p: any) => (
-                        <SelectItem key={p.id} value={String(p.id)}>
-                          {p.nombre} ({p.codigo})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    onChange={setSelectedProcesoOrigenId}
+                    limpiable
+                    disabled={!selectedAreaSolicitanteId || !puedeLeerProcedimientos || errorOrigen}
+                    cargando={cargandoOrigen}
+                    opciones={procesosOrigenDisponibles.map((p: any) => ({ value: String(p.id), label: p.nombre, etiqueta: p.codigo, descripcion: p.version ? `Versión ${p.version}` : undefined }))}
+                    placeholder={selectedAreaSolicitanteId ? 'Opcional: procedimiento de origen' : 'Primero elige el área solicitante'}
+                    placeholderBusqueda="Buscar por código o nombre…"
+                  />
 
                   {errorOrigen && (
                     <p className="text-sm text-red-600">
@@ -587,71 +538,41 @@ export function SolicitudesNuevaPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                   <Field>
                     <FieldLabel htmlFor="areaDestinoId">Área Destino Seleccionada *</FieldLabel>
-                    <Select
+                    <SelectBuscable
+                      id="areaDestinoId"
                       value={selectedAreaDestinoId}
-                        onValueChange = {(value) => {
-                      setSelectedAreaDestinoId(value || '');
-                    setSelectedProcedimientoDestinoId('');
-                    setPaginaDestino(1);
+                      onChange={(value) => {
+                        setSelectedAreaDestinoId(value);
+                        setSelectedProcedimientoDestinoId('');
+                        setPaginaDestino(1);
                       }}
-                    >
-                    <SelectTrigger id="areaDestinoId" className="w-full font-medium">
-                      <SelectValue placeholder="Selecciona Área Destino...">
-                        {selectedAreaDestinoNombre || 'Selecciona Área Destino...'}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                          {areasDestinoApoyo.map((area) => (
-                            <SelectItem key={area.id} value={String(area.id)}>
-                              {area.nombre}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                    </Select>
+                      opciones={areasDestinoApoyo.map((area) => ({ value: String(area.id), label: area.nombre, icono: <Building2 /> }))}
+                      placeholder="Selecciona el área destino"
+                      placeholderBusqueda="Buscar área…"
+                    />
                   </Field>
 
                   <Field>
                     <FieldLabel htmlFor="procedimientoDestinoId">
                       Procedimiento destino *
                     </FieldLabel>
-                    <Select
+                    <SelectBuscable
+                      id="procedimientoDestinoId"
                       value={selectedProcedimientoDestinoId}
-                      onValueChange={(v) => {
-                        setSelectedProcedimientoDestinoId(v || '');
+                      onChange={(v) => {
+                        setSelectedProcedimientoDestinoId(v);
                         const found = procedimientosDestinoDisponibles.find((p: any) => String(p.id) === v);
                         if (found && !asunto) {
                           setAsunto(`Requerimiento: ${found.nombre}`);
                         }
                       }}
-                      disabled={
-                        !selectedAreaDestinoId ||
-                        !puedeLeerProcedimientos ||
-                        cargandoDestino ||
-                        errorDestino
-                      }
-                    >
-                      <SelectTrigger id="procedimientoDestinoId" className="w-full font-medium">
-                        <SelectValue
-                          placeholder={
-                            selectedAreaDestinoId
-                              ? 'Selecciona un procedimiento...'
-                              : 'Primero selecciona el área destino'
-                          }
-                        >
-                          {selectedProcedimientoDestinoNombre ||
-                            (selectedAreaDestinoId
-                              ? 'Selecciona un procedimiento...'
-                              : 'Primero selecciona el área destino')}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {procedimientosDestinoDisponibles.map((p: any) => (
-                          <SelectItem key={p.id} value={String(p.id)}>
-                            {p.codigo} — {p.nombre}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                      disabled={!selectedAreaDestinoId || !puedeLeerProcedimientos || errorDestino}
+                      cargando={cargandoDestino}
+                      opciones={procedimientosDestinoDisponibles.map((p: any) => ({ value: String(p.id), label: p.nombre, etiqueta: p.codigo, descripcion: p.version ? `Versión ${p.version}` : undefined }))}
+                      placeholder={selectedAreaDestinoId ? 'Selecciona un procedimiento' : 'Primero elige el área destino'}
+                      placeholderBusqueda="Buscar por código o nombre…"
+                      buscadorDesde={1}
+                    />
 
                     {errorDestino && (
                       <p className="text-sm text-red-600">
@@ -837,25 +758,17 @@ export function SolicitudesNuevaPage() {
 
                   <Field>
                     <FieldLabel htmlFor="prioridad">Prioridad</FieldLabel>
-                    <Select value={prioridad} onValueChange={(v) => setPrioridad(v || 'MEDIA')}>
-                      <SelectTrigger id="prioridad">
-                        <SelectValue>
-                          {prioridad === 'URGENTE'
-                            ? 'Urgente'
-                            : prioridad === 'ALTA'
-                              ? 'Alta'
-                              : prioridad === 'BAJA'
-                                ? 'Baja'
-                                : 'Media'}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="BAJA">Baja</SelectItem>
-                        <SelectItem value="MEDIA">Media</SelectItem>
-                        <SelectItem value="ALTA">Alta</SelectItem>
-                        <SelectItem value="URGENTE">Urgente</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <SelectBuscable
+                      id="prioridad"
+                      value={prioridad}
+                      onChange={(v) => setPrioridad(v || 'MEDIA')}
+                      opciones={[
+                        { value: 'BAJA', label: 'Baja', icono: <span className="block size-2.5 rounded-full bg-[#9CA3AF]" /> },
+                        { value: 'MEDIA', label: 'Media', icono: <span className="block size-2.5 rounded-full bg-[#2563EB]" /> },
+                        { value: 'ALTA', label: 'Alta', icono: <span className="block size-2.5 rounded-full bg-[#D97706]" /> },
+                        { value: 'URGENTE', label: 'Urgente', icono: <span className="block size-2.5 rounded-full bg-[#DC2626]" /> },
+                      ]}
+                    />
                   </Field>
                 </div>
 

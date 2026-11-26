@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import { useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { skipToken } from "@reduxjs/toolkit/query"
 import toast from "react-hot-toast"
@@ -15,7 +15,11 @@ import { useFormatoDef, validarFormato } from "@/formatos/registro"
 import { useContextoFormato } from "@/formatos/contexto"
 import type { ErroresFormato } from "@/formatos/tipos"
 import { useGetProcedimientoQuery } from "@/modules/procedimiento/api/procedimientoApi"
-import { useActualizarRegistroMutation, useCrearRegistroMutation, useGetFormatosProcedimientoQuery } from "@/modules/formato/api/formatoApi"
+import { useActualizarRegistroMutation, useCrearRegistroMutation, useGetFormatosProcedimientoQuery, useLazyGetRegistrosProcedimientoQuery, type RegistroFormato } from "@/modules/formato/api/formatoApi"
+import { FirmaDocumento } from "@/components/formatos/FirmaDocumento"
+import { encontrarHoja } from "@/formatos/snapshot"
+import type { RolFirma } from "@/formatos/tipos"
+import { usePermisosGestion } from "@/modules/acceso-gestion/hooks/use-permisos-gestion"
 import { mensajeError } from "@/lib/notify"
 import { cn } from "@/lib/utils"
 
@@ -43,6 +47,21 @@ export function FormatoPage() {
   const [errores, setErrores] = useState<ErroresFormato | undefined>()
   const [registroId, setRegistroId] = useState<number | null>(null)
   const [enviado, setEnviado] = useState(false)
+  const [registro, setRegistro] = useState<RegistroFormato | null>(null)
+  const [buscarRegistros] = useLazyGetRegistrosProcedimientoQuery()
+  const { tienePermiso } = usePermisosGestion()
+  const contenedorDoc = useRef<HTMLDivElement>(null)
+  const obtenerHoja = useCallback(() => encontrarHoja(contenedorDoc.current), [])
+  const puedeFirmar = (rol: RolFirma) =>
+    rol === "RESPONSABLE"
+      ? tienePermiso("procedimientos.editar") || tienePermiso("solicitudes.derivar") || tienePermiso("gestion.roles.administrar")
+      : rol === "TECNICO" && (tienePermiso("tareas.completar") || tienePermiso("procedimientos.editar"))
+  const recargarRegistro = async () => {
+    if (!procedimientoId || !registro) return
+    const lista = await buscarRegistros({ procedimientoId, codigo }).unwrap().catch(() => [])
+    const actual = lista.find((x) => x.id === registro.id)
+    if (actual) setRegistro(actual)
+  }
   const [crear, { isLoading: creando }] = useCrearRegistroMutation()
   const [actualizar, { isLoading: actualizando }] = useActualizarRegistroMutation()
 
@@ -60,7 +79,8 @@ export function FormatoPage() {
         ? await actualizar({ id: registroId, datos, enviar }).unwrap()
         : await crear({ procedimientoFormatoId: asociacion.id, datos, enviar }).unwrap()
       setRegistroId(r.id)
-      setEnviado(r.estado === "ENVIADO")
+      setRegistro(r)
+      setEnviado(r.estado !== "BORRADOR")
       toast.success(enviar ? "Registro guardado y enviado." : "Borrador guardado.")
     } catch (error) {
       toast.error(mensajeError(error, "No se pudo guardar el registro."))
@@ -124,7 +144,18 @@ export function FormatoPage() {
                     soloLectura={enviado} errores={errores} onChange={(v) => { setValor(v); if (errores) setErrores(undefined) }} />
                 </div>
               ) : (
-                <DocumentoImprimible codigo={codigo} revision={revision} valor={datos} contexto={contexto} />
+                <div className="grid gap-4">
+                  {registro && registro.estado !== "BORRADOR" && def && (
+                    <FirmaDocumento registro={registro} firmasMeta={def.meta.firmas ?? []} puedeFirmar={puedeFirmar}
+                      obtenerHoja={obtenerHoja} onCambio={() => void recargarRegistro()} />
+                  )}
+                  {esInterno && !enviado && (def?.meta.firmas?.length ?? 0) > 0 && (
+                    <p className="rounded-[10px] bg-[#F7F8FB] px-3 py-2 text-sm text-brand-slate">Guarda y envía el registro para poder firmarlo.</p>
+                  )}
+                  <div ref={contenedorDoc}>
+                    <DocumentoImprimible codigo={codigo} revision={revision} valor={datos} contexto={contexto} />
+                  </div>
+                </div>
               )}
             </>
           )}

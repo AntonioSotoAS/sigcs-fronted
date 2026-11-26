@@ -106,6 +106,7 @@ const formato = definirFormato<Datos>({
     nombre: "Cuentas de acceso y palabras clave",
     anexo: "Anexo 5",
     momentoSugerido: "ATENCION",
+    firmas: [{ rol: "TECNICO", etiqueta: "Entrega (Informática)" }, { rol: "SOLICITANTE", etiqueta: "Recibe (usuario)" }],
     cabecera: { ...CABECERA_P_SIS_01, pagina: "10 de 12" },
   },
   schema,

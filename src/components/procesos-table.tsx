@@ -1,4 +1,5 @@
-import { GitBranchPlusIcon, LayersIcon } from "lucide-react"
+import { GitBranchPlusIcon, LayersIcon, RotateCcwIcon } from "lucide-react"
+import { SelectBuscable } from "@/components/ui/select-buscable"
 import {usePermisosGestion} from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
 import {useArchivoAutorizado, usePdfProcedimiento} from '@/modules/archivos/useArchivoAutorizado';
 import { useState } from "react"
@@ -40,7 +41,7 @@ import {
   ChevronsLeft,
   ChevronsRight
 } from "lucide-react"
-import { useGetProcesosQuery, useDeleteProcesoMutation } from "@/modules/proceso/api/procesoApi"
+import { useGetProcesosQuery, useDeleteProcesoMutation, useReactivarProcedimientoMutation } from "@/modules/proceso/api/procesoApi"
 import toast from "react-hot-toast"
 
 export function ProcesosTable() {
@@ -53,6 +54,8 @@ export function ProcesosTable() {
   const [limit, setLimit] = useState(10)
   const [search, setSearch] = useState("")
   const [selectedAreaId, setSelectedAreaId] = useState<number | undefined>()
+  const [estado, setEstado] = useState<"ACTIVOS" | "INACTIVOS" | "TODOS">("ACTIVOS")
+  const puedeVerInactivos = tienePermiso("procedimientos.desactivar")
 
   const { currentData: response, isLoading, isFetching, isError } = useGetProcesosQuery({
     unidadGestionId:gestionId || undefined,
@@ -61,10 +64,25 @@ export function ProcesosTable() {
     limit,
     search: search.trim() || undefined,
     areaId: selectedAreaId,
+    estado: puedeVerInactivos ? estado : "ACTIVOS",
   })
 
   const [deleteProceso, { isLoading: isDeleting }] = useDeleteProcesoMutation()
   const [procesoToDelete, setProcesoToDelete] = useState<number | null>(null)
+  const [reactivarProceso, { isLoading: isReactivating }] = useReactivarProcedimientoMutation()
+  const [procesoToReactivar, setProcesoToReactivar] = useState<number | null>(null)
+
+  const confirmReactivar = async () => {
+    if (procesoToReactivar === null) return
+    try {
+      await reactivarProceso(procesoToReactivar).unwrap()
+      toast.success("Procedimiento reactivado")
+    } catch (error: any) {
+      toast.error(error?.data?.message || "No se pudo reactivar el procedimiento.")
+    } finally {
+      setProcesoToReactivar(null)
+    }
+  }
 
   const procesos = Array.isArray(response) ? response : (response?.items || [])
   const total = Array.isArray(response) ? response.length : (response?.total || 0)
@@ -82,16 +100,17 @@ export function ProcesosTable() {
   const handleClearFilters = () => {
     setSearch("")
     setSelectedAreaId(undefined)
+    setEstado("ACTIVOS")
     setPage(1)
   }
 
-  const hasActiveFilters = Boolean(search || selectedAreaId)
+  const hasActiveFilters = Boolean(search || selectedAreaId || estado !== "ACTIVOS")
 
   const confirmDelete = async () => {
     if (procesoToDelete === null) return
     try {
       await deleteProceso(procesoToDelete).unwrap()
-      toast.success("Procedimiento eliminado con éxito")
+      toast.success("Procedimiento desactivado")
     } catch (error: any) {
       console.error("Error al eliminar procedimiento:", error)
       const errorMessage = error?.data?.message || "Ocurrió un error al intentar eliminar el procedimiento."
@@ -165,6 +184,24 @@ export function ProcesosTable() {
               />
             </div>
 
+            {puedeVerInactivos && (
+              <div className="w-full md:w-44 shrink-0">
+                <SelectBuscable
+                  id="filtro-estado"
+                  value={estado}
+                  onChange={(v) => {
+                    setEstado((v || "ACTIVOS") as typeof estado)
+                    setPage(1)
+                  }}
+                  opciones={[
+                    { value: "ACTIVOS", label: "Activos", icono: <span className="block size-2.5 rounded-full bg-[#16A34A]" /> },
+                    { value: "INACTIVOS", label: "Inactivos", icono: <span className="block size-2.5 rounded-full bg-[#9CA3AF]" /> },
+                    { value: "TODOS", label: "Todos", icono: <span className="block size-2.5 rounded-full bg-gradient-to-r from-[#16A34A] to-[#9CA3AF]" /> },
+                  ]}
+                />
+              </div>
+            )}
+
             {hasActiveFilters && (
               <Button
                 variant="ghost"
@@ -213,7 +250,7 @@ export function ProcesosTable() {
               </TableRow>
             ) : (
               procesos.map((proceso: any) => (
-                <TableRow key={proceso.id} className="group hover:bg-muted/30 transition-colors">
+                <TableRow key={proceso.id} className={`group hover:bg-muted/30 transition-colors ${proceso.activo ? "" : "bg-muted/20 [&>td:not(:last-child)]:opacity-60"}`}>
                   <TableCell className="font-mono text-xs font-bold text-brand-red">
                     <span
                       onClick={() => navigate(`/inicio/procesos/detalle/${proceso.id}`)}
@@ -282,6 +319,18 @@ export function ProcesosTable() {
 
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1.5">
+                      {!proceso.activo ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="gap-1 text-[#15803D] border-[#BBF7D0] hover:bg-[#F0FDF4] hover:text-[#15803D]"
+                          disabled={isReactivating || !puedeVerInactivos}
+                          onClick={() => setProcesoToReactivar(proceso.id)}
+                        >
+                          <RotateCcwIcon className="h-3.5 w-3.5" />
+                          Reactivar
+                        </Button>
+                      ) : (<>
                       {tienePermiso('procedimientos.editar') ? (
                         <Button variant="outline" size="sm" className="gap-1" onClick={() => navigate(`/inicio/procesos/editar/${proceso.id}`)}>
                           <PencilIcon className="h-3.5 w-3.5" />
@@ -340,6 +389,7 @@ export function ProcesosTable() {
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
+                      </>)}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -424,10 +474,19 @@ export function ProcesosTable() {
         open={procesoToDelete !== null}
         onOpenChange={(open: boolean) => !open && setProcesoToDelete(null)}
         title="¿Estás seguro?"
-        description="Esta acción no se puede deshacer. ¿Deseas eliminar este procedimiento?"
+        description="El procedimiento dejará de mostrarse en la biblioteca. Podrás reactivarlo desde el filtro «Inactivos»."
         onConfirm={confirmDelete}
         isDangerous={true}
         isLoading={isDeleting}
+      />
+
+      <ConfirmDialog
+        open={procesoToReactivar !== null}
+        onOpenChange={(open: boolean) => !open && setProcesoToReactivar(null)}
+        title="¿Reactivar procedimiento?"
+        description="Volverá a estar disponible en la biblioteca. Si no hay otra versión vigente de este código, esta pasará a ser la vigente."
+        onConfirm={confirmReactivar}
+        isLoading={isReactivating}
       />
     </>
   )
