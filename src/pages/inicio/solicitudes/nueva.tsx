@@ -1,14 +1,9 @@
 import { SelectBuscable } from '@/components/ui/select-buscable';
-import { FormatosEnFormulario } from '@/components/solicitudes/FormatosEnFormulario';
-import { useContextoFormato } from '@/formatos/contexto';
-import { cargarFormato, validarFormato } from '@/formatos/registro';
-import type { ErroresFormato } from '@/formatos/tipos';
-import { useCrearRegistroMutation, useGetFormatosProcedimientoQuery } from '@/modules/formato/api/formatoApi';
 import { ClipboardPlusIcon } from "lucide-react"
 import { PageHeader } from "@/components/ui/page-header"
 import { AppTopbar } from "@/components/app-topbar"
-import { useState, useMemo, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { SidebarProvider, SidebarTrigger, SidebarInset } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/app-sidebar';
 import {
@@ -33,7 +28,7 @@ import {
   Send,
   Layers,
   CheckCircle2,
-  Check,
+  Info,
 } from 'lucide-react';
 import { skipToken } from '@reduxjs/toolkit/query';
 
@@ -91,9 +86,6 @@ export function SolicitudesNuevaPage() {
   );
 
   const [createSolicitud, { isLoading: isSubmitting }] = useCreateSolicitudMutation();
-  const [crearRegistroFormato] = useCrearRegistroMutation();
-  const [valoresFormatos, setValoresFormatos] = useState<Record<number, unknown>>({});
-  const [erroresFormatos, setErroresFormatos] = useState<Record<number, ErroresFormato | undefined>>({});
 
   const selectedUnidadId =
     gestionId === null ? '' : String(gestionId);
@@ -107,34 +99,14 @@ export function SolicitudesNuevaPage() {
       (area) => area.id === currentUser?.area?.id,
     );
   const [selectedAreaDestinoId, setSelectedAreaDestinoId] = useState<string>('');
-  const [selectedProcedimientoDestinoId, setSelectedProcedimientoDestinoId] = useState<string>('');
   const [prioridad, setPrioridad] = useState<string>('MEDIA');
   const [asunto, setAsunto] = useState<string>('');
   const [descripcion, setDescripcion] = useState<string>('');
 
-  const [paginaDestino, setPaginaDestino] = useState(1);
     const [paginaOrigen, setPaginaOrigen] = useState(1);
 
     const puedeLeerProcedimientos =
       tienePermiso('procedimientos.leer');
-
-    const {
-      currentData: respuestaDestino,
-      isFetching: cargandoDestino,
-      isError: errorDestino,
-    } = useGetProcedimientosQuery(
-      gestionId !== null &&
-        selectedAreaDestinoId !== '' &&
-        puedeLeerProcedimientos
-        ? {
-          unidadGestionId: gestionId,
-          soloPrincipales: true,
-          areaId: Number(selectedAreaDestinoId),
-          page: paginaDestino,
-          limit: 20,
-        }
-        : skipToken,
-    );
 
     const {
       currentData: respuestaOrigen,
@@ -154,21 +126,9 @@ export function SolicitudesNuevaPage() {
         : skipToken,
     );
 
-    const datosDestino:
-      PaginatedProcedimientosResponse | undefined =
-      respuestaDestino;
-
     const datosOrigen:
       PaginatedProcedimientosResponse | undefined =
       respuestaOrigen;
-
-    const procedimientosDestinoDisponibles =
-      (datosDestino?.items ?? []).filter(
-        (procedimiento) =>
-          procedimiento.activo &&
-          procedimiento.esPrincipal === true &&
-          String(procedimiento.area?.id) === selectedAreaDestinoId,
-      );
 
   const procesosOrigenDisponibles =
     (datosOrigen?.items ?? []).filter(
@@ -198,69 +158,6 @@ export function SolicitudesNuevaPage() {
 
 
 
-
-  // Formatos digitales que el solicitante llena al registrar (momento REGISTRO)
-  const procedimientoDestinoSel = procedimientosDestinoDisponibles.find(
-    (p) => String(p.id) === selectedProcedimientoDestinoId,
-  );
-  const { currentData: formatosRegistro = [], isSuccess: formatosCargados } = useGetFormatosProcedimientoQuery(
-    procedimientoDestinoSel
-      ? { procedimientoId: procedimientoDestinoSel.id, momento: 'REGISTRO' }
-      : skipToken,
-  );
-  const contextoFormato = useContextoFormato(
-    null,
-    procedimientoDestinoSel
-      ? { id: procedimientoDestinoSel.id, codigo: procedimientoDestinoSel.codigo, version: procedimientoDestinoSel.version, nombre: procedimientoDestinoSel.nombre }
-      : null,
-  );
-
-  // Asunto y descripción se completan con el formato mientras el usuario no los edite a mano.
-  const asuntoAuto = useRef<string | null>(null);
-  const descripcionAuto = useRef<string | null>(null);
-  const autocompletarDesdeFormato = async (asociacionId: number, valor: unknown) => {
-    const f = formatosRegistro.find((x) => x.id === asociacionId);
-    const def = f ? await cargarFormato(f.codigo, f.revision) : null;
-    const r = def?.resumen?.(valor);
-    if (!r) return;
-    if (r.asunto) {
-      setAsunto((actual) => {
-        const libre = !actual.trim() || actual === asuntoAuto.current || actual.startsWith('Requerimiento: ');
-        if (!libre) return actual;
-        asuntoAuto.current = r.asunto!;
-        return r.asunto!;
-      });
-    }
-    if (r.descripcion) {
-      setDescripcion((actual) => {
-        const libre = !actual.trim() || actual === descripcionAuto.current;
-        if (!libre) return actual;
-        descripcionAuto.current = r.descripcion!;
-        return r.descripcion!;
-      });
-    }
-  };
-
-  /** Valida los formatos y devuelve sus datos listos para guardar, o null si hay errores. */
-  const prepararFormatos = async () => {
-    const listos: { asociacionId: number; datos: unknown }[] = [];
-    const errores: Record<number, ErroresFormato | undefined> = {};
-    for (const f of formatosRegistro) {
-      const def = await cargarFormato(f.codigo, f.revision);
-      if (!def) {
-        if (f.obligatorio) errores[f.id] = { _: 'Este formato aún no está digitalizado.' };
-        continue;
-      }
-      // Un formato opcional que nadie tocó no se guarda
-      if (!f.obligatorio && valoresFormatos[f.id] === undefined) continue;
-      const datos = valoresFormatos[f.id] ?? def.valoresIniciales(contextoFormato);
-      const e = validarFormato(def, datos);
-      if (e) errores[f.id] = e;
-      else listos.push({ asociacionId: f.id, datos });
-    }
-    setErroresFormatos(errores);
-    return Object.keys(errores).length ? null : listos;
-  };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -300,7 +197,7 @@ export function SolicitudesNuevaPage() {
     }
 
     if (!asuntoVal || !descVal) {
-      toast.error('El asunto y la descripción son obligatorios.');
+      toast.error('El asunto y la descripción (motivo del apoyo) son obligatorios.');
       return;
     }
 
@@ -308,22 +205,8 @@ export function SolicitudesNuevaPage() {
       (area) => String(area.id) === selectedAreaDestinoId,
     );
 
-    const procedimientoValido =
-      procedimientosDestinoDisponibles.some(
-        (procedimiento) =>
-          String(procedimiento.id) === selectedProcedimientoDestinoId,
-      );
-
-    if (
-      !puedeLeerProcedimientos ||
-      !destinoValido ||
-      !procedimientoValido ||
-      cargandoDestino ||
-      errorDestino
-    ) {
-      toast.error(
-        'Selecciona un área de apoyo y un procedimiento destino válido.',
-      );
+    if (!destinoValido) {
+      toast.error('Selecciona el área de apoyo a la que va dirigida la solicitud.');
       return;
     }
 
@@ -342,37 +225,16 @@ export function SolicitudesNuevaPage() {
       return;
     }
 
-    const formatosListos = await prepararFormatos();
-    if (!formatosListos) {
-      toast.error('Revisa los formatos: hay campos por completar.');
-      return;
-    }
-
     try {
       const created = await createSolicitud({
         unidadGestionId: gestionId,
         procesoOrigenId: selectedProcesoOrigenId ? parseInt(selectedProcesoOrigenId, 10) : undefined,
         areaSolicitanteId: parseInt(selectedAreaSolicitanteId, 10),
         areaDestinoId: parseInt(selectedAreaDestinoId, 10),
-        procedimientoDestinoId:
-          Number(selectedProcedimientoDestinoId),
         asunto: asuntoVal,
         descripcion: descVal,
         prioridad,
       }).unwrap();
-
-      // Guarda los formatos llenados junto con la solicitud
-      const fallidos: string[] = [];
-      for (const f of formatosListos) {
-        try {
-          await crearRegistroFormato({ procedimientoFormatoId: f.asociacionId, solicitudId: created.id, datos: f.datos, enviar: true }).unwrap();
-        } catch {
-          fallidos.push(formatosRegistro.find((x) => x.id === f.asociacionId)?.anexo ?? 'un formato');
-        }
-      }
-      if (fallidos.length) {
-        toast.error(`La solicitud se registró, pero no se guardó: ${fallidos.join(', ')}. Puedes llenarlo desde el detalle.`, { duration: 7000 });
-      }
 
       toast.success(`Solicitud ${created.codigo} registrada.`);
       navigate(`/inicio/solicitudes/${created.id}`);
@@ -523,219 +385,47 @@ export function SolicitudesNuevaPage() {
               </CardContent>
             </Card>
 
-            {/* 2. Área Destino y Procedimiento Normado */}
+            {/* 2. Área Destino (el procedimiento lo define el área al derivar) */}
             <Card className="border shadow-xs">
               <CardHeader className="bg-muted/30 py-3 px-4 border-b">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
                   <GitBranch className="h-4 w-4 text-brand-red" />
-                  2. ¿Hacia qué Área y Procedimiento va dirigida la solicitud?
+                  2. ¿A qué área va dirigida la solicitud?
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Selecciona uno de los 3 pilares y elige el procedimiento específico normado para tu necesidad.
+                  Elige el área de apoyo. El área definirá qué procedimiento aplica cuando derive tu requerimiento.
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-4 space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                  <Field>
-                    <FieldLabel htmlFor="areaDestinoId">Área Destino Seleccionada *</FieldLabel>
-                    <SelectBuscable
-                      id="areaDestinoId"
-                      value={selectedAreaDestinoId}
-                      onChange={(value) => {
-                        setSelectedAreaDestinoId(value);
-                        setSelectedProcedimientoDestinoId('');
-                        setPaginaDestino(1);
-                      }}
-                      opciones={areasDestinoApoyo.map((area) => ({ value: String(area.id), label: area.nombre, icono: <Building2 /> }))}
-                      placeholder="Selecciona el área destino"
-                      placeholderBusqueda="Buscar área…"
-                    />
-                  </Field>
-
-                  <Field>
-                    <FieldLabel htmlFor="procedimientoDestinoId">
-                      Procedimiento destino *
-                    </FieldLabel>
-                    <SelectBuscable
-                      id="procedimientoDestinoId"
-                      value={selectedProcedimientoDestinoId}
-                      onChange={(v) => {
-                        setSelectedProcedimientoDestinoId(v);
-                        const found = procedimientosDestinoDisponibles.find((p: any) => String(p.id) === v);
-                        if (found && !asunto) {
-                          setAsunto(`Requerimiento: ${found.nombre}`);
-                        }
-                      }}
-                      disabled={!selectedAreaDestinoId || !puedeLeerProcedimientos || errorDestino}
-                      cargando={cargandoDestino}
-                      opciones={procedimientosDestinoDisponibles.map((p: any) => ({ value: String(p.id), label: p.nombre, etiqueta: p.codigo, descripcion: p.version ? `Versión ${p.version}` : undefined }))}
-                      placeholder={selectedAreaDestinoId ? 'Selecciona un procedimiento' : 'Primero elige el área destino'}
-                      placeholderBusqueda="Buscar por código o nombre…"
-                      buscadorDesde={1}
-                    />
-
-                    {errorDestino && (
-                      <p className="text-sm text-red-600">
-                        No se pudieron cargar los procedimientos destino.
-                      </p>
-                    )}
-
-                    {selectedAreaDestinoId && puedeLeerProcedimientos && (
-                      <div className="mt-2 flex items-center gap-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={paginaDestino <= 1 || cargandoDestino}
-                          onClick={() => {
-                            setSelectedProcedimientoDestinoId('');
-                            setPaginaDestino((pagina) => pagina - 1);
-                          }}
-                        >
-                          Anterior
-                        </Button>
-
-                        <span className="text-xs">
-                          Página {paginaDestino}
-                        </span>
-
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={
-                            cargandoDestino ||
-                            errorDestino ||
-                            !datosDestino ||
-                            paginaDestino >= datosDestino.totalPages
-                          }
-                          onClick={() => {
-                            setSelectedProcedimientoDestinoId('');
-                            setPaginaDestino((pagina) => pagina + 1);
-                          }}
-                        >
-                          Siguiente
-                        </Button>
-                      </div>
-                    )}
-                  </Field>
-                </div>
-
-                {/* Selección Directa e Intuitiva de Procedimientos en Tarjetas */}
+                <Field>
+                  <FieldLabel htmlFor="areaDestinoId">Área destino *</FieldLabel>
+                  <SelectBuscable
+                    id="areaDestinoId"
+                    value={selectedAreaDestinoId}
+                    onChange={setSelectedAreaDestinoId}
+                    opciones={areasDestinoApoyo.map((area) => ({ value: String(area.id), label: area.nombre, icono: <Building2 /> }))}
+                    placeholder="Selecciona el área destino"
+                    placeholderBusqueda="Buscar área…"
+                  />
+                </Field>
                 {selectedAreaDestinoId && (
-                  <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="p-1.5 rounded-lg bg-red-100 text-brand-red dark:bg-red-900/50 dark:text-red-300">
-                          <GitBranch className="h-4 w-4" />
-                        </div>
-                        <div>
-                          <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                            Procedimientos Normados de {selectedAreaDestinoNombre || 'esta Área'}
-                          </h4>
-                          <p className="text-[11px] text-muted-foreground">
-                            Haz clic en el procedimiento que necesitas para vincularlo a tu requerimiento.
-                          </p>
-                        </div>
-                      </div>
-                      {procedimientosDestinoDisponibles.length > 0 && (
-                        <Badge variant="outline" className="text-xs bg-slate-50 text-slate-700 border-slate-200 font-medium">
-                          {procedimientosDestinoDisponibles.length} disponible{procedimientosDestinoDisponibles.length > 1 ? 's' : ''}
-                        </Badge>
-                      )}
-                    </div>
-
-                    {procedimientosDestinoDisponibles.length > 0 ? (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                        {procedimientosDestinoDisponibles.map((proc: any) => {
-                          const isSelected = selectedProcedimientoDestinoId === String(proc.id);
-                          return (
-                            <div
-                              key={proc.id}
-                              role="button"
-                              tabIndex={0}
-                              onClick={() => {
-                                setSelectedProcedimientoDestinoId(String(proc.id));
-                                if (!asunto) {
-                                  setAsunto(`Requerimiento: ${proc.nombre}`);
-                                }
-                              }}
-                              className={`p-3.5 rounded-xl border-2 text-left transition-all flex flex-col justify-between gap-2.5 cursor-pointer select-none ${isSelected
-                                ? 'bg-red-50/90 border-red-600 ring-2 ring-red-500/20 shadow-[0_1px_2px_rgba(16,24,40,.04)] dark:bg-red-950/40 dark:border-red-500'
-                                : 'bg-white hover:bg-slate-50/80 border-slate-200 hover:border-slate-300 dark:bg-slate-900 dark:border-slate-800'
-                                }`}
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span
-                                  className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${isSelected
-                                    ? 'bg-brand-red text-white'
-                                    : 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200'
-                                    }`}
-                                >
-                                  {proc.codigo}
-                                </span>
-                                {isSelected ? (
-                                  <span className="flex items-center gap-1 text-[11px] font-bold text-brand-red dark:text-red-400">
-                                    <Check className="h-4 w-4" /> Seleccionado
-                                  </span>
-                                ) : (
-                                  <span className="text-[10px] text-muted-foreground font-medium">
-                                    {proc.version || 'v1.0'}
-                                  </span>
-                                )}
-                              </div>
-                              <p className="text-xs font-semibold text-slate-900 dark:text-slate-100 leading-snug line-clamp-2">
-                                {proc.nombre}
-                              </p>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <div className="p-3.5 rounded-lg border border-dashed border-slate-200 bg-slate-50/60 dark:bg-slate-900/40 text-center">
-                        <p className="text-xs text-muted-foreground">
-                          No hay procedimientos activos y principales en esta página.
-                        </p>
-                      </div>
-                    )}
+                  <div className="flex items-start gap-2.5 rounded-[10px] border border-border bg-brand-surface px-3.5 py-2.5 text-xs text-brand-slate">
+                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-red" />
+                    <span>
+                      {selectedAreaDestinoNombre || 'El área destino'} revisará tu solicitud y elegirá el procedimiento que corresponda al derivarla.
+                      Explica con claridad el motivo en la descripción.
+                    </span>
                   </div>
                 )}
               </CardContent>
             </Card>
-
-            {/* 3. Formatos digitales del procedimiento (justo después de elegirlo) */}
-            {procedimientoDestinoSel && formatosCargados && formatosRegistro.length === 0 && (
-              <div className="flex flex-wrap items-center gap-3 rounded-[12px] border border-border bg-white px-4 py-3 text-sm text-brand-slate">
-                <Layers className="h-4 w-4 shrink-0 text-brand-slate" />
-                <span className="flex-1">
-                  Este procedimiento no tiene formatos para llenar al registrar. Describe tu requerimiento en el detalle.
-                </span>
-                {tienePermiso('procedimientos.editar') && (
-                  <Link to={`/inicio/procesos/editar/${procedimientoDestinoSel.id}`} className="font-semibold text-brand-red hover:text-brand-red-dark">
-                    Agregar formatos
-                  </Link>
-                )}
-              </div>
-            )}
-            <FormatosEnFormulario
-              formatos={formatosRegistro}
-              valores={valoresFormatos}
-              errores={erroresFormatos}
-              contexto={contextoFormato}
-              titulo="3. Formulario del procedimiento"
-              onChange={(id, v) => {
-                setValoresFormatos((prev) => ({ ...prev, [id]: v }));
-                if (erroresFormatos[id]) setErroresFormatos((prev) => ({ ...prev, [id]: undefined }));
-                void autocompletarDesdeFormato(id, v);
-              }}
-            />
 
             {/* Detalle y sustento del requerimiento */}
             <Card className="border shadow-xs">
               <CardHeader className="bg-muted/30 py-3 px-4 border-b">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
                   <Layers className="h-4 w-4 text-brand-red" />
-                  {formatosRegistro.length > 0 ? '4' : '3'}. Detalle y sustento del requerimiento
+                  3. Detalle y motivo del requerimiento
                 </CardTitle>
                 <CardDescription className="text-xs">
                   Describe puntualmente lo que requieres para que el área resuelva y cierre tu atención con total precisión.

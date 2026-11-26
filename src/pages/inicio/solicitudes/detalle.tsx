@@ -101,7 +101,7 @@ export function SolicitudesDetallePage() {
   const { gestionId, tienePermiso } = usePermisosGestion();
   const { puedeIniciar, puedeCompletar } = useAccionesAtencion();
 
-  const { data: solicitud, isLoading, isError } = useGetSolicitudQuery(solicitudId, {
+  const { data: solicitud, isLoading, isError, error: errorSolicitud } = useGetSolicitudQuery(solicitudId, {
     skip: !solicitudId,
     pollingInterval: 10000,
   });
@@ -615,7 +615,9 @@ export function SolicitudesDetallePage() {
         <AppSidebar />
         <SidebarInset>
           <div className="p-8 text-center text-destructive">
-            <p>Error al cargar la solicitud.</p>
+            <p>
+              {(errorSolicitud as any)?.data?.message || 'Error al cargar la solicitud.'}
+            </p>
             <Button variant="outline" onClick={() => navigate('/inicio/solicitudes')} className="mt-4">
               Volver a solicitudes
             </Button>
