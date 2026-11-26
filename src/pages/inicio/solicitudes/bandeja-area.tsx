@@ -159,7 +159,7 @@ export function BandejaAreaPage() {
   const [activeTab, setActiveTab] = useState<string>('por-derivar');
   const [search, setSearch] = useState<string>('');
   const [prioridadFilter, setPrioridadFilter] = useState<string>('TODAS');
-  const [tecnicoFilter, setTecnicoFilter] = useState<string>('TODOS');
+  const [ingenieroFilter, setIngenieroFilter] = useState<string>('TODOS');
   const [sortBy, setSortBy] = useState<'reciente' | 'antiguo' | 'prioridad'>('reciente');
 
   // Quick Derivation Modal state
@@ -181,16 +181,16 @@ export function BandejaAreaPage() {
     },
   );
 
-  const [selectedTecnicoId, setSelectedTecnicoId] = useState<string>('');
+  const [selectedIngenieroId, setSelectedIngenieroId] = useState<string>('');
 
   const candidatoSeleccionado = candidatos.find(
     (candidato) =>
-      String(candidato.id) === selectedTecnicoId,
+      String(candidato.id) === selectedIngenieroId,
   );
 
   const [derivarComentario, setDerivarComentario] = useState<string>('');
 
-  const tecnicosArea = useMemo(() => {
+  const ingenierosArea = useMemo(() => {
     const asignados = bandejaArea.flatMap(
         (solicitud) =>
           solicitud.asignadoA ? [solicitud.asignadoA] : [],
@@ -252,10 +252,10 @@ const filteredList = useMemo(() => {
     result = result.filter((s) => s.prioridad === prioridadFilter);
   }
 
-  if (tecnicoFilter === 'SIN_ASIGNAR') {
+  if (ingenieroFilter === 'SIN_ASIGNAR') {
     result = result.filter((s) => !s.asignadoA);
-  } else if (tecnicoFilter !== 'TODOS') {
-    const tecId = parseInt(tecnicoFilter, 10);
+  } else if (ingenieroFilter !== 'TODOS') {
+    const tecId = parseInt(ingenieroFilter, 10);
     result = result.filter((s) => s.asignadoA?.id === tecId);
   }
 
@@ -293,7 +293,7 @@ const filteredList = useMemo(() => {
   });
 
   return result;
-}, [listByTab, prioridadFilter, tecnicoFilter, search, sortBy]);
+}, [listByTab, prioridadFilter, ingenieroFilter, search, sortBy]);
 
 // KPI Metrics
 const stats = useMemo(
@@ -310,7 +310,7 @@ const stats = useMemo(
 // Quick Action: Derivar Solicitud
 const handleOpenDerivacion = (sol: Solicitud) => {
   setSolicitudToDerivar(sol);
-  setSelectedTecnicoId('');
+  setSelectedIngenieroId('');
   setDerivarComentario('');
 };
 
@@ -331,13 +331,13 @@ const handleConfirmarDerivacion = async () => {
       await derivarSolicitud({
         id: solicitudToDerivar.id,
         data: {
-          tecnicoId: candidatoSeleccionado.id,
+          ingenieroId: candidatoSeleccionado.id,
           comentario: derivarComentario.trim() || undefined,
         },
       }).unwrap();
 
       toast.success(
-        `Solicitud ${solicitudToDerivar.codigo} derivada correctamente al técnico asignado.`
+        `Solicitud ${solicitudToDerivar.codigo} derivada correctamente al ingeniero asignado.`
       );
       setSolicitudToDerivar(null);
       refetch();
@@ -453,7 +453,7 @@ const handleConfirmarDerivacion = async () => {
           <PageHeader
             icon={<FolderKanbanIcon />}
             title="Bandeja del área"
-            description="Recepción y derivación de requerimientos. Asigna técnicos y monitorea el cumplimiento."
+            description="Recepción y derivación de requerimientos. Asigna ingenieros y monitorea el cumplimiento."
             badges={<>{puedeLeerBandeja && areas.length > 0 ? (
                       <Select
                         value={selectedAreaId === null ? '' : String(selectedAreaId)}
@@ -575,7 +575,7 @@ const handleConfirmarDerivacion = async () => {
               </CardHeader>
               <CardContent className="p-3 pt-0">
                 <div className="text-2xl font-bold text-amber-700">{stats.porDerivar}</div>
-                <p className="text-[11px] text-amber-800/80 font-medium">Requieren técnico</p>
+                <p className="text-[11px] text-amber-800/80 font-medium">Requieren ingeniero</p>
               </CardContent>
             </Card>
 
@@ -592,7 +592,7 @@ const handleConfirmarDerivacion = async () => {
               </CardHeader>
               <CardContent className="p-3 pt-0">
                 <div className="text-2xl font-bold text-blue-700">{stats.enAtencion}</div>
-                <p className="text-[11px] text-muted-foreground">En manos de técnicos</p>
+                <p className="text-[11px] text-muted-foreground">En manos de ingenieros</p>
               </CardContent>
             </Card>
 
@@ -672,24 +672,24 @@ const handleConfirmarDerivacion = async () => {
                   />
                 </div>
 
-                <Select value={tecnicoFilter} onValueChange={(val) => setTecnicoFilter(val || 'TODOS')}>
+                <Select value={ingenieroFilter} onValueChange={(val) => setIngenieroFilter(val || 'TODOS')}>
                   <SelectTrigger className="w-[145px] text-xs h-9">
                     <User className="h-3 w-3 mr-1 text-muted-foreground" />
-                    <SelectValue placeholder="Técnico">
-                      {tecnicoFilter === 'TODOS'
-                        ? 'Todos Técnicos'
-                        : tecnicoFilter === 'SIN_ASIGNAR'
+                    <SelectValue placeholder="Ingeniero">
+                      {ingenieroFilter === 'TODOS'
+                        ? 'Todos Ingenieros'
+                        : ingenieroFilter === 'SIN_ASIGNAR'
                           ? '⚠️ Sin Asignar'
                           : (() => {
-                            const u = tecnicosArea.find((t) => t.id.toString() === tecnicoFilter);
-                            return u ? `${u.nombres} ${u.apellidoPaterno}` : 'Técnico';
+                            const u = ingenierosArea.find((t) => t.id.toString() === ingenieroFilter);
+                            return u ? `${u.nombres} ${u.apellidoPaterno}` : 'Ingeniero';
                           })()}
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="TODOS">Todos técnicos</SelectItem>
+                    <SelectItem value="TODOS">Todos ingenieros</SelectItem>
                     <SelectItem value="SIN_ASIGNAR">⚠️ Sin Asignar</SelectItem>
-                    {tecnicosArea.map((u) => (
+                    {ingenierosArea.map((u) => (
                       <SelectItem key={u.id} value={u.id.toString()} className="text-xs">
                         {u.nombres} {u.apellidoPaterno}
                       </SelectItem>
@@ -754,7 +754,7 @@ const handleConfirmarDerivacion = async () => {
                     <TableHead>Asunto y procedimiento</TableHead>
                     <TableHead>Área solicitante</TableHead>
                     <TableHead>Solicitante</TableHead>
-                    <TableHead>Técnico asignado</TableHead>
+                    <TableHead>Ingeniero asignado</TableHead>
                     <TableHead className="w-[90px]">Prioridad</TableHead>
                     <TableHead className="w-[110px]">Estado</TableHead>
                     <TableHead data-acciones className="text-right">Acciones</TableHead>
@@ -792,7 +792,7 @@ const handleConfirmarDerivacion = async () => {
                               setActiveTab('todas');
                               setSearch('');
                               setPrioridadFilter('TODAS');
-                              setTecnicoFilter('TODOS');
+                              setIngenieroFilter('TODOS');
                             }}
                             className="mt-2 text-xs"
                           >
@@ -901,13 +901,13 @@ const handleConfirmarDerivacion = async () => {
           </div>
         </div>
 
-        {/* Modal: Derivar / Asignar Solicitud a Técnico */}
+        {/* Modal: Derivar / Asignar Solicitud a Ingeniero */}
         <Dialog open={!!solicitudToDerivar} onOpenChange={() => setSolicitudToDerivar(null)}>
           <DialogContent className="sm:max-w-lg">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-base">
                 <Share2 className="h-4 w-4 text-amber-600" />
-                Derivar requerimiento a técnico
+                Derivar requerimiento a ingeniero
               </DialogTitle>
               <DialogDescription className="text-xs">
                 Selecciona un miembro autorizado del área destino y registra las instrucciones para la atención.
@@ -939,15 +939,15 @@ const handleConfirmarDerivacion = async () => {
 
                 <Field>
                   <FieldLabel className="text-xs font-semibold">
-                    Seleccionar Técnico Responsable *
+                    Seleccionar Ingeniero Responsable *
                   </FieldLabel>
                         <Select
-                          value={selectedTecnicoId}
-                          onValueChange={(value) => setSelectedTecnicoId(value || '')}
+                          value={selectedIngenieroId}
+                          onValueChange={(value) => setSelectedIngenieroId(value || '')}
                           disabled={cargandoCandidatos || errorCandidatos}
                         >
                           <SelectTrigger className="w-full">
-                            <SelectValue placeholder="Selecciona un técnico">
+                            <SelectValue placeholder="Selecciona un ingeniero">
                               {candidatoSeleccionado
                                 ? `${candidatoSeleccionado.nombres} ${candidatoSeleccionado.apellidoPaterno}`
                                 : undefined}
@@ -996,7 +996,7 @@ const handleConfirmarDerivacion = async () => {
                           Instrucciones / Observaciones de Derivación
                         </FieldLabel>
                         <Textarea
-                          placeholder="Escribe indicaciones específicas, plazos sugeridos o instrucciones para el técnico..."
+                          placeholder="Escribe indicaciones específicas, plazos sugeridos o instrucciones para el ingeniero..."
                           value={derivarComentario}
                           onChange={(e) => setDerivarComentario(e.target.value)}
                           rows={3}

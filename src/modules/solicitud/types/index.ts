@@ -111,7 +111,7 @@ export interface CreateSolicitudDto {
 }
 
 export interface DerivarSolicitudDto {
-  tecnicoId: number;
+  ingenieroId: number;
   comentario?: string;
 }
 

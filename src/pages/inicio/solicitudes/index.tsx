@@ -153,7 +153,7 @@ export function SolicitudesPage() {
     );
   }, [poolSolicitudes]);
 
-  // 3. Derivadas (asignadas a un técnico en atención)
+  // 3. Derivadas (asignadas a un ingeniero en atención)
   const derivadasList = useMemo(
     () =>
       poolSolicitudes.filter(

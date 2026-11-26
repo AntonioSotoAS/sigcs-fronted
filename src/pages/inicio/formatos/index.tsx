@@ -55,7 +55,7 @@ export function FormatoPage() {
   const puedeFirmar = (rol: RolFirma) =>
     rol === "RESPONSABLE"
       ? tienePermiso("procedimientos.editar") || tienePermiso("solicitudes.derivar") || tienePermiso("gestion.roles.administrar")
-      : rol === "TECNICO" && (tienePermiso("tareas.completar") || tienePermiso("procedimientos.editar"))
+      : rol === "INGENIERO" && (tienePermiso("tareas.completar") || tienePermiso("procedimientos.editar"))
   const recargarRegistro = async () => {
     if (!procedimientoId || !registro) return
     const lista = await buscarRegistros({ procedimientoId, codigo }).unwrap().catch(() => [])

@@ -52,8 +52,8 @@ export interface MetaFormato {
 
 export type ErroresFormato = Record<string, string>
 
-/** Quién firma: TECNICO (quien atiende), SOLICITANTE, RESPONSABLE (jefe / VºB°). */
-export type RolFirma = "TECNICO" | "SOLICITANTE" | "RESPONSABLE"
+/** Quién firma: INGENIERO (quien atiende), SOLICITANTE, RESPONSABLE (jefe / VºB°). */
+export type RolFirma = "INGENIERO" | "SOLICITANTE" | "RESPONSABLE"
 export interface FirmaRequerida { rol: RolFirma; etiqueta: string }
 
 export interface PropsFormulario<T> {

@@ -69,7 +69,7 @@ export function FormatosSolicitudPanel({ solicitud }: { solicitud: SolicitudBase
 
   const puedeFirmar = (rol: RolFirma) => {
     if (rol === "SOLICITANTE") return esSolicitante
-    if (rol === "TECNICO") return usuario?.id === solicitud.asignadoA?.id || tienePermiso("solicitudes.completar_etapa") || tienePermiso("solicitudes.iniciar_atencion")
+    if (rol === "INGENIERO") return usuario?.id === solicitud.asignadoA?.id || tienePermiso("solicitudes.completar_etapa") || tienePermiso("solicitudes.iniciar_atencion")
     return tienePermiso("procedimientos.editar") || tienePermiso("solicitudes.derivar") || tienePermiso("gestion.roles.administrar")
   }
 

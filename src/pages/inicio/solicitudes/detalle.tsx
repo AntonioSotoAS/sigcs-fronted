@@ -173,11 +173,11 @@ export function SolicitudesDetallePage() {
   const isFirmandoAtencion = false;
 
   // Form states for modals
-  const [selectedTecnicoId, setSelectedTecnicoId] = useState<string>('');
+  const [selectedIngenieroId, setSelectedIngenieroId] = useState<string>('');
 
   const candidatoSeleccionado = candidatos.find(
     (candidato) =>
-      String(candidato.id) === selectedTecnicoId,
+      String(candidato.id) === selectedIngenieroId,
   );
 
   const [derivarComentario, setDerivarComentario] = useState<string>('');
@@ -326,14 +326,14 @@ export function SolicitudesDetallePage() {
       await derivarSolicitud({
         id: solicitudId,
         data: {
-          tecnicoId: candidatoSeleccionado.id,
+          ingenieroId: candidatoSeleccionado.id,
           comentario: derivarComentario.trim() || undefined,
         },
       }).unwrap();
       toast.success('Solicitud derivada exitosamente.');
       setModalDerivarOpen(false);
       setDerivarComentario('');
-      setSelectedTecnicoId('');
+      setSelectedIngenieroId('');
     } catch (err: any) {
       toast.error(err?.data?.message || 'Error al derivar la solicitud.');
     }
@@ -461,7 +461,7 @@ export function SolicitudesDetallePage() {
       }).unwrap();
 
       toast.success(
-        'Observación registrada. La atención vuelve al técnico.',
+        'Observación registrada. La atención vuelve al ingeniero.',
       );
 
       setModalObservarOpen(false);
@@ -700,7 +700,7 @@ export function SolicitudesDetallePage() {
                       </Button>
                     )}
 
-                    {/* Técnico: Iniciar Atención */}
+                    {/* Ingeniero: Iniciar Atención */}
                     {puedeIniciar(solicitud) && (
                       <Button
                         onClick={handleIniciarAtencion}
@@ -712,7 +712,7 @@ export function SolicitudesDetallePage() {
                       </Button>
                     )}
 
-                    {/* Técnico: Completar Etapa / Finalizar */}
+                    {/* Ingeniero: Completar Etapa / Finalizar */}
                     {puedeCompletar(solicitud) && (
                       <Button
                         onClick={abrirCompletarEtapa}
@@ -854,7 +854,7 @@ export function SolicitudesDetallePage() {
                   </span>
                 </div>
                 <div className="flex justify-between py-1">
-                  <span className="text-muted-foreground">Técnico / Servidor Asignado:</span>
+                  <span className="text-muted-foreground">Ingeniero / Servidor Asignado:</span>
                   <span className="font-semibold text-blue-700">
                     {solicitud.asignadoA
                       ? `${solicitud.asignadoA.nombres} ${solicitud.asignadoA.apellidoPaterno}`
@@ -1342,7 +1342,7 @@ export function SolicitudesDetallePage() {
                         </span>
                       </div>
                       <div className="flex justify-between py-1 border-b">
-                        <span className="text-muted-foreground">Técnico / Responsable Derivado:</span>
+                        <span className="text-muted-foreground">Ingeniero / Responsable Derivado:</span>
                         <span className="font-semibold text-blue-700">
                           {solicitud.asignadoA
                             ? `${solicitud.asignadoA.nombres} ${solicitud.asignadoA.apellidoPaterno}`
@@ -1420,21 +1420,21 @@ export function SolicitudesDetallePage() {
         <Dialog open={modalDerivarOpen} onOpenChange={setModalDerivarOpen}>
           <DialogContent className="sm:max-w-lg">
             <DialogHeader>
-              <DialogTitle>Derivar Solicitud a Técnico / Servidor</DialogTitle>
+              <DialogTitle>Derivar Solicitud a Ingeniero / Servidor</DialogTitle>
               <DialogDescription>
                 Selecciona un miembro autorizado del área destino y registra las instrucciones para la atención.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-2">
               <Field>
-                <FieldLabel>Técnico / Servidor Asignado *</FieldLabel>
+                <FieldLabel>Ingeniero / Servidor Asignado *</FieldLabel>
                 <Select
-                  value={selectedTecnicoId}
-                  onValueChange={(value) => setSelectedTecnicoId(value || '')}
+                  value={selectedIngenieroId}
+                  onValueChange={(value) => setSelectedIngenieroId(value || '')}
                   disabled={cargandoCandidatos || errorCandidatos}
                 >
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Selecciona un técnico">
+                    <SelectValue placeholder="Selecciona un ingeniero">
                       {candidatoSeleccionado
                         ? `${candidatoSeleccionado.nombres} ${candidatoSeleccionado.apellidoPaterno}`
                         : undefined}
@@ -1480,7 +1480,7 @@ export function SolicitudesDetallePage() {
               <Field>
                 <FieldLabel>Instrucciones de Derivación (Opcional)</FieldLabel>
                 <Textarea
-                  placeholder="Instrucciones para el técnico..."
+                  placeholder="Instrucciones para el ingeniero..."
                   value={derivarComentario}
                   onChange={(e) => setDerivarComentario(e.target.value)}
                   rows={3}
@@ -1590,7 +1590,7 @@ export function SolicitudesDetallePage() {
             <DialogHeader>
               <DialogTitle>Observar solicitud</DialogTitle>
               <DialogDescription>
-                Indica qué puntos faltan o no quedaron conformes para que el técnico subsane.
+                Indica qué puntos faltan o no quedaron conformes para que el ingeniero subsane.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-2">
@@ -1692,7 +1692,7 @@ export function SolicitudesDetallePage() {
                 Firmar atención y solución técnica
               </DialogTitle>
               <DialogDescription className="text-xs">
-                Estamparás tu firma digital institucional como resolutor técnico, registrando fecha, hora y código de auditoría SGC.
+                Estamparás tu firma digital institucional como ingeniero resolutor, registrando fecha, hora y código de auditoría SGC.
               </DialogDescription>
             </DialogHeader>
 
@@ -1702,7 +1702,7 @@ export function SolicitudesDetallePage() {
                   Firmante: {currentUser?.nombres} {currentUser?.apellidoPaterno} {currentUser?.apellidoMaterno}
                 </p>
                 <p className="text-blue-800 dark:text-blue-300">
-                  DNI: <span className="font-mono">{currentUser?.dni || 'N/A'}</span> • Rol: {currentUser?.rol?.nombre || 'Técnico'}
+                  DNI: <span className="font-mono">{currentUser?.dni || 'N/A'}</span> • Rol: {currentUser?.rol?.nombre || 'Ingeniero'}
                 </p>
               </div>
 
