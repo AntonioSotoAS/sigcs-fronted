@@ -114,7 +114,7 @@ export function HistorialVersiones({
       setPorDescartar(null)
       if (v.id === procedimiento.id) {
         const otra = versiones.find((x) => x.id !== v.id)
-        navigate(otra ? rutaVersion(otra.id) : "/inicio/procesos")
+        navigate(otra ? rutaVersion(otra.id) : "/inicio/configuracion/procedimientos")
       }
     } catch (error) {
       toast.error(mensajeError(error, "No se pudo descartar la versión."))

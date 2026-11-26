@@ -27,6 +27,8 @@ import { ProcesosPage } from "@/pages/inicio/procesos/index"
 import { ProcesosNuevoPage } from "@/pages/inicio/procesos/nuevo"
 import { ProcesosEditarPage } from "@/pages/inicio/procesos/editar"
 import { ProcesosNuevaVersionPage } from "@/pages/inicio/procesos/nueva-version"
+import { FormatoPage } from "@/pages/inicio/formatos"
+import { ConfiguracionProcedimientosPage } from "@/pages/inicio/configuracion/procedimientos"
 import { ProcesoDetallePage } from "@/pages/inicio/procesos/detalle/index"
 import { DocumentosPage } from "@/pages/inicio/documentos/index"
 import { DocumentosNuevoPage } from "@/pages/inicio/documentos/nuevo"
@@ -127,6 +129,12 @@ function App() {
 </Route>
 <Route element={<RequirePermisos permisos={['procedimientos.leer', 'procedimientos.crear']} />}>
             <Route path="/inicio/procesos/nueva-version/:id" element={<ProcesosNuevaVersionPage />} />
+</Route>
+<Route element={<RequirePermisos permisos={['procedimientos.leer']} />}>
+            <Route path="/inicio/formatos/:codigo/:revision" element={<FormatoPage />} />
+</Route>
+<Route element={<RequirePermisos alguno permisos={['procedimientos.crear', 'procedimientos.editar']} />}>
+            <Route path="/inicio/configuracion/procedimientos" element={<ConfiguracionProcedimientosPage />} />
 </Route>
 <Route element={<RequirePermisos permisos={['procedimientos.leer']} />}>
             <Route path="/inicio/procesos/detalle/:id" element={<ProcesoDetallePage />} />

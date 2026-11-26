@@ -1,0 +1,165 @@
+import { useState } from "react"
+import toast from "react-hot-toast"
+import { CheckCircle2Icon, CircleDashedIcon, FileTextIcon, LayersIcon, PencilLineIcon, SaveIcon, SendIcon } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { SectionCard } from "@/components/ui/section-card"
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
+import { FormatoDinamico, DocumentoImprimible } from "@/formatos/FormatoDinamico"
+import { cargarFormato, validarFormato } from "@/formatos/registro"
+import { useContextoFormato } from "@/formatos/contexto"
+import { ETIQUETA_MOMENTO, type ErroresFormato } from "@/formatos/tipos"
+import {
+  useActualizarRegistroMutation,
+  useCrearRegistroMutation,
+  useGetFormatosProcedimientoQuery,
+  useGetRegistrosSolicitudQuery,
+  type FormatoAsociado,
+  type RegistroFormato,
+} from "@/modules/formato/api/formatoApi"
+import { usePermisosGestion } from "@/modules/acceso-gestion/hooks/use-permisos-gestion"
+import { useAppSelector } from "@/store/hooks"
+import { mensajeError } from "@/lib/notify"
+
+interface Persona { id: number; nombres?: string; apellidoPaterno?: string; apellidoMaterno?: string; dni?: string }
+interface SolicitudBase {
+  id: number
+  codigo: string
+  asunto: string
+  descripcion: string
+  fechaSolicitud?: string
+  estado?: string
+  solicitante: Persona
+  asignadoA?: Persona | null
+  areaSolicitante?: { nombre?: string } | null
+  procedimientoDestino: { id: number; codigo?: string; version?: string; nombre?: string }
+}
+
+type Fila = { asociacion: FormatoAsociado | null; registro?: RegistroFormato; codigo: string; revision: string; nombre: string; anexo?: string | null; momento: FormatoAsociado["momento"] }
+
+/** Formatos digitales de una solicitud: ver los llenados y llenar los pendientes. */
+export function FormatosSolicitudPanel({ solicitud }: { solicitud: SolicitudBase }) {
+  const usuario = useAppSelector((s) => s.auth.user)
+  const { tienePermiso } = usePermisosGestion()
+  const { data: asociados = [] } = useGetFormatosProcedimientoQuery({ procedimientoId: solicitud.procedimientoDestino.id })
+  const { data: registros = [] } = useGetRegistrosSolicitudQuery(solicitud.id)
+  const [crear, { isLoading: creando }] = useCrearRegistroMutation()
+  const [actualizar, { isLoading: actualizando }] = useActualizarRegistroMutation()
+  const contexto = useContextoFormato(solicitud, solicitud.procedimientoDestino)
+
+  const [verDoc, setVerDoc] = useState<Fila | null>(null)
+  const [llenando, setLlenando] = useState<Fila | null>(null)
+  const [valor, setValor] = useState<unknown>(undefined)
+  const [errores, setErrores] = useState<ErroresFormato | undefined>()
+
+  // Formatos de la versión + registros cuyo formato ya no está asociado (se muestran igual)
+  const filas: Fila[] = [
+    ...asociados
+      .filter((a) => a.momento !== "INTERNO")
+      .map((a) => ({ asociacion: a, registro: registros.find((r) => r.procedimientoFormato?.id === a.id), codigo: a.codigo, revision: a.revision, nombre: a.nombre, anexo: a.anexo, momento: a.momento })),
+    ...registros
+      .filter((r) => !asociados.some((a) => a.id === r.procedimientoFormato?.id))
+      .map((r) => ({ asociacion: null, registro: r, codigo: r.codigo, revision: r.revision, nombre: r.procedimientoFormato?.nombre ?? r.codigo, anexo: r.procedimientoFormato?.anexo, momento: r.procedimientoFormato?.momento ?? "REGISTRO" })),
+  ]
+  if (filas.length === 0) return null
+
+  const esSolicitante = usuario?.id === solicitud.solicitante.id
+  const puedeLlenar = (f: Fila) => {
+    if (!f.asociacion || f.registro?.estado === "ENVIADO") return false
+    if (f.momento === "REGISTRO") return esSolicitante
+    if (f.momento === "ATENCION") return usuario?.id === solicitud.asignadoA?.id || tienePermiso("solicitudes.completar_etapa") || tienePermiso("solicitudes.iniciar_atencion")
+    if (f.momento === "CONFORMIDAD") return esSolicitante || tienePermiso("solicitudes.dar_conformidad")
+    return false
+  }
+
+  const abrirLlenado = (f: Fila) => {
+    setValor(f.registro?.datos)
+    setErrores(undefined)
+    setLlenando(f)
+  }
+
+  const guardar = async (enviar: boolean) => {
+    const f = llenando
+    if (!f?.asociacion) return
+    const def = await cargarFormato(f.codigo, f.revision)
+    if (!def) return toast.error("Este formato aún no está digitalizado.")
+    const datos = valor ?? def.valoresIniciales(contexto)
+    if (enviar) {
+      const e = validarFormato(def, datos)
+      setErrores(e ?? undefined)
+      if (e) return toast.error("Revisa los campos marcados.")
+    }
+    try {
+      if (f.registro) await actualizar({ id: f.registro.id, solicitudId: solicitud.id, datos, enviar }).unwrap()
+      else await crear({ procedimientoFormatoId: f.asociacion.id, solicitudId: solicitud.id, datos, enviar }).unwrap()
+      toast.success(enviar ? `${f.anexo ?? "Formato"} enviado.` : "Borrador guardado.")
+      setLlenando(null)
+    } catch (error) {
+      toast.error(mensajeError(error, "No se pudo guardar el formato."))
+    }
+  }
+
+  return (
+    <SectionCard flush title={<span className="flex items-center gap-2"><LayersIcon className="h-4 w-4 text-brand-red" />Formatos del procedimiento</span>}
+      description="Anexos de esta solicitud. Cada uno se llena en su momento del flujo.">
+      <ul>
+        {filas.map((f, i) => {
+          const estado = f.registro?.estado
+          return (
+            <li key={f.asociacion?.id ?? `r-${f.registro?.id ?? i}`} className="flex flex-wrap items-center gap-3 border-b border-[#EEF0F4] px-5 py-3 last:border-b-0">
+              <div className="min-w-0 flex-1">
+                <p className="text-[0.88rem] font-semibold text-brand-ink">{f.anexo ? `${f.anexo} · ` : ""}{f.nombre}</p>
+                <p className="text-xs text-brand-slate"><span className="font-mono">{f.codigo} rev. {f.revision}</span> · {ETIQUETA_MOMENTO[f.momento]}</p>
+              </div>
+              {estado === "ENVIADO" ? (
+                <span className="inline-flex items-center gap-1 rounded-[8px] bg-[#E7F6EF] px-2 py-0.5 text-[0.74rem] font-semibold text-[#0B7A55]"><CheckCircle2Icon className="h-3 w-3" />Enviado</span>
+              ) : estado === "BORRADOR" ? (
+                <span className="rounded-[8px] bg-[#FEF3C7] px-2 py-0.5 text-[0.74rem] font-semibold text-[#92400E]">Borrador</span>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-[8px] bg-[#F1F2F6] px-2 py-0.5 text-[0.74rem] font-semibold text-brand-slate"><CircleDashedIcon className="h-3 w-3" />Pendiente</span>
+              )}
+              <div className="flex gap-1.5">
+                {f.registro && (
+                  <Button type="button" size="sm" variant="outline" className="gap-1" onClick={() => setVerDoc(f)}>
+                    <FileTextIcon className="h-3.5 w-3.5" />Ver documento
+                  </Button>
+                )}
+                {puedeLlenar(f) && (
+                  <Button type="button" size="sm" className="gap-1" onClick={() => abrirLlenado(f)}>
+                    <PencilLineIcon className="h-3.5 w-3.5" />{f.registro ? "Continuar" : "Llenar"}
+                  </Button>
+                )}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+
+      <Dialog open={verDoc !== null} onOpenChange={(o) => { if (!o) setVerDoc(null) }}>
+        <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-[1180px]">
+          <DialogHeader><DialogTitle>{verDoc?.anexo} · {verDoc?.nombre}</DialogTitle></DialogHeader>
+          {verDoc?.registro && (
+            // Se abre SIEMPRE con el código y revisión con que se llenó
+            <DocumentoImprimible codigo={verDoc.registro.codigo} revision={verDoc.registro.revision} valor={verDoc.registro.datos} contexto={contexto} />
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={llenando !== null} onOpenChange={(o) => { if (!o && !creando && !actualizando) setLlenando(null) }}>
+        <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-[960px]">
+          <DialogHeader>
+            <DialogTitle>{llenando?.anexo} · {llenando?.nombre}</DialogTitle>
+            <DialogDescription>Puedes guardar un borrador y terminarlo después. Al enviarlo queda registrado y ya no se puede modificar.</DialogDescription>
+          </DialogHeader>
+          {llenando && (
+            <FormatoDinamico codigo={llenando.codigo} revision={llenando.revision} modo="formulario" valor={valor} errores={errores} contexto={contexto}
+              onChange={(v) => { setValor(v); if (errores) setErrores(undefined) }} />
+          )}
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={creando || actualizando} onClick={() => void guardar(false)}><SaveIcon className="h-4 w-4" />Guardar borrador</Button>
+            <Button type="button" disabled={creando || actualizando} onClick={() => void guardar(true)}><SendIcon className="h-4 w-4" />Enviar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </SectionCard>
+  )
+}

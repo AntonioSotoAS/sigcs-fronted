@@ -61,7 +61,9 @@ export function ProcesosPage() {
   const [flowStep, setFlowStep] = useState<'biblioteca' | 'portada' | 'abierto'>('biblioteca');
 
   // Vista alternativa dentro de biblioteca: 'estantes' o 'tabla'
-  const [viewMode, setViewMode] = useState<'estantes' | 'tabla'>('estantes');
+  // Biblioteca tipo libro para todos. La administración en tabla está en Configuración › Procedimientos.
+  const puedeAdministrar = tienePermiso('procedimientos.editar') || tienePermiso('procedimientos.crear');
+  const viewMode = 'estantes' as 'estantes' | 'tabla';
 
   // Filtros
   const [search, setSearch] = useState('');
@@ -194,37 +196,6 @@ export function ProcesosPage() {
             </Breadcrumb>
           </div>
 
-          {/* TOGGLE VISTA: ESTANTES VS TABLA (SÓLO ACTIVO EN MODO BIBLIOTECA) */}
-          {flowStep === 'biblioteca' && (
-            <div className="flex items-center gap-2">
-              <div className="flex items-center border rounded-lg p-0.5 bg-muted/40">
-                <Button
-                  variant={viewMode === 'estantes' ? 'default' : 'ghost'}
-                  size="sm"
-                  onClick={() => setViewMode('estantes')}
-                  className={`h-7 px-3 text-xs gap-1.5 font-semibold ${viewMode === 'estantes'
-                    ? 'bg-brand-red text-white hover:bg-brand-red-dark'
-                    : 'text-muted-foreground'
-                    }`}
-                >
-                  <Library className="h-3.5 w-3.5" />
-                  <span>Biblioteca</span>
-                </Button>
-                <Button
-                  variant={viewMode === 'tabla' ? 'default' : 'ghost'}
-                  size="sm"
-                  onClick={() => setViewMode('tabla')}
-                  className={`h-7 px-3 text-xs gap-1.5 font-semibold ${viewMode === 'tabla'
-                    ? 'bg-brand-red text-white hover:bg-brand-red-dark'
-                    : 'text-muted-foreground'
-                    }`}
-                >
-                  <TableIcon className="h-3.5 w-3.5" />
-                  <span>Tabla</span>
-                </Button>
-              </div>
-            </div>
-          )}
         </AppTopbar>
 
         {/* CONTENEDOR PRINCIPAL */}
@@ -242,17 +213,16 @@ export function ProcesosPage() {
             title="Procedimientos"
             description="Biblioteca de procedimientos del sistema de gestión de calidad."
             badges={<><span className="rounded-[8px] bg-[#FBE9E7] px-2 py-0.5 text-[0.74rem] font-semibold text-brand-red-dark">{dbData?.total ?? 0} procedimientos</span></>}
-            actions={<><Button
-                    disabled={!tienePermiso('procedimientos.crear')} onClick={() => navigate('/inicio/procesos/nuevo')}
-                    className="gap-2"
-                  >
-                    <PlusIcon className="h-4 w-4" />
-                    Crear procedimiento
-                  </Button></>}
+            actions={puedeAdministrar ? (
+              <Button variant="outline" onClick={() => navigate('/inicio/configuracion/procedimientos')} className="gap-2">
+                <TableIcon className="h-4 w-4" />
+                Administrar procedimientos
+              </Button>
+            ) : undefined}
           />
 
-              {/* BARRA DE BÚSQUEDA Y FILTRO POR ÁREA */}
-              <div className="flex flex-col sm:flex-row items-center gap-3">
+              {/* BARRA DE BÚSQUEDA Y FILTRO POR ÁREA (solo biblioteca; la tabla tiene sus filtros) */}
+              {viewMode === 'estantes' && <div className="flex flex-col sm:flex-row items-center gap-3">
                 {/* Buscador */}
                 <div className="relative flex-1 w-full">
                   <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -298,7 +268,7 @@ export function ProcesosPage() {
                     Limpiar
                   </Button>
                 )}
-              </div>
+              </div>}
 
               {/* MODO 1.A: ESTANTES DE MADERA */}
               {viewMode === 'estantes' ? (

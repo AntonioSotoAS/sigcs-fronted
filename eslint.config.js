@@ -19,4 +19,9 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // Cada formato digital exporta su definición (objeto), no un componente suelto.
+    files: ['src/formatos/**/rev*.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
 ])

@@ -32,7 +32,7 @@ export function ProcesosNuevaVersionPage() {
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
                 <BreadcrumbItem className="hidden md:block">
-                  <BreadcrumbLink href="/inicio/procesos">Procedimientos</BreadcrumbLink>
+                  <BreadcrumbLink href="/inicio/configuracion/procedimientos">Configuración › Procedimientos</BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
                 <BreadcrumbItem>

@@ -68,12 +68,12 @@ export function SolicitudPdfModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto p-4 sm:p-6 print:p-0 print:max-w-none print:shadow-none print:border-none print:bg-white">
-        <DialogHeader className="print:hidden pb-3 border-b flex flex-row items-center justify-between gap-2">
+      <DialogContent className="w-[calc(100%-2rem)] max-w-4xl sm:max-w-4xl max-h-[92vh] overflow-y-auto p-4 sm:p-6 print:p-0 print:max-w-none print:sm:max-w-none print:w-full print:shadow-none print:border-none print:bg-white">
+        <DialogHeader className="print:hidden pb-3 pr-10 border-b flex flex-row flex-wrap items-center justify-between gap-2">
           <div>
             <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <FileCheck2 className="h-5 w-5 text-red-700" />
-              Expediente Oficial de Solicitud • {solicitud.codigo}
+              <FileCheck2 className="h-5 w-5 shrink-0 text-brand-red" />
+              <span className="min-w-0 break-all">Expediente oficial de solicitud · {solicitud.codigo}</span>
             </DialogTitle>
             <p className="text-xs text-muted-foreground mt-0.5">
               Resumen de la solicitud para impresión o exportación a PDF. La integración de firma digital está pendiente.

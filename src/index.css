@@ -180,6 +180,32 @@
   }
 }
 
+/* Impresión de formatos digitales: solo se imprime la hoja A4 */
+@page formato-vertical { size: A4 portrait; margin: 0; }
+@page formato-horizontal { size: A4 landscape; margin: 0; }
+.hoja-a4[data-orientacion="vertical"] { page: formato-vertical; }
+.hoja-a4[data-orientacion="horizontal"] { page: formato-horizontal; }
+
+@media print {
+  body.imprimiendo-formato * {
+    visibility: hidden !important;
+  }
+  body.imprimiendo-formato .zona-impresion,
+  body.imprimiendo-formato .zona-impresion * {
+    visibility: visible !important;
+  }
+  body.imprimiendo-formato .zona-impresion {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    overflow: visible !important;
+  }
+  body.imprimiendo-formato .hoja-a4 {
+    margin: 0 !important;
+    box-shadow: none !important;
+  }
+}
+
 @media print {
   @page {
     size: A4 portrait;

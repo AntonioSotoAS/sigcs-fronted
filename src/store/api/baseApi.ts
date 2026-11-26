@@ -60,6 +60,7 @@ export const baseApi = createApi({
     'Solicitud',
     'Notificacion',
     'ExpedienteSij',
+    'FormatoDigital',
   ],
   endpoints: () => ({}),
 });

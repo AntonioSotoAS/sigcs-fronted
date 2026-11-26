@@ -1,3 +1,4 @@
+import { GitBranchPlusIcon, LayersIcon } from "lucide-react"
 import {usePermisosGestion} from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
 import {useArchivoAutorizado, usePdfProcedimiento} from '@/modules/archivos/useArchivoAutorizado';
 import { useState } from "react"
@@ -55,6 +56,7 @@ export function ProcesosTable() {
 
   const { currentData: response, isLoading, isFetching, isError } = useGetProcesosQuery({
     unidadGestionId:gestionId || undefined,
+    soloPrincipales: true,
     page,
     limit,
     search: search.trim() || undefined,
@@ -245,7 +247,7 @@ export function ProcesosTable() {
                       {proceso.esPrincipal && (
                         <Badge variant="outline" className="text-[10px] border-primary text-primary font-semibold gap-1">
                           <Star className="h-2.5 w-2.5 fill-primary" />
-                          Principal
+                          Vigente
                         </Badge>
                       )}
                     </div>
@@ -279,16 +281,18 @@ export function ProcesosTable() {
                   </TableCell>
 
                   <TableCell className="text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        onClick={() => navigate(`/inicio/procesos/detalle/${proceso.id}`)}
-                        title="Ver Detalle Completo"
-                        className="h-8 w-8 text-slate-700 hover:text-brand-red hover:bg-red-50"
-                      >
-                        <EyeIcon className="h-4 w-4" />
-                      </Button>
+                    <div className="flex items-center justify-end gap-1.5">
+                      {tienePermiso('procedimientos.editar') ? (
+                        <Button variant="outline" size="sm" className="gap-1" onClick={() => navigate(`/inicio/procesos/editar/${proceso.id}`)}>
+                          <PencilIcon className="h-3.5 w-3.5" />
+                          Editar
+                        </Button>
+                      ) : (
+                        <Button variant="outline" size="sm" className="gap-1" onClick={() => navigate(`/inicio/procesos/detalle/${proceso.id}`)}>
+                          <EyeIcon className="h-3.5 w-3.5" />
+                          Ver
+                        </Button>
+                      )}
 
                       <DropdownMenu>
                         <DropdownMenuTrigger
@@ -301,8 +305,20 @@ export function ProcesosTable() {
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => navigate(`/inicio/procesos/detalle/${proceso.id}`)}>
                             <EyeIcon className="mr-2 h-4 w-4 text-brand-red" />
-                            Ver detalle completo
+                            Ver detalle
                           </DropdownMenuItem>
+                          {tienePermiso('procedimientos.crear') && (
+                            <DropdownMenuItem onClick={() => navigate(`/inicio/procesos/nueva-version/${proceso.id}`)}>
+                              <GitBranchPlusIcon className="mr-2 h-4 w-4" />
+                              Nueva versión
+                            </DropdownMenuItem>
+                          )}
+                          {tienePermiso('procedimientos.editar') && (
+                            <DropdownMenuItem onClick={() => navigate(`/inicio/procesos/editar/${proceso.id}#formatos-digitales`)}>
+                              <LayersIcon className="mr-2 h-4 w-4" />
+                              Formatos digitales
+                            </DropdownMenuItem>
+                          )}
                           {proceso.pathFormatos && proceso.pathFormatos.length > 0 && (
                             <>
                               <DropdownMenuItem onClick={() => handleViewFileUrl(proceso.id)}>
@@ -315,16 +331,12 @@ export function ProcesosTable() {
                               </DropdownMenuItem>
                             </>
                           )}
-                          <DropdownMenuItem disabled={!tienePermiso('procedimientos.editar')} onClick={() => navigate(`/inicio/procesos/editar/${proceso.id}`)}>
-                            <PencilIcon className="mr-2 h-4 w-4" />
-                            Editar
-                          </DropdownMenuItem>
                           <DropdownMenuItem
                             className="text-destructive focus:bg-destructive/10 focus:text-destructive"
                             disabled={!tienePermiso('procedimientos.desactivar')} onClick={() => setProcesoToDelete(proceso.id)}
                           >
                             <Trash2Icon className="mr-2 h-4 w-4" />
-                            Eliminar
+                            Desactivar
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>

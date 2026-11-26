@@ -1,3 +1,4 @@
+import { FormatosSolicitudPanel } from "@/components/solicitudes/FormatosSolicitudPanel"
 import { AppTopbar } from "@/components/app-topbar"
 import {esSuperadmin} from '@/modules/auth/utils/es-superadmin';
 import { useState, useMemo } from 'react';
@@ -864,6 +865,9 @@ export function SolicitudesDetallePage() {
               </Card>
             </div>
 
+            {/* FORMATOS DIGITALES DEL PROCEDIMIENTO (anexos llenados en el sistema) */}
+            <FormatosSolicitudPanel solicitud={solicitud} />
+
             {/* SECCIÓN DE FIRMAS DIGITALES INSTITUCIONALES (ESTILO FIRMA PERÚ / ONPE / PODER JUDICIAL) */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
@@ -1681,7 +1685,7 @@ export function SolicitudesDetallePage() {
 
           {/* MODAL 6: Firmar Atención Técnica */}
           <Dialog open={modalFirmarAtencionOpen} onOpenChange={setModalFirmarAtencionOpen}>
-            <DialogContent className="max-w-md">
+            <DialogContent className="max-w-md sm:max-w-md">
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                   <ShieldCheck className="h-5 w-5 text-blue-700" />

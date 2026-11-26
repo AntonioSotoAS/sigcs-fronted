@@ -612,7 +612,7 @@ export function ExpedientesSijTable({
 
       {/* Modal de Detalle de Expediente Judicial */}
       <Dialog open={!!selectedExpediente} onOpenChange={(open) => !open && setSelectedExpediente(null)}>
-        <DialogContent className="max-w-xl">
+        <DialogContent className="max-w-xl sm:max-w-xl">
           <DialogHeader className="border-b pb-3">
             <div className="flex items-center gap-2">
               <div className="p-2 rounded-lg bg-blue-100 text-blue-700">

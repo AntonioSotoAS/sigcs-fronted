@@ -1,8 +1,13 @@
+import { FormatosEnFormulario } from '@/components/solicitudes/FormatosEnFormulario';
+import { useContextoFormato } from '@/formatos/contexto';
+import { cargarFormato, validarFormato } from '@/formatos/registro';
+import type { ErroresFormato } from '@/formatos/tipos';
+import { useCrearRegistroMutation, useGetFormatosProcedimientoQuery } from '@/modules/formato/api/formatoApi';
 import { ClipboardPlusIcon } from "lucide-react"
 import { PageHeader } from "@/components/ui/page-header"
 import { AppTopbar } from "@/components/app-topbar"
-import { useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useMemo, useRef } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { SidebarProvider, SidebarTrigger, SidebarInset } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/app-sidebar';
 import {
@@ -28,7 +33,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
-  ClipboardList,
   Loader2,
   Building2,
   GitBranch,
@@ -93,6 +97,9 @@ export function SolicitudesNuevaPage() {
   );
 
   const [createSolicitud, { isLoading: isSubmitting }] = useCreateSolicitudMutation();
+  const [crearRegistroFormato] = useCrearRegistroMutation();
+  const [valoresFormatos, setValoresFormatos] = useState<Record<number, unknown>>({});
+  const [erroresFormatos, setErroresFormatos] = useState<Record<number, ErroresFormato | undefined>>({});
 
   const selectedUnidadId =
     gestionId === null ? '' : String(gestionId);
@@ -220,6 +227,69 @@ export function SolicitudesNuevaPage() {
   }, [selectedProcedimientoDestino]);
 
 
+  // Formatos digitales que el solicitante llena al registrar (momento REGISTRO)
+  const procedimientoDestinoSel = procedimientosDestinoDisponibles.find(
+    (p) => String(p.id) === selectedProcedimientoDestinoId,
+  );
+  const { currentData: formatosRegistro = [], isSuccess: formatosCargados } = useGetFormatosProcedimientoQuery(
+    procedimientoDestinoSel
+      ? { procedimientoId: procedimientoDestinoSel.id, momento: 'REGISTRO' }
+      : skipToken,
+  );
+  const contextoFormato = useContextoFormato(
+    null,
+    procedimientoDestinoSel
+      ? { id: procedimientoDestinoSel.id, codigo: procedimientoDestinoSel.codigo, version: procedimientoDestinoSel.version, nombre: procedimientoDestinoSel.nombre }
+      : null,
+  );
+
+  // Asunto y descripción se completan con el formato mientras el usuario no los edite a mano.
+  const asuntoAuto = useRef<string | null>(null);
+  const descripcionAuto = useRef<string | null>(null);
+  const autocompletarDesdeFormato = async (asociacionId: number, valor: unknown) => {
+    const f = formatosRegistro.find((x) => x.id === asociacionId);
+    const def = f ? await cargarFormato(f.codigo, f.revision) : null;
+    const r = def?.resumen?.(valor);
+    if (!r) return;
+    if (r.asunto) {
+      setAsunto((actual) => {
+        const libre = !actual.trim() || actual === asuntoAuto.current || actual.startsWith('Requerimiento: ');
+        if (!libre) return actual;
+        asuntoAuto.current = r.asunto!;
+        return r.asunto!;
+      });
+    }
+    if (r.descripcion) {
+      setDescripcion((actual) => {
+        const libre = !actual.trim() || actual === descripcionAuto.current;
+        if (!libre) return actual;
+        descripcionAuto.current = r.descripcion!;
+        return r.descripcion!;
+      });
+    }
+  };
+
+  /** Valida los formatos y devuelve sus datos listos para guardar, o null si hay errores. */
+  const prepararFormatos = async () => {
+    const listos: { asociacionId: number; datos: unknown }[] = [];
+    const errores: Record<number, ErroresFormato | undefined> = {};
+    for (const f of formatosRegistro) {
+      const def = await cargarFormato(f.codigo, f.revision);
+      if (!def) {
+        if (f.obligatorio) errores[f.id] = { _: 'Este formato aún no está digitalizado.' };
+        continue;
+      }
+      // Un formato opcional que nadie tocó no se guarda
+      if (!f.obligatorio && valoresFormatos[f.id] === undefined) continue;
+      const datos = valoresFormatos[f.id] ?? def.valoresIniciales(contextoFormato);
+      const e = validarFormato(def, datos);
+      if (e) errores[f.id] = e;
+      else listos.push({ asociacionId: f.id, datos });
+    }
+    setErroresFormatos(errores);
+    return Object.keys(errores).length ? null : listos;
+  };
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (
@@ -300,6 +370,12 @@ export function SolicitudesNuevaPage() {
       return;
     }
 
+    const formatosListos = await prepararFormatos();
+    if (!formatosListos) {
+      toast.error('Revisa los formatos: hay campos por completar.');
+      return;
+    }
+
     try {
       const created = await createSolicitud({
         unidadGestionId: gestionId,
@@ -313,7 +389,20 @@ export function SolicitudesNuevaPage() {
         prioridad,
       }).unwrap();
 
-      toast.success(`Solicitud ${created.codigo} radicada exitosamente.`);
+      // Guarda los formatos llenados junto con la solicitud
+      const fallidos: string[] = [];
+      for (const f of formatosListos) {
+        try {
+          await crearRegistroFormato({ procedimientoFormatoId: f.asociacionId, solicitudId: created.id, datos: f.datos, enviar: true }).unwrap();
+        } catch {
+          fallidos.push(formatosRegistro.find((x) => x.id === f.asociacionId)?.anexo ?? 'un formato');
+        }
+      }
+      if (fallidos.length) {
+        toast.error(`La solicitud se registró, pero no se guardó: ${fallidos.join(', ')}. Puedes llenarlo desde el detalle.`, { duration: 7000 });
+      }
+
+      toast.success(`Solicitud ${created.codigo} registrada.`);
       navigate(`/inicio/solicitudes/${created.id}`);
     } catch (error: any) {
       console.error('Error al registrar solicitud:', error);
@@ -693,12 +782,39 @@ export function SolicitudesNuevaPage() {
               </CardContent>
             </Card>
 
-            {/* 3. Detalle y Sustento del Requerimiento */}
+            {/* 3. Formatos digitales del procedimiento (justo después de elegirlo) */}
+            {procedimientoDestinoSel && formatosCargados && formatosRegistro.length === 0 && (
+              <div className="flex flex-wrap items-center gap-3 rounded-[12px] border border-border bg-white px-4 py-3 text-sm text-brand-slate">
+                <Layers className="h-4 w-4 shrink-0 text-brand-slate" />
+                <span className="flex-1">
+                  Este procedimiento no tiene formatos para llenar al registrar. Describe tu requerimiento en el detalle.
+                </span>
+                {tienePermiso('procedimientos.editar') && (
+                  <Link to={`/inicio/procesos/editar/${procedimientoDestinoSel.id}`} className="font-semibold text-brand-red hover:text-brand-red-dark">
+                    Agregar formatos
+                  </Link>
+                )}
+              </div>
+            )}
+            <FormatosEnFormulario
+              formatos={formatosRegistro}
+              valores={valoresFormatos}
+              errores={erroresFormatos}
+              contexto={contextoFormato}
+              titulo="3. Formulario del procedimiento"
+              onChange={(id, v) => {
+                setValoresFormatos((prev) => ({ ...prev, [id]: v }));
+                if (erroresFormatos[id]) setErroresFormatos((prev) => ({ ...prev, [id]: undefined }));
+                void autocompletarDesdeFormato(id, v);
+              }}
+            />
+
+            {/* Detalle y sustento del requerimiento */}
             <Card className="border shadow-xs">
               <CardHeader className="bg-muted/30 py-3 px-4 border-b">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
                   <Layers className="h-4 w-4 text-brand-red" />
-                  3. Detalle y Sustento del Requerimiento
+                  {formatosRegistro.length > 0 ? '4' : '3'}. Detalle y sustento del requerimiento
                 </CardTitle>
                 <CardDescription className="text-xs">
                   Describe puntualmente lo que requieres para que el área resuelva y cierre tu atención con total precisión.

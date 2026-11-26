@@ -1,3 +1,6 @@
+import { useNavigate } from 'react-router-dom';
+import { PencilIcon } from 'lucide-react';
+import { usePermisosGestion } from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
 import { HistorialVersiones } from '@/components/procedimientos/VersionesProcedimiento';
 import React from 'react';
 import {
@@ -31,6 +34,8 @@ export const ProcedureCoverView: React.FC<ProcedureCoverViewProps> = ({
   onBack,
   onOpenProcedure,
 }) => {
+  const navigate = useNavigate();
+  const { tienePermiso } = usePermisosGestion();
   const areaNombre = (procedimiento.area?.nombre || 'Sin área').toUpperCase();
 
   const responsableName = procedimiento.responsable
@@ -59,6 +64,12 @@ export const ProcedureCoverView: React.FC<ProcedureCoverViewProps> = ({
         </Button>
 
         <div className="flex items-center gap-2">
+          {tienePermiso('procedimientos.editar') && (
+            <Button variant="outline" size="sm" className="gap-1.5" onClick={() => navigate(`/inicio/procesos/editar/${procedimiento.id}`)}>
+              <PencilIcon className="h-3.5 w-3.5" />
+              Editar procedimiento
+            </Button>
+          )}
           <Badge
             variant="outline"
             className="text-xs font-bold px-2.5 py-0.5 bg-red-50 text-brand-red border-red-200"
