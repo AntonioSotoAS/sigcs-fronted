@@ -467,7 +467,7 @@ export function SolicitudesPage() {
                             {sol.asunto}
                           </div>
                           <div className="text-xs text-muted-foreground truncate max-w-[280px]">
-                            {sol.procedimientoDestino?.nombre || 'Procedimiento estándar'}
+                            {sol.procedimientoDestino?.nombre || 'Procedimiento por definir'}
                           </div>
                         </TableCell>
                         <TableCell>

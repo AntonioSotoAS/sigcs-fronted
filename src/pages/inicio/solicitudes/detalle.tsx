@@ -1,3 +1,4 @@
+import { SelectorProcedimientoDerivacion } from '@/components/solicitudes/SelectorProcedimientoDerivacion';
 import { FormatosSolicitudPanel } from "@/components/solicitudes/FormatosSolicitudPanel"
 import { AppTopbar } from "@/components/app-topbar"
 import { esSuperadmin } from '@/modules/auth/utils/es-superadmin';
@@ -174,6 +175,9 @@ export function SolicitudesDetallePage() {
 
   // Form states for modals
   const [selectedIngenieroId, setSelectedIngenieroId] = useState<string>('');
+  const [procDerivacion, setProcDerivacion] = useState<string>('');
+  const procDerivacionEfectivo =
+    procDerivacion || String(solicitud?.procedimientoDestino?.id ?? '');
 
   const candidatoSeleccionado = candidatos.find(
     (candidato) =>
@@ -322,11 +326,17 @@ export function SolicitudesDetallePage() {
       toast.error('Selecciona un candidato válido para esta solicitud.');
       return;
     }
+
+    if (!procDerivacionEfectivo) {
+      toast.error('Selecciona el procedimiento que se aplicará.');
+      return;
+    }
     try {
       await derivarSolicitud({
         id: solicitudId,
         data: {
           ingenieroId: candidatoSeleccionado.id,
+          procedimientoDestinoId: Number(procDerivacionEfectivo),
           comentario: derivarComentario.trim() || undefined,
         },
       }).unwrap();
@@ -334,6 +344,7 @@ export function SolicitudesDetallePage() {
       setModalDerivarOpen(false);
       setDerivarComentario('');
       setSelectedIngenieroId('');
+      setProcDerivacion('');
     } catch (err: any) {
       toast.error(err?.data?.message || 'Error al derivar la solicitud.');
     }
@@ -852,7 +863,9 @@ export function SolicitudesDetallePage() {
                 <div className="flex justify-between py-1 border-b">
                   <span className="text-muted-foreground">Procedimiento Normado:</span>
                   <span className="font-semibold text-foreground">
-                    {solicitud.procedimientoDestino?.nombre} ({solicitud.procedimientoDestino?.codigo})
+                    {solicitud.procedimientoDestino
+                      ? `${solicitud.procedimientoDestino.nombre} (${solicitud.procedimientoDestino.codigo})`
+                      : 'Por definir al derivar'}
                   </span>
                 </div>
                 <div className="flex justify-between py-1">
@@ -952,7 +965,7 @@ export function SolicitudesDetallePage() {
                   {solicitud.areaDestino?.nombre}
                 </span>
                 <span className="text-[11px] text-blue-700 font-medium block truncate">
-                  {solicitud.procedimientoDestino?.codigo}
+                  {solicitud.procedimientoDestino?.codigo ?? 'Procedimiento por definir'}
                 </span>
               </div>
 
@@ -1353,7 +1366,7 @@ export function SolicitudesDetallePage() {
                       </div>
                       <div className="flex justify-between py-1">
                         <span className="text-muted-foreground">Procedimiento Normado:</span>
-                        <span className="font-semibold text-foreground">{solicitud.procedimientoDestino?.nombre}</span>
+                        <span className="font-semibold text-foreground">{solicitud.procedimientoDestino?.nombre ?? 'Por definir al derivar'}</span>
                       </div>
                     </div>
                   </div>
@@ -1428,6 +1441,17 @@ export function SolicitudesDetallePage() {
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-2">
+              <Field>
+                <FieldLabel className="text-xs font-semibold">Procedimiento a aplicar *</FieldLabel>
+                <SelectorProcedimientoDerivacion
+                  gestionId={gestionId}
+                  areaId={solicitud?.areaDestino?.id}
+                  value={procDerivacionEfectivo}
+                  onChange={setProcDerivacion}
+                />
+                <p className="text-[11px] text-muted-foreground">El solicitante no elige el procedimiento: lo define el área al derivar.</p>
+              </Field>
+
               <Field>
                 <FieldLabel>Ingeniero / Servidor Asignado *</FieldLabel>
                 <Select

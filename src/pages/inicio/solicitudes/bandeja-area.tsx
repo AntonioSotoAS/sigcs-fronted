@@ -1,3 +1,4 @@
+import { SelectorProcedimientoDerivacion } from '@/components/solicitudes/SelectorProcedimientoDerivacion';
 import { FolderKanbanIcon } from "lucide-react"
 import { PageHeader } from "@/components/ui/page-header"
 import { AppTopbar } from "@/components/app-topbar"
@@ -182,6 +183,9 @@ export function BandejaAreaPage() {
   );
 
   const [selectedIngenieroId, setSelectedIngenieroId] = useState<string>('');
+  const [procDerivacion, setProcDerivacion] = useState<string>('');
+  const procDerivacionEfectivo =
+    procDerivacion || String(solicitudToDerivar?.procedimientoDestino?.id ?? '');
 
   const candidatoSeleccionado = candidatos.find(
     (candidato) =>
@@ -312,6 +316,7 @@ const handleOpenDerivacion = (sol: Solicitud) => {
   setSolicitudToDerivar(sol);
   setSelectedIngenieroId('');
   setDerivarComentario('');
+  setProcDerivacion('');
 };
 
 const handleConfirmarDerivacion = async () => {
@@ -327,11 +332,17 @@ const handleConfirmarDerivacion = async () => {
       return;
     }
 
+    if (!procDerivacionEfectivo) {
+      toast.error('Selecciona el procedimiento que se aplicará.');
+      return;
+    }
+
     try {
       await derivarSolicitud({
         id: solicitudToDerivar.id,
         data: {
           ingenieroId: candidatoSeleccionado.id,
+          procedimientoDestinoId: Number(procDerivacionEfectivo),
           comentario: derivarComentario.trim() || undefined,
         },
       }).unwrap();
@@ -822,7 +833,7 @@ const handleConfirmarDerivacion = async () => {
                             {sol.asunto}
                           </div>
                           <div className="text-xs text-muted-foreground line-clamp-1 max-w-[280px] mt-0.5">
-                            {sol.procedimientoDestino?.nombre || 'Procedimiento estándar'}
+                            {sol.procedimientoDestino?.nombre || 'Procedimiento por definir'}
                           </div>
                         </TableCell>
                         <TableCell>
@@ -936,6 +947,17 @@ const handleConfirmarDerivacion = async () => {
                     </p>
                   )}
                 </div>
+
+                <Field>
+                  <FieldLabel className="text-xs font-semibold">Procedimiento a aplicar *</FieldLabel>
+                  <SelectorProcedimientoDerivacion
+                    gestionId={gestionId}
+                    areaId={solicitudToDerivar?.areaDestino?.id}
+                    value={procDerivacionEfectivo}
+                    onChange={setProcDerivacion}
+                  />
+                  <p className="text-[11px] text-muted-foreground">El solicitante no elige el procedimiento: lo define el área al derivar.</p>
+                </Field>
 
                 <Field>
                   <FieldLabel className="text-xs font-semibold">

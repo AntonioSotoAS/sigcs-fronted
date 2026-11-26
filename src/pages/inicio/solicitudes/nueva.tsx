@@ -16,7 +16,6 @@ import {
 } from '@/components/ui/breadcrumb';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -463,13 +462,13 @@ export function SolicitudesNuevaPage() {
                 </div>
 
                 <Field>
-                  <FieldLabel htmlFor="descripcion">Descripción y Sustento *</FieldLabel>
+                  <FieldLabel htmlFor="descripcion">Descripción y motivo del apoyo *</FieldLabel>
                   <Textarea
                     id="descripcion"
                     name="descripcion"
                     value={descripcion}
                     onChange={(e) => setDescripcion(e.target.value)}
-                    placeholder="Detalla los ítems requeridos, la justificación de la necesidad o la falla experimentada..."
+                    placeholder="Explica qué necesitas y por qué: la falla, el equipo o sistema afectado, los ítems requeridos y la justificación…"
                     rows={4}
                     required
                   />

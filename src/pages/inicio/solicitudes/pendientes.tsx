@@ -686,7 +686,7 @@ export function MisPendientesPage() {
                             {sol.asunto}
                           </div>
                           <div className="text-xs text-muted-foreground line-clamp-1 max-w-[280px] mt-0.5">
-                            {sol.procedimientoDestino?.nombre || 'Procedimiento estándar'}
+                            {sol.procedimientoDestino?.nombre || 'Procedimiento por definir'}
                           </div>
                         </TableCell>
                         <TableCell>

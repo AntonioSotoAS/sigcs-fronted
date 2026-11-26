@@ -54,7 +54,8 @@ export interface Solicitud {
   areaSolicitante: Area;
   solicitante: Usuario;
   areaDestino: Area;
-  procedimientoDestino: Procedimiento;
+  /** Lo define el área destino al derivar. */
+  procedimientoDestino: Procedimiento | null;
   asunto: string;
   descripcion: string;
   prioridad: 'BAJA' | 'MEDIA' | 'ALTA' | 'URGENTE';
@@ -100,7 +101,7 @@ export interface CreateSolicitudDto {
   procesoOrigenId?: number;
   areaSolicitanteId: number;
   areaDestinoId: number;
-  procedimientoDestinoId: number;
+  procedimientoDestinoId?: number;
   asunto: string;
   descripcion: string;
   prioridad?: string;
@@ -112,6 +113,8 @@ export interface CreateSolicitudDto {
 
 export interface DerivarSolicitudDto {
   ingenieroId: number;
+  /** Procedimiento que se aplicará (obligatorio si la solicitud aún no tiene uno) */
+  procedimientoDestinoId?: number;
   comentario?: string;
 }
 

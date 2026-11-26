@@ -34,13 +34,28 @@ interface SolicitudBase {
   solicitante: Persona
   asignadoA?: Persona | null
   areaSolicitante?: { nombre?: string } | null
-  procedimientoDestino: { id: number; codigo?: string; version?: string; nombre?: string }
+  procedimientoDestino: { id: number; codigo?: string; version?: string; nombre?: string } | null
 }
+
+type SolicitudConProcedimiento = SolicitudBase & { procedimientoDestino: NonNullable<SolicitudBase["procedimientoDestino"]> }
 
 type Fila = { asociacion: FormatoAsociado | null; registro?: RegistroFormato; codigo: string; revision: string; nombre: string; anexo?: string | null; momento: FormatoAsociado["momento"] }
 
 /** Formatos digitales de una solicitud: ver los llenados y llenar los pendientes. */
 export function FormatosSolicitudPanel({ solicitud }: { solicitud: SolicitudBase }) {
+  // El procedimiento lo define el área destino al derivar; antes no hay formatos.
+  if (!solicitud.procedimientoDestino) {
+    return (
+      <div className="flex items-start gap-2.5 rounded-[12px] border border-border bg-white px-4 py-3 text-sm text-brand-slate">
+        <LayersIcon className="mt-0.5 h-4 w-4 shrink-0" />
+        <span>Los formatos aparecerán cuando el área destino defina el procedimiento al derivar la solicitud.</span>
+      </div>
+    )
+  }
+  return <PanelFormatos solicitud={solicitud as SolicitudConProcedimiento} />
+}
+
+function PanelFormatos({ solicitud }: { solicitud: SolicitudConProcedimiento }) {
   const usuario = useAppSelector((s) => s.auth.user)
   const { tienePermiso } = usePermisosGestion()
   const { data: asociados = [] } = useGetFormatosProcedimientoQuery({ procedimientoId: solicitud.procedimientoDestino.id })
