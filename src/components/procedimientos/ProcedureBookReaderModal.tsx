@@ -91,7 +91,7 @@ export const ProcedureBookReaderModal: React.FC<ProcedureBookReaderModalProps> =
 
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-mono text-xs font-extrabold px-2 py-0.5 rounded bg-red-600 text-white tracking-wider">
+                  <span className="max-w-full break-all font-mono text-xs font-extrabold px-2 py-0.5 rounded bg-red-600 text-white tracking-wide">
                     {procedimiento.codigo}
                   </span>
                   <Badge

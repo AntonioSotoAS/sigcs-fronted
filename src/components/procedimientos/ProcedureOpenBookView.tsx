@@ -1,3 +1,4 @@
+import { FlipbookPdf } from '@/components/procedimientos/FlipbookPdf';
 import { HistorialVersiones } from '@/components/procedimientos/VersionesProcedimiento';
 import {useArchivoAutorizado, usePdfProcedimiento} from '@/modules/archivos/useArchivoAutorizado';
 import React, { useState } from 'react';
@@ -306,22 +307,18 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
             </div>
           </div>
         ) : (
-          /* MODO VISOR PDF NATIVO INCORPORADO */
-          <div className="w-full h-[650px] rounded-xl overflow-hidden border shadow-lg bg-zinc-100">
-            {pdfUrl ? (
-              <iframe
-                src={`${pdfUrl}#toolbar=1&navpanes=0`}
-                title={`PDF ${procedimiento.codigo}`}
-                className="w-full h-full border-0"
-              />
-            ) : (
+          /* MODO LIBRO (FLIPBOOK) — el PDF se descarga igual */
+          pdfUrl ? (
+            <FlipbookPdf pdfUrl={pdfUrl} titulo={`${procedimiento.codigo} · ${procedimiento.nombre}`} onDescargar={handleDownloadPdf} />
+          ) : (
+            <div className="w-full h-[650px] rounded-xl overflow-hidden border shadow-lg bg-zinc-100">
               <div className="w-full h-full flex flex-col items-center justify-center text-center p-8 text-zinc-500">
                 <FileText className="h-12 w-12 text-zinc-300 mb-2" />
                 <p className="font-bold text-zinc-700">{pdfError || (procedimiento.pathPdf ? 'Cargando PDF autorizado…' : 'Sin PDF registrado')}</p>
                 <p className="text-xs text-zinc-400 mt-1">Puedes consultar los datos registrados en la ficha del procedimiento.</p>
               </div>
-            )}
-          </div>
+            </div>
+          )
         )
       ) : activeTab === 'formatos' ? (
         /* PESTAÑA FORMATOS ASOCIADOS */
@@ -374,7 +371,7 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-1 text-xs">
           <div>
             <span className="text-[10px] text-muted-foreground uppercase font-bold block">Código</span>
-            <span className="font-extrabold text-red-600 text-sm font-mono">{procedimiento.codigo}</span>
+            <span className="block break-all font-extrabold text-red-600 text-sm font-mono">{procedimiento.codigo}</span>
           </div>
 
           <div>

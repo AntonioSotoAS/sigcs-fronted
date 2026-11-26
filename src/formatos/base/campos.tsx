@@ -85,3 +85,94 @@ export function Opciones<T extends string>({ etiqueta, opciones, valor, onChange
   )
 }
 
+
+export interface ColumnaTabla<T> {
+  clave: keyof T & string
+  etiqueta: string
+  tipo?: "text" | "date"
+  placeholder?: string
+  /** Sugerencias (se pueden escribir otras) */
+  sugerencias?: readonly string[]
+  /** Ancho mínimo de la columna en px */
+  ancho?: number
+}
+
+/**
+ * Tabla de filas que se agregan y quitan (inventarios, cronogramas…).
+ * Los errores llegan como "<prefijo>.<fila>.<clave>".
+ */
+export function TablaEditable<T extends Record<string, string>>({ columnas, filas, onChange, nueva, soloLectura, errores, prefijo, max = 60, textoAgregar = "Agregar fila" }: {
+  columnas: ColumnaTabla<T>[]
+  filas: T[]
+  onChange: (filas: T[]) => void
+  nueva: () => T
+  soloLectura?: boolean
+  errores?: Record<string, string>
+  prefijo: string
+  max?: number
+  textoAgregar?: string
+}) {
+  const setCelda = (i: number, clave: keyof T, v: string) =>
+    onChange(filas.map((f, j) => (j === i ? { ...f, [clave]: v } : f)))
+  const errorGeneral = errores?.[prefijo]
+  return (
+    <div className="grid gap-2">
+      <div className="overflow-x-auto rounded-[12px] border border-border">
+        <table className="w-full border-collapse text-sm">
+          <thead>
+            <tr className="bg-[#F7F8FA] text-left text-xs font-semibold text-brand-slate">
+              <th className="w-9 px-2 py-2 text-center">Nº</th>
+              {columnas.map((c) => (
+                <th key={c.clave} className="px-2 py-2" style={{ minWidth: c.ancho ?? 120 }}>{c.etiqueta}</th>
+              ))}
+              {!soloLectura && <th className="w-10" />}
+            </tr>
+          </thead>
+          <tbody>
+            {filas.map((f, i) => (
+              <tr key={i} className="border-t border-border">
+                <td className="px-2 py-1.5 text-center text-xs text-brand-slate">{i + 1}</td>
+                {columnas.map((c) => {
+                  const e = errores?.[`${prefijo}.${i}.${c.clave}`]
+                  const lista = c.sugerencias ? `${prefijo}-${c.clave}` : undefined
+                  return (
+                    <td key={c.clave} className="px-1 py-1 align-top">
+                      <Input type={c.tipo ?? "text"} value={f[c.clave] ?? ""} placeholder={c.placeholder} readOnly={soloLectura} maxLength={150}
+                        list={lista} title={e} aria-invalid={!!e || undefined} className="h-8 text-[13px]"
+                        onChange={(ev) => setCelda(i, c.clave, ev.target.value)} />
+                    </td>
+                  )
+                })}
+                {!soloLectura && (
+                  <td className="px-1 py-1 text-center align-top">
+                    <button type="button" aria-label={`Quitar fila ${i + 1}`} className="grid size-8 place-items-center rounded-md text-brand-slate hover:bg-red-50 hover:text-destructive"
+                      onClick={() => onChange(filas.filter((_, j) => j !== i))}>
+                      ×
+                    </button>
+                  </td>
+                )}
+              </tr>
+            ))}
+            {!filas.length && (
+              <tr><td colSpan={columnas.length + 2} className="px-3 py-4 text-center text-xs text-brand-slate">Sin filas. Agrega la primera.</td></tr>
+            )}
+          </tbody>
+        </table>
+        {columnas.filter((c) => c.sugerencias).map((c) => (
+          <datalist key={c.clave} id={`${prefijo}-${c.clave}`}>
+            {c.sugerencias!.map((o) => <option key={o} value={o} />)}
+          </datalist>
+        ))}
+      </div>
+      <div className="flex items-center justify-between gap-2">
+        {errorGeneral ? <span className="text-xs text-destructive">{errorGeneral}</span> : <span className="text-xs text-brand-slate">{filas.length} fila(s)</span>}
+        {!soloLectura && filas.length < max && (
+          <button type="button" className="rounded-[10px] border border-border bg-white px-3 py-1.5 text-sm font-semibold text-brand-red hover:bg-[#FDF3F1]"
+            onClick={() => onChange([...filas, nueva()])}>
+            + {textoAgregar}
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}

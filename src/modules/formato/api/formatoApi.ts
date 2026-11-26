@@ -71,6 +71,23 @@ export interface AsociarFormatoBody {
   orden?: number
 }
 
+
+/** PDF escaneado de formatos llenados a mano (antes del sistema). */
+export interface FormatoHistorico {
+  id: number
+  titulo: string
+  fechaDocumento: string
+  fechaHasta: string | null
+  anexos: { procedimientoFormatoId: number | null; codigo: string; revision: string; nombre: string; anexo: string | null }[]
+  observacion: string | null
+  nombreArchivo: string
+  tamano: number
+  sha256: string
+  createdAt: string
+  procedimiento: { id: number; codigo: string; version: string } | null
+  subidoPor: { id: number; nombres: string; apellidoPaterno: string } | null
+}
+
 export const formatoApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getFormatosProcedimiento: builder.query<FormatoAsociado[], { procedimientoId: number; momento?: MomentoFormato }>({
@@ -114,6 +131,18 @@ export const formatoApi = baseApi.injectEndpoints({
         ...(solicitudId ? [{ type: "FormatoDigital" as const, id: `SOL-${solicitudId}` }] : []),
       ],
     }),
+    getHistoricos: builder.query<FormatoHistorico[], number>({
+      query: (procedimientoId) => `/procedimiento/${procedimientoId}/formatos-historicos`,
+      providesTags: [{ type: "FormatoDigital", id: "HISTORICOS" }],
+    }),
+    subirHistorico: builder.mutation<FormatoHistorico, { procedimientoId: number; data: FormData }>({
+      query: ({ procedimientoId, data }) => ({ url: `/procedimiento/${procedimientoId}/formatos-historicos`, method: "POST", body: data }),
+      invalidatesTags: [{ type: "FormatoDigital", id: "HISTORICOS" }],
+    }),
+    retirarHistorico: builder.mutation<void, number>({
+      query: (id) => ({ url: `/formatos-historicos/${id}`, method: "DELETE" }),
+      invalidatesTags: [{ type: "FormatoDigital", id: "HISTORICOS" }],
+    }),
     iniciarFirma: builder.mutation<SesionFirma, { registroId: number; data: FormData }>({
       query: ({ registroId, data }) => ({ url: `/formatos-digitales/registros/${registroId}/firmas`, method: "POST", body: data }),
     }),
@@ -128,6 +157,9 @@ export const formatoApi = baseApi.injectEndpoints({
 })
 
 export const {
+  useGetHistoricosQuery,
+  useSubirHistoricoMutation,
+  useRetirarHistoricoMutation,
   useIniciarFirmaMutation,
   useLazyEstadoSesionFirmaQuery,
   useCancelarSesionFirmaMutation,

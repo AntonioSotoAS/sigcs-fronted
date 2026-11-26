@@ -2,12 +2,13 @@ import { useNavigate } from 'react-router-dom';
 import { PencilIcon } from 'lucide-react';
 import { usePermisosGestion } from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
 import { HistorialVersiones } from '@/components/procedimientos/VersionesProcedimiento';
+import { FormatosHistoricosPanel } from '@/components/procedimientos/FormatosHistoricosPanel';
+import { useGetHistoricosQuery } from '@/modules/formato/api/formatoApi';
 import React from 'react';
 import {
   ArrowLeft,
   BookOpen,
   ChevronRight,
-  MoreVertical,
   Paperclip,
   FileSpreadsheet,
   FileText,
@@ -17,7 +18,6 @@ import {
   CheckCircle2,
   Landmark,
   Layers,
-  Sparkles,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -45,6 +45,7 @@ export const ProcedureCoverView: React.FC<ProcedureCoverViewProps> = ({
     : 'Sin responsable asignado';
 
   const formatosCount = procedimiento.pathFormatos?.length || 0;
+  const { data: historicos = [] } = useGetHistoricosQuery(procedimiento.id);
   const fechaAprobacion = procedimiento.createdAt
     ? new Date(procedimiento.createdAt).getFullYear()
     : '—';
@@ -126,7 +127,7 @@ export const ProcedureCoverView: React.FC<ProcedureCoverViewProps> = ({
               {procedimiento.nombre}
             </h1>
             <div className="pt-2">
-              <span className="inline-block text-3xl md:text-4xl font-black font-mono text-red-600 tracking-wider">
+              <span className="inline-block max-w-full break-all text-xl md:text-2xl font-black font-mono leading-snug text-red-600 tracking-wide">
                 {procedimiento.codigo}
               </span>
             </div>
@@ -205,14 +206,14 @@ export const ProcedureCoverView: React.FC<ProcedureCoverViewProps> = ({
 
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-card border shadow-2xs font-medium">
             <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
-            <span>Registros:</span>
-            <strong className="text-foreground">2 archivos</strong>
+            <span>Históricos:</span>
+            <strong className="text-foreground">{historicos.length} PDF</strong>
           </div>
 
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-card border shadow-2xs font-medium">
             <FileText className="h-3.5 w-3.5 text-amber-600" />
-            <span>Páginas:</span>
-            <strong className="text-foreground">12 páginas</strong>
+            <span>PDF:</span>
+            <strong className="text-foreground">{procedimiento.pathPdf ? 'Registrado' : 'Sin PDF'}</strong>
           </div>
 
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-card border shadow-2xs font-medium">
@@ -226,6 +227,8 @@ export const ProcedureCoverView: React.FC<ProcedureCoverViewProps> = ({
       </div>
       {/* HISTORIAL DE VERSIONES */}
       <HistorialVersiones procedimiento={procedimiento} />
+      {/* FORMATOS HISTÓRICOS (solo consulta; se suben desde la administración) */}
+      <FormatosHistoricosPanel procedimiento={procedimiento} puedeSubir={false} />
     </div>
   );
 };

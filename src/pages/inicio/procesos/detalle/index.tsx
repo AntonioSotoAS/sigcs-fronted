@@ -1,3 +1,4 @@
+import { FormatosHistoricosPanel } from "@/components/procedimientos/FormatosHistoricosPanel"
 import { HistorialVersiones, AvisoVersionHistorica } from "@/components/procedimientos/VersionesProcedimiento"
 import { AppTopbar } from "@/components/app-topbar"
 import {usePermisosGestion} from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
@@ -264,6 +265,9 @@ export function ProcesoDetallePage() {
 
           {/* HISTORIAL DE VERSIONES */}
           <HistorialVersiones procedimiento={proceso} />
+
+          {/* FORMATOS HISTÓRICOS (PDF escaneados, para auditoría) */}
+          <FormatosHistoricosPanel procedimiento={proceso} puedeSubir={tienePermiso('procedimientos.editar')} />
 
           {/* OBJETIVO Y DESCRIPCIÓN */}
           {(proceso.objetivo || proceso.descripcion) && (

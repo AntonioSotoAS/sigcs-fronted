@@ -64,11 +64,19 @@ export function TituloAnexo({ anexo, titulo }: { anexo?: string; titulo: string 
 }
 
 /** Pie: código del formato y leyenda de reproducción. */
-export function PieOficial({ meta, leyenda = "Prohibida su reproducción sin autorización del Representante de la Dirección" }: { meta: MetaFormato; leyenda?: string }) {
+export function PieOficial({ meta, leyenda = "Prohibida su reproducción sin autorización del Representante de la Dirección", sistema }: {
+  meta: MetaFormato
+  leyenda?: string
+  /** Línea superior del recuadro, ej. "Sistema de Gestión de la Calidad" */
+  sistema?: string
+}) {
   return (
     <div className="mt-auto pt-6">
       {meta.pie && <p style={{ fontSize: "8.5pt", marginBottom: 10 }}>{meta.pie}</p>}
-      <div style={{ border: "1px solid #000", textAlign: "center", fontSize: "7.5pt", padding: "3px" }}>{leyenda}</div>
+      <div style={{ border: "1px solid #000", textAlign: "center", fontSize: sistema ? "9pt" : "7.5pt", padding: sistema ? "6px 4px" : "3px", lineHeight: 1.5 }}>
+        {sistema && <>{sistema}<br /></>}
+        {leyenda}
+      </div>
     </div>
   )
 }

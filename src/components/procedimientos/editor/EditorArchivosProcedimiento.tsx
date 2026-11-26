@@ -15,13 +15,14 @@ export function EditorArchivosProcedimiento({ procedimiento, puedeGestionar, dis
   const [subirFormatos, formatosState] = useEditorAgregarFormatosMutation();
   const [descargar, descargaState] = useEditorDescargarMutation();
   const busy = Boolean(disabled || pdfState.isLoading || formatosState.isLoading);
-  const registrarPdf = async () => {
-    if (!puedeGestionar || busy || procedimiento.pathPdf) return;
+  // El PDF se registra apenas se elige (antes había que pulsar un segundo botón y era fácil olvidarlo).
+  const registrarPdf = async (archivo: File | null = pdf) => {
+    if (!puedeGestionar || busy || procedimiento.pathPdf || !archivo) return;
     try {
-      validarArchivos(pdf ? [pdf] : [], 'pdf');
-      await subirPdf({ id: procedimiento.id, file: pdf! }).unwrap();
-      setPdf(null); setPdfRevision((valor) => valor + 1); toast.success('PDF registrado.');
-    } catch (error) { toast.error(mensajeError(error)); }
+      validarArchivos([archivo], 'pdf');
+      await subirPdf({ id: procedimiento.id, file: archivo }).unwrap();
+      setPdf(null); setPdfRevision((valor) => valor + 1); toast.success('PDF del procedimiento registrado.');
+    } catch (error) { toast.error(mensajeError(error)); setPdf(archivo); }
   };
   const registrarFormatos = async () => {
     if (!puedeGestionar || busy) return;
@@ -42,7 +43,7 @@ export function EditorArchivosProcedimiento({ procedimiento, puedeGestionar, dis
   return <Card><CardHeader><CardTitle className="text-base">PDF y formatos de esta versión</CardTitle></CardHeader><CardContent className="space-y-6">
     <section className="space-y-3"><h3 className="font-semibold text-sm">PDF del procedimiento</h3>
       {procedimiento.pathPdf ? <div className="flex items-center justify-between gap-3 rounded-lg border p-3"><span className="text-sm">PDF registrado · versión {procedimiento.version}</span><Button type="button" variant="outline" disabled={descargaState.isLoading} onClick={() => void bajar(`${procedimiento.codigo}_${procedimiento.version}.pdf`)}>Descargar PDF</Button></div> : <p className="text-sm text-muted-foreground">Todavía no hay un PDF registrado.</p>}
-      {puedeGestionar && !procedimiento.pathPdf && <><Input key={pdfRevision} type="file" aria-label="Seleccionar PDF de la versión" accept=".pdf" disabled={busy} onChange={(event) => setPdf(event.target.files?.[0] ?? null)} /><Button type="button" disabled={busy || !pdf} onClick={() => void registrarPdf()}>{pdfState.isLoading ? 'Registrando…' : 'Registrar PDF'}</Button></>}
+      {puedeGestionar && !procedimiento.pathPdf && <><Input key={pdfRevision} type="file" aria-label="Seleccionar PDF de la versión" accept=".pdf" disabled={busy} onChange={(event) => void registrarPdf(event.target.files?.[0] ?? null)} />{pdfState.isLoading ? <p className="text-xs text-muted-foreground">Subiendo PDF…</p> : pdf ? <Button type="button" variant="outline" disabled={busy} onClick={() => void registrarPdf()}>Reintentar subida</Button> : <p className="text-xs text-muted-foreground">El PDF se sube al elegirlo. Máximo 10 MB.</p>}</>}
       <p className="text-xs text-muted-foreground">El PDF ya registrado no se sobrescribe desde esta pantalla.</p>
     </section>
     <section className="space-y-3 border-t pt-4"><h3 className="font-semibold text-sm">Formatos registrados ({procedimiento.pathFormatos?.length ?? 0})</h3>

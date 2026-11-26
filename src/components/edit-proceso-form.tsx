@@ -13,6 +13,7 @@ import { EditorPasoDialog } from '@/components/procedimientos/editor/EditorPasoD
 import { EditorArchivosProcedimiento } from '@/components/procedimientos/editor/EditorArchivosProcedimiento';
 import { NuevaVersionButton, HistorialVersiones, AvisoVersionHistorica } from '@/components/procedimientos/VersionesProcedimiento';
 import { FormatosDigitalesPanel } from '@/components/procedimientos/FormatosDigitalesPanel';
+import { FormatosHistoricosPanel } from '@/components/procedimientos/FormatosHistoricosPanel';
 import { useEditorGestion } from '@/modules/procedimiento/editor/useEditorGestion';
 import { useEditorProcedimientoQuery, useEditorGuardarMutation, useEditorAgregarPasoMutation, useEditorDesactivarPasoMutation } from '@/modules/procedimiento/editor/editorApi';
 import { datosEdicion, mensajeError, type EditorCampos, type EditorPaso, type EditorProcedimiento } from '@/modules/procedimiento/editor/editorLogic';
@@ -86,6 +87,7 @@ function EditorCargado({ proceso, contexto, actualizando, className, ...props }:
     <EditorPasoDialog open={modal} onOpenChange={setModal} miembros={contexto.miembros} busy={busy} persistente onSave={registrarPaso} />
     <EditorArchivosProcedimiento procedimiento={proceso} puedeGestionar={contexto.puede('procedimientos.gestionar_archivos')} disabled={busy} />
     <FormatosDigitalesPanel procedimiento={proceso} puedeEditar={contexto.puede('procedimientos.editar')} />
+    <FormatosHistoricosPanel procedimiento={proceso} puedeSubir={contexto.puede('procedimientos.editar')} />
     <HistorialVersiones procedimiento={proceso} modo="editar" />
   </div>;
 }
