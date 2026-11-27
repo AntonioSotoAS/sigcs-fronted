@@ -65,6 +65,11 @@ export function SolicitudPdfModal({
   };
 
   const isClosed = solicitud.estado === 'CERRADA' || solicitud.estado === 'CONFORME';
+  // Quien atendió: responsable de la etapa de atención (al cerrarse ya nadie "tiene" la solicitud).
+  const ingeniero =
+    solicitud.etapas?.find((e) => e.tipoPaso === 'EJECUCION')?.responsable ??
+    (['ASIGNADA', 'EN_ATENCION'].includes(solicitud.estado) ? solicitud.asignadoA : null);
+  const nombreIngeniero = ingeniero ? `${ingeniero.nombres} ${ingeniero.apellidoPaterno}` : null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -76,7 +81,7 @@ export function SolicitudPdfModal({
               <span className="min-w-0 break-all">Expediente oficial de solicitud · {solicitud.codigo}</span>
             </DialogTitle>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Resumen de la solicitud para impresión o exportación a PDF. La integración de firma digital está pendiente.
+              Resumen de la solicitud para impresión o exportación a PDF. Los anexos firmados con Firma PJ se descargan desde «Formatos del procedimiento».
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -183,9 +188,7 @@ export function SolicitudPdfModal({
               <div>
                 <span className="text-slate-500 block text-[10px] font-bold uppercase">Personal Asignado:</span>
                 <span className="font-semibold text-slate-900">
-                  {solicitud.asignadoA
-                    ? `${solicitud.asignadoA.nombres} ${solicitud.asignadoA.apellidoPaterno}`
-                    : 'Jefatura de Área'}
+                  {nombreIngeniero ?? 'Pendiente de derivación'}
                 </span>
               </div>
             </div>
@@ -201,10 +204,18 @@ export function SolicitudPdfModal({
                 <strong className="text-slate-700 text-[10px] uppercase block">Asunto:</strong>
                 <p className="font-bold text-slate-950 text-xs">{solicitud.asunto}</p>
               </div>
-              <div>
-                <strong className="text-slate-700 text-[10px] uppercase block">Descripción / Sustento:</strong>
-                <p className="text-slate-800 whitespace-pre-line leading-relaxed">{solicitud.descripcion}</p>
-              </div>
+              {solicitud.servicio && (
+                <div>
+                  <strong className="text-slate-700 text-[10px] uppercase block">Servicio solicitado:</strong>
+                  <p className="text-slate-800">{solicitud.servicio.nombre}</p>
+                </div>
+              )}
+              {solicitud.descripcion?.trim() && (
+                <div>
+                  <strong className="text-slate-700 text-[10px] uppercase block">Descripción / Sustento:</strong>
+                  <p className="text-slate-800 whitespace-pre-line leading-relaxed">{solicitud.descripcion}</p>
+                </div>
+              )}
             </div>
           </div>
 
@@ -269,7 +280,7 @@ export function SolicitudPdfModal({
 
           <section className="border-t py-3 space-y-2 text-xs">
             <h3 className="font-bold">4. Registro de atención y cierre</h3>
-            <p>Responsable asignado: {solicitud.asignadoA ? `${solicitud.asignadoA.nombres} ${solicitud.asignadoA.apellidoPaterno}` : 'Sin asignación'}</p>
+            <p>Atendido por: {nombreIngeniero ?? 'Pendiente de derivación'}</p>
             <p>Solicitante: {solicitud.solicitante.nombres} {solicitud.solicitante.apellidoPaterno}</p>
             <p>Estado registrado: {solicitud.estado}</p>
             <p>Fecha de cierre: {formatDate(solicitud.fechaCierre)}</p>
@@ -278,7 +289,7 @@ export function SolicitudPdfModal({
 
           {/* Legal disclaimer */}
           <div className="border-t border-slate-200 pt-3 text-[9px] text-slate-500 text-center leading-tight">
-            <p>Resumen generado por SIGCS. La impresión y los registros de conformidad no acreditan una firma digital del PDF. La integración con Firma PJ/ONPE se implementará posteriormente.</p>
+            <p>Resumen generado por SIGCS. Las firmas digitales (Firma PJ) constan en los anexos firmados del procedimiento, descargables desde la solicitud.</p>
             <p className="font-mono text-[8px] text-slate-400 mt-1">
               Registro Único de Trazabilidad: SGC-DOC-{solicitud.codigo}-{solicitud.id} • Generado:{' '}
               {new Date().toLocaleString('es-PE')}
