@@ -18,6 +18,25 @@ export interface CandidatoDerivacion {
   apellidoMaterno: string;
 }
 
+/** Solicitud atendida con un procedimiento (registro de ejecución). */
+export interface RegistroSolicitudProcedimiento {
+  id: number
+  codigo: string
+  asunto: string
+  estado: string
+  prioridad: string
+  fechaSolicitud: string
+  fechaCierre: string | null
+  areaSolicitante: string | null
+  solicitante: string | null
+  servicio: string | null
+  version: string | null
+  ingeniero: string | null
+  inicioAtencion: string | null
+  finAtencion: string | null
+  anexos: { total: number; firmados: number }
+}
+
 export const solicitudApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getMisSolicitudes: builder.query<Solicitud[], number>({
@@ -75,6 +94,10 @@ export const solicitudApi = baseApi.injectEndpoints({
         body,
       }),
       invalidatesTags: ['Solicitud', 'Notificacion'],
+    }),
+    getSolicitudesProcedimiento: builder.query<RegistroSolicitudProcedimiento[], { procedimientoId: number; estado: 'CERRADAS' | 'TODAS' }>({
+      query: ({ procedimientoId, estado }) => ({ url: `/solicitudes/procedimiento/${procedimientoId}`, params: { estado } }),
+      providesTags: ['Solicitud'],
     }),
     definirProcedimientoOrigen: builder.mutation<Solicitud, { id: number; procedimientoDestinoId: number }>({
       query: ({ id, procedimientoDestinoId }) => ({ url: `/solicitudes/${id}/procedimiento-origen`, method: 'PATCH', body: { procedimientoDestinoId } }),
@@ -246,6 +269,7 @@ export const {
   useCreateSolicitudMutation,
   useDerivarSolicitudMutation,
   useDefinirProcedimientoOrigenMutation,
+  useGetSolicitudesProcedimientoQuery,
   useAprobarOrigenMutation,
   useObservarOrigenMutation,
   useReenviarSolicitudMutation,

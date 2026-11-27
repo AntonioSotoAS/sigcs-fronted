@@ -39,16 +39,26 @@ export function SolicitudPdfModal({
     window.print();
   };
 
-  const formatDate = (dateStr?: string | null) => {
+
+  /** dd/mm/aaaa hh:mm (24 h) */
+  const fechaHora = (dateStr?: string | null) => {
     if (!dateStr) return '—';
-    try {
-      return new Date(dateStr).toLocaleString('es-PE', {
-        dateStyle: 'medium',
-        timeStyle: 'medium',
-      });
-    } catch {
-      return dateStr;
-    }
+    const d = new Date(dateStr);
+    if (Number.isNaN(d.getTime())) return dateStr;
+    const p = (n: number) => String(n).padStart(2, '0');
+    return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  };
+
+  /** Duración legible entre dos fechas: "2 h 15 min", "1 d 3 h", "25 min". */
+  const duracion = (desde?: string | null, hasta?: string | null) => {
+    if (!desde || !hasta) return '—';
+    const min = Math.max(0, Math.round((new Date(hasta).getTime() - new Date(desde).getTime()) / 60000));
+    const d = Math.floor(min / 1440);
+    const h = Math.floor((min % 1440) / 60);
+    const m = min % 60;
+    if (d) return `${d} d ${h} h`;
+    if (h) return `${h} h ${m} min`;
+    return `${m} min`;
   };
 
   const formatShortDate = (dateStr?: string | null) => {
@@ -70,6 +80,9 @@ export function SolicitudPdfModal({
     solicitud.etapas?.find((e) => e.tipoPaso === 'EJECUCION')?.responsable ??
     (['ASIGNADA', 'EN_ATENCION'].includes(solicitud.estado) ? solicitud.asignadoA : null);
   const nombreIngeniero = ingeniero ? `${ingeniero.nombres} ${ingeniero.apellidoPaterno}` : null;
+  const etapaAtencion = solicitud.etapas?.find((e) => e.tipoPaso === 'EJECUCION');
+  const inicioAtencion = etapaAtencion?.fechaInicio ?? null;
+  const finAtencion = etapaAtencion?.estado === 'COMPLETADO' ? etapaAtencion.fechaFinalizacion ?? null : null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -178,17 +191,33 @@ export function SolicitudPdfModal({
                 <span className="font-semibold text-slate-900">{solicitud.prioridad}</span>
               </div>
               <div>
-                <span className="text-slate-500 block text-[10px] font-bold uppercase">Fecha de Solicitud:</span>
-                <span className="font-mono text-slate-800">{formatShortDate(solicitud.fechaSolicitud)}</span>
+                <span className="text-slate-500 block text-[10px] font-bold uppercase">Fecha y hora de solicitud:</span>
+                <span className="font-mono text-slate-800">{fechaHora(solicitud.fechaSolicitud)}</span>
               </div>
               <div>
-                <span className="text-slate-500 block text-[10px] font-bold uppercase">Fecha de Cierre:</span>
-                <span className="font-mono text-slate-800">{formatShortDate(solicitud.fechaCierre)}</span>
+                <span className="text-slate-500 block text-[10px] font-bold uppercase">Fecha y hora de cierre:</span>
+                <span className="font-mono text-slate-800">{fechaHora(solicitud.fechaCierre)}</span>
               </div>
               <div>
                 <span className="text-slate-500 block text-[10px] font-bold uppercase">Personal Asignado:</span>
                 <span className="font-semibold text-slate-900">
                   {nombreIngeniero ?? 'Pendiente de derivación'}
+                </span>
+              </div>
+              <div>
+                <span className="text-slate-500 block text-[10px] font-bold uppercase">Inicio de la atención:</span>
+                <span className="font-mono text-slate-800">{fechaHora(inicioAtencion)}</span>
+              </div>
+              <div>
+                <span className="text-slate-500 block text-[10px] font-bold uppercase">Fin de la atención:</span>
+                <span className="font-mono text-slate-800">{fechaHora(finAtencion)}</span>
+              </div>
+              <div>
+                <span className="text-slate-500 block text-[10px] font-bold uppercase">Tiempos:</span>
+                <span className="text-slate-800">
+                  Atención: <strong>{duracion(inicioAtencion, finAtencion)}</strong>
+                  <br />
+                  Total (solicitud → cierre): <strong>{duracion(solicitud.fechaSolicitud, solicitud.fechaCierre)}</strong>
                 </span>
               </div>
             </div>
@@ -283,7 +312,8 @@ export function SolicitudPdfModal({
             <p>Atendido por: {nombreIngeniero ?? 'Pendiente de derivación'}</p>
             <p>Solicitante: {solicitud.solicitante.nombres} {solicitud.solicitante.apellidoPaterno}</p>
             <p>Estado registrado: {solicitud.estado}</p>
-            <p>Fecha de cierre: {formatDate(solicitud.fechaCierre)}</p>
+            <p>Atención: {fechaHora(inicioAtencion)} → {fechaHora(finAtencion)} ({duracion(inicioAtencion, finAtencion)})</p>
+            <p>Fecha y hora de cierre: {fechaHora(solicitud.fechaCierre)}</p>
             <p>La conformidad y las evidencias se consultan en la trazabilidad de la solicitud.</p>
           </section>
 

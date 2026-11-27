@@ -1,3 +1,5 @@
+import { RegistrosProcedimientoPanel } from '@/components/procedimientos/RegistrosProcedimientoPanel';
+import { useGetSolicitudesProcedimientoQuery } from '@/modules/solicitud/api/solicitudApi';
 import { FlipbookPdf } from '@/components/procedimientos/FlipbookPdf';
 import { HistorialVersiones } from '@/components/procedimientos/VersionesProcedimiento';
 import {useArchivoAutorizado, usePdfProcedimiento} from '@/modules/archivos/useArchivoAutorizado';
@@ -43,6 +45,9 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
   const {descargar}=useArchivoAutorizado();
   const {pdfUrl,pdfError}=usePdfProcedimiento(procedimiento?.id, Boolean(procedimiento.pathPdf));
   const [activeTab, setActiveTab] = useState<'procedimiento' | 'formatos' | 'registros' | 'historial'>('procedimiento');
+  // Cantidad de solicitudes cerradas con este procedimiento (si el usuario puede verlas)
+  const { data: registrosCerrados } = useGetSolicitudesProcedimientoQuery({ procedimientoId: procedimiento.id, estado: 'CERRADAS' });
+  const cantidadRegistros = registrosCerrados?.length;
   const [viewMode, setViewMode] = useState<'libro' | 'pdf_nativo'>('pdf_nativo');
   const [currentPageSpread, setCurrentPageSpread] = useState<number>(1);
   const [zoomLevel, setZoomLevel] = useState<number>(100);
@@ -155,7 +160,7 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
           }`}
         >
           <FileText className="h-3.5 w-3.5" />
-          <span>Registros (2)</span>
+          <span>Registros{cantidadRegistros !== undefined ? ` (${cantidadRegistros})` : ''}</span>
         </button>
 
         <button
@@ -348,16 +353,8 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
           )}
         </div>
       ) : activeTab === 'registros' ? (
-        /* PESTAÑA REGISTROS DE CALIDAD */
-        <div className="p-6 border rounded-xl bg-card space-y-3">
-          <h3 className="text-sm font-bold flex items-center gap-2">
-            <FileText className="h-4 w-4 text-emerald-600" />
-            <span>Registros y Evidencias de Ejecución</span>
-          </h3>
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            Los registros de cumplimiento asociados a este procedimiento se archivan digitalmente en el Módulo de Control de Calidad del SIGCS.
-          </p>
-        </div>
+        /* PESTAÑA REGISTROS: solicitudes atendidas con este procedimiento */
+        <RegistrosProcedimientoPanel procedimientoId={procedimiento.id} />
       ) : (
         /* PESTAÑA HISTORIAL DE VERSIONES */
         <HistorialVersiones procedimiento={procedimiento} />
