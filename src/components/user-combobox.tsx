@@ -1,3 +1,4 @@
+import { SelectBuscable } from '@/components/ui/select-buscable';
 import { useGetUsuariosQuery } from '@/modules/usuario/api/usuarioApi';
 import { useEditorEstructuraQuery } from '@/modules/procedimiento/editor/editorApi';
 import { useAdminMiembrosQuery } from '@/modules/acceso-gestion/api/administracionGestionApi';
@@ -33,5 +34,14 @@ export function UserCombobox({ value, onChange, disabled, globalCatalog = false 
         for (const u of area.trabajadores || [])
             mapa.set(u.id, u);
     const busy = usuarios.isFetching || miembros.isFetching || estructura.isFetching;
-    return <div><select className="border rounded bg-background p-2 w-full text-sm" aria-label="Responsable" disabled={disabled || busy} value={value || ''} onChange={e => onChange(Number(e.target.value) || undefined)}><option value="">Sin responsable seleccionado</option>{value && !mapa.has(value) && <option value={value}>Responsable actual · ID {value}</option>}{[...mapa.values()].map(u => <option key={u.id} value={u.id}>{u.nombres} {u.apellidoPaterno}</option>)}</select>{(miembros.isError || estructura.isError || usuarios.isError) && <p className="text-xs" role="alert">No se pudo cargar el catálogo de responsables.</p>}</div>;
+    const opciones = [...mapa.values()]
+        .sort((a, b) => `${a.nombres} ${a.apellidoPaterno ?? ''}`.localeCompare(`${b.nombres} ${b.apellidoPaterno ?? ''}`))
+        .map(u => ({ value: String(u.id), label: `${u.nombres} ${u.apellidoPaterno ?? ''}`.trim() }));
+    if (value && !mapa.has(value))
+        opciones.unshift({ value: String(value), label: `Responsable actual · ID ${value}` });
+    return <div className="grid gap-1">
+        <SelectBuscable value={value ? String(value) : ''} onChange={v => onChange(v ? Number(v) : undefined)} opciones={opciones}
+            disabled={disabled} cargando={busy} limpiable buscadorDesde={1} placeholder="Sin responsable seleccionado" placeholderBusqueda="Buscar por nombre…" textoVacio="No hay usuarios disponibles." />
+        {(miembros.isError || estructura.isError || usuarios.isError) && <p className="text-xs text-destructive" role="alert">No se pudo cargar el catálogo de responsables.</p>}
+    </div>;
 }

@@ -117,15 +117,15 @@ export const formatoApi = baseApi.injectEndpoints({
       query: ({ procedimientoId, ...params }) => ({ url: `/procedimiento/${procedimientoId}/formatos-digitales/registros`, params }),
       providesTags: [{ type: "FormatoDigital", id: "REGISTROS" }],
     }),
-    crearRegistro: builder.mutation<RegistroFormato, { procedimientoFormatoId: number; solicitudId?: number; datos: unknown; enviar?: boolean }>({
+    crearRegistro: builder.mutation<RegistroFormato, { procedimientoFormatoId: number; solicitudId?: number; datos: unknown; enviar?: boolean; firmasRequeridas?: { rol: string; etiqueta: string }[] }>({
       query: (body) => ({ url: "/formatos-digitales/registros", method: "POST", body }),
       invalidatesTags: (_r, _e, { solicitudId }) => [
         { type: "FormatoDigital", id: "REGISTROS" },
         ...(solicitudId ? [{ type: "FormatoDigital" as const, id: `SOL-${solicitudId}` }] : []),
       ],
     }),
-    actualizarRegistro: builder.mutation<RegistroFormato, { id: number; solicitudId?: number | null; datos: unknown; enviar?: boolean }>({
-      query: ({ id, datos, enviar }) => ({ url: `/formatos-digitales/registros/${id}`, method: "PATCH", body: { datos, enviar } }),
+    actualizarRegistro: builder.mutation<RegistroFormato, { id: number; solicitudId?: number | null; datos: unknown; enviar?: boolean; firmasRequeridas?: { rol: string; etiqueta: string }[] }>({
+      query: ({ id, datos, enviar, firmasRequeridas }) => ({ url: `/formatos-digitales/registros/${id}`, method: "PATCH", body: { datos, enviar, firmasRequeridas } }),
       invalidatesTags: (_r, _e, { solicitudId }) => [
         { type: "FormatoDigital", id: "REGISTROS" },
         ...(solicitudId ? [{ type: "FormatoDigital" as const, id: `SOL-${solicitudId}` }] : []),

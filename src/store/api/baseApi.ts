@@ -37,7 +37,11 @@ const baseQuery = fetchBaseQuery({
 const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> = async (args, api, extraOptions) => {
   let result = await baseQuery(args, api, extraOptions);
 
-  if (result.error && result.error.status === 401) {
+  // Un 401 del propio login es "credenciales inválidas", no una sesión vencida:
+  // cerrar sesión ahí reinicia la API y se pierde el mensaje real del servidor.
+  const url = typeof args === 'string' ? args : args.url;
+  const esLogin = /\/auth\/login\b/.test(url);
+  if (result.error && result.error.status === 401 && !esLogin) {
     api.dispatch(logout());
   }
 
@@ -48,6 +52,7 @@ export const baseApi = createApi({
   reducerPath: 'api',
   baseQuery: baseQueryWithReauth,
   tagTypes: [
+    'ServicioApoyo',
     'Rol',
     'Usuario',
     'Area',

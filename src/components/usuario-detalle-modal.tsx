@@ -48,7 +48,7 @@ export function UsuarioDetalleModal({ open, onOpenChange, usuario }: UsuarioDeta
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg p-6">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader className="pb-2 border-b">
           <DialogTitle className="text-lg font-bold flex items-center gap-2">
             <User className="h-5 w-5 text-brand-red" />
@@ -56,7 +56,7 @@ export function UsuarioDetalleModal({ open, onOpenChange, usuario }: UsuarioDeta
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-6 py-3">
+        <div className="min-w-0 space-y-6 py-3">
           {/* TARJETA SUPERIOR DE PERFIL */}
           <div className="flex flex-col sm:flex-row items-center gap-4 p-4 border rounded-xl bg-gradient-to-br from-red-50/50 via-background to-muted/20">
             <Avatar className="h-20 w-20 border-2 border-brand-red/30 shadow-md shrink-0">
@@ -67,9 +67,9 @@ export function UsuarioDetalleModal({ open, onOpenChange, usuario }: UsuarioDeta
             </Avatar>
 
             <div className="text-center sm:text-left flex-1 min-w-0">
-              <h3 className="text-lg font-bold text-foreground truncate">{fullName}</h3>
+              <h3 className="text-lg font-bold leading-snug text-foreground break-words">{fullName}</h3>
               <p className="text-xs font-mono text-muted-foreground">{username}</p>
-              <div className="mt-2 flex items-center justify-center sm:justify-start gap-2">
+              <div className="mt-2 flex flex-wrap items-center justify-center sm:justify-start gap-2">
                 <Badge variant={usuario.activo ? "default" : "secondary"} className={usuario.activo ? "bg-emerald-600 hover:bg-emerald-700" : ""}>
                   {usuario.activo ? "Usuario Activo" : "Inactivo"}
                 </Badge>
@@ -118,7 +118,7 @@ export function UsuarioDetalleModal({ open, onOpenChange, usuario }: UsuarioDeta
 
             <div className="flex items-start gap-3 p-3 border rounded-lg bg-card sm:col-span-2">
               <Building2 className="h-4 w-4 text-emerald-600 mt-0.5 shrink-0" />
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs text-muted-foreground font-medium">Área Perteneciente</p>
                 <p className="font-medium text-foreground">{usuario.area?.nombre || "Sin área asignada"}</p>
               </div>
@@ -126,7 +126,7 @@ export function UsuarioDetalleModal({ open, onOpenChange, usuario }: UsuarioDeta
           </div>
         </div>
 
-        <DialogFooter className="pt-3 border-t gap-2 sm:gap-0">
+        <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Cerrar
           </Button>

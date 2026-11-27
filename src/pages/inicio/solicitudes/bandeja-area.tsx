@@ -1,4 +1,4 @@
-import { SelectorProcedimientoDerivacion } from '@/components/solicitudes/SelectorProcedimientoDerivacion';
+import { esSuperadmin } from '@/modules/auth/utils/es-superadmin';
 import { FolderKanbanIcon } from "lucide-react"
 import { PageHeader } from "@/components/ui/page-header"
 import { AppTopbar } from "@/components/app-topbar"
@@ -74,7 +74,6 @@ import {
 } from '@/modules/solicitud/api/solicitudApi';
 import { useGetAreasGestionQuery } from '@/modules/area/api/areaApi';
 import { useAppSelector } from '@/store/hooks';
-import { NotificacionesPopover } from '@/components/notificaciones-popover';
 import type { Solicitud } from '@/modules/solicitud/types';
 import toast from 'react-hot-toast';
 import { skipToken } from '@reduxjs/toolkit/query';
@@ -85,6 +84,11 @@ export function BandejaAreaPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const currentUser = useAppSelector((state) => state.auth.user);
   const { gestionId, tienePermiso } = usePermisosGestion();
+  const usuarioSesion = useAppSelector((state) => state.auth.user);
+  // Solo el jefe del área destino deriva a su personal.
+  const esJefeDestino = (sol: Solicitud) =>
+    esSuperadmin(usuarioSesion) ||
+    (!!usuarioSesion?.id && sol.areaDestino?.responsable?.id === usuarioSesion.id);
 
   const puedeLeerBandeja =
     tienePermiso('solicitudes.leer_bandeja');
@@ -174,7 +178,8 @@ export function BandejaAreaPage() {
   } = useGetCandidatosDerivacionQuery(
     solicitudToDerivar &&
       solicitudToDerivar.unidadGestion.id === gestionId &&
-      tienePermiso('solicitudes.derivar')
+      tienePermiso('solicitudes.derivar') &&
+      esJefeDestino(solicitudToDerivar)
       ? solicitudToDerivar.id
       : skipToken,
     {
@@ -183,9 +188,6 @@ export function BandejaAreaPage() {
   );
 
   const [selectedIngenieroId, setSelectedIngenieroId] = useState<string>('');
-  const [procDerivacion, setProcDerivacion] = useState<string>('');
-  const procDerivacionEfectivo =
-    procDerivacion || String(solicitudToDerivar?.procedimientoDestino?.id ?? '');
 
   const candidatoSeleccionado = candidatos.find(
     (candidato) =>
@@ -316,7 +318,6 @@ const handleOpenDerivacion = (sol: Solicitud) => {
   setSolicitudToDerivar(sol);
   setSelectedIngenieroId('');
   setDerivarComentario('');
-  setProcDerivacion('');
 };
 
 const handleConfirmarDerivacion = async () => {
@@ -332,17 +333,12 @@ const handleConfirmarDerivacion = async () => {
       return;
     }
 
-    if (!procDerivacionEfectivo) {
-      toast.error('Selecciona el procedimiento que se aplicará.');
-      return;
-    }
 
     try {
       await derivarSolicitud({
         id: solicitudToDerivar.id,
         data: {
           ingenieroId: candidatoSeleccionado.id,
-          procedimientoDestinoId: Number(procDerivacionEfectivo),
           comentario: derivarComentario.trim() || undefined,
         },
       }).unwrap();
@@ -361,6 +357,14 @@ const handleConfirmarDerivacion = async () => {
 
   const getEstadoBadge = (estado: string) => {
     switch (estado) {
+      case 'PENDIENTE_APROBACION':
+        return <Badge className="bg-sky-100 text-sky-800 border-sky-300 hover:bg-sky-100">Por aprobar (jefe)</Badge>;
+      case 'OBSERVADA_ORIGEN':
+        return <Badge className="bg-orange-100 text-orange-800 border-orange-300 hover:bg-orange-100">Observada por el jefe</Badge>;
+      case 'DEVUELTA':
+        return <Badge className="bg-orange-100 text-orange-800 border-orange-300 hover:bg-orange-100">Devuelta</Badge>;
+      case 'RECHAZADA':
+        return <Badge variant="destructive">Rechazada</Badge>;
       case 'PENDIENTE_DERIVACION':
       case 'REGISTRADA':
         return (
@@ -452,9 +456,6 @@ const handleConfirmarDerivacion = async () => {
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
-          </div>
-          <div className="flex items-center gap-2">
-            <NotificacionesPopover />
           </div>
         </AppTopbar>
 
@@ -881,7 +882,7 @@ const handleConfirmarDerivacion = async () => {
                         <TableCell>{getEstadoBadge(sol.estado)}</TableCell>
                         <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center justify-end gap-1.5">
-                            {tienePermiso('solicitudes.derivar') &&
+                            {tienePermiso('solicitudes.derivar') && esJefeDestino(sol) &&
                               ['REGISTRADA', 'PENDIENTE_DERIVACION'].includes(sol.estado) && (
                                 <Button
                                   size="sm"
@@ -948,16 +949,13 @@ const handleConfirmarDerivacion = async () => {
                   )}
                 </div>
 
-                <Field>
-                  <FieldLabel className="text-xs font-semibold">Procedimiento a aplicar *</FieldLabel>
-                  <SelectorProcedimientoDerivacion
-                    gestionId={gestionId}
-                    areaId={solicitudToDerivar?.areaDestino?.id}
-                    value={procDerivacionEfectivo}
-                    onChange={setProcDerivacion}
-                  />
-                  <p className="text-[11px] text-muted-foreground">El solicitante no elige el procedimiento: lo define el área al derivar.</p>
-                </Field>
+                <div className="rounded-lg border bg-muted/30 p-3 text-xs">
+                  <p className="font-semibold text-muted-foreground">Procedimiento a aplicar</p>
+                  <p className="mt-0.5 text-sm font-semibold text-foreground">
+                    {solicitudToDerivar?.procedimientoDestino ? `${solicitudToDerivar.procedimientoDestino.codigo} · ${solicitudToDerivar.procedimientoDestino.nombre}` : 'Sin procedimiento: devuélvela al jefe solicitante'}
+                  </p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">Lo eligió el jefe del área solicitante. Si no corresponde, usa «Devolver al jefe solicitante» en el detalle.</p>
+                </div>
 
                 <Field>
                   <FieldLabel className="text-xs font-semibold">

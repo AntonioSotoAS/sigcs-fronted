@@ -54,12 +54,19 @@ export interface Solicitud {
   areaSolicitante: Area;
   solicitante: Usuario;
   areaDestino: Area;
-  /** Lo define el área destino al derivar. */
+  /** Lo define el jefe del área solicitante (al aprobar o al registrar). */
   procedimientoDestino: Procedimiento | null;
+  /** Servicio del catálogo elegido en el formulario estándar. */
+  servicio?: { id: number; nombre: string; codigoProcedimiento?: string | null } | null;
+  /** Jefe del área solicitante que aprueba antes de enviar al área destino. */
+  jefeSolicitante?: Usuario | null;
   asunto: string;
   descripcion: string;
   prioridad: 'BAJA' | 'MEDIA' | 'ALTA' | 'URGENTE';
   estado:
+  | 'PENDIENTE_APROBACION'
+  | 'OBSERVADA_ORIGEN'
+  | 'DEVUELTA'
   | 'REGISTRADA'
   | 'PENDIENTE_DERIVACION'
   | 'ASIGNADA'
@@ -102,8 +109,10 @@ export interface CreateSolicitudDto {
   areaSolicitanteId: number;
   areaDestinoId: number;
   procedimientoDestinoId?: number;
+  /** Formulario estándar (trabajadores): servicio del área destino. */
+  servicioId?: number;
   asunto: string;
-  descripcion: string;
+  descripcion?: string;
   prioridad?: string;
   archivoUrl?: string;
   archivoNombre?: string;

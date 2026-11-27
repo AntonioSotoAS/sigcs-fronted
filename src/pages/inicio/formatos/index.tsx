@@ -76,8 +76,8 @@ export function FormatoPage() {
     }
     try {
       const r = registroId
-        ? await actualizar({ id: registroId, datos, enviar }).unwrap()
-        : await crear({ procedimientoFormatoId: asociacion.id, datos, enviar }).unwrap()
+        ? await actualizar({ id: registroId, datos, enviar, firmasRequeridas: enviar ? def?.meta.firmas : undefined }).unwrap()
+        : await crear({ procedimientoFormatoId: asociacion.id, datos, enviar, firmasRequeridas: enviar ? def?.meta.firmas : undefined }).unwrap()
       setRegistroId(r.id)
       setRegistro(r)
       setEnviado(r.estado !== "BORRADOR")

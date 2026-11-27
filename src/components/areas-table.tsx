@@ -1,3 +1,4 @@
+import { etiquetaTipoArea } from "@/modules/area/tiposArea"
 import {useLazyGetAreaQuery} from '@/modules/area/api/areaApi';
 import {Input} from '@/components/ui/input';
 import {gestionActivaId} from '@/modules/archivos/archivoLogic';
@@ -71,6 +72,7 @@ export function AreasTable() {
             <TableHead>ID</TableHead>
             <TableHead>Tipo</TableHead>
             <TableHead>Nombre</TableHead>
+            <TableHead>Responsable (jefe)</TableHead>
             <TableHead>Descripción</TableHead>
             <TableHead>Estado</TableHead>
             <TableHead data-acciones className="text-right">Acciones</TableHead>
@@ -79,7 +81,7 @@ export function AreasTable() {
         <TableBody>
           {areas.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={6} className="h-24 text-center">
+              <TableCell colSpan={7} className="h-24 text-center">
                 No hay áreas disponibles.
               </TableCell>
             </TableRow>
@@ -89,7 +91,7 @@ export function AreasTable() {
                 <TableCell className="font-medium font-mono">#{area.id}</TableCell>
                 <TableCell>
                   <Badge variant="outline" className="font-normal text-xs">
-                    {area.tipo || "General"}
+                    {etiquetaTipoArea(area.tipo)}
                   </Badge>
                 </TableCell>
                 <TableCell
@@ -97,6 +99,13 @@ export function AreasTable() {
                   onClick={() => handleOpenDetail(area)}
                 >
                   {area.nombre}
+                </TableCell>
+                <TableCell className="text-sm">
+                  {area.responsable ? (
+                    <span className="font-medium">{area.responsable.nombres} {area.responsable.apellidoPaterno}</span>
+                  ) : (
+                    <span className="text-xs font-medium text-amber-700">Sin responsable</span>
+                  )}
                 </TableCell>
                 <TableCell className="max-w-xs truncate text-muted-foreground">
                   {area.descripcion || "-"}

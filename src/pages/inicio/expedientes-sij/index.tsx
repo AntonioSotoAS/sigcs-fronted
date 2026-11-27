@@ -11,7 +11,6 @@ import {
 } from '@/components/ui/breadcrumb';
 import { Separator } from '@/components/ui/separator';
 import { ExpedientesSijTable } from '@/components/expedientes-sij-table';
-import { NotificacionesPopover } from '@/components/notificaciones-popover';
 
 export function ExpedientesSijPage() {
   return (
@@ -37,10 +36,6 @@ export function ExpedientesSijPage() {
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <NotificacionesPopover />
           </div>
         </AppTopbar>
 

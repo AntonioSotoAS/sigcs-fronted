@@ -33,6 +33,7 @@ interface SolicitudBase {
   estado?: string
   solicitante: Persona
   asignadoA?: Persona | null
+  jefeSolicitante?: Persona | null
   areaSolicitante?: { nombre?: string } | null
   procedimientoDestino: { id: number; codigo?: string; version?: string; nombre?: string } | null
 }
@@ -88,16 +89,27 @@ function PanelFormatos({ solicitud }: { solicitud: SolicitudConProcedimiento }) 
     return tienePermiso("procedimientos.editar") || tienePermiso("solicitudes.derivar") || tienePermiso("gestion.roles.administrar")
   }
 
-  if (filas.length === 0) return null
 
   const esSolicitante = usuario?.id === solicitud.solicitante.id
   const puedeLlenar = (f: Fila) => {
     if (!f.asociacion || f.registro?.estado === "ENVIADO") return false
-    if (f.momento === "REGISTRO") return esSolicitante
-    if (f.momento === "ATENCION") return usuario?.id === solicitud.asignadoA?.id || tienePermiso("solicitudes.completar_etapa") || tienePermiso("solicitudes.iniciar_atencion")
-    if (f.momento === "CONFORMIDAD") return esSolicitante || tienePermiso("solicitudes.dar_conformidad")
+    // Los formatos del registro se llenan antes de enviar al área destino.
+    if (f.momento === "REGISTRO")
+      return ["PENDIENTE_APROBACION", "DEVUELTA", "OBSERVADA_ORIGEN"].includes(solicitud.estado ?? "") &&
+        (esSolicitante || (!!usuario?.id && solicitud.jefeSolicitante?.id === usuario.id))
+    // Los de atención, mientras se atiende; los de conformidad, cuando toca dar conformidad.
+    if (f.momento === "ATENCION")
+      return ["ASIGNADA", "EN_ATENCION"].includes(solicitud.estado ?? "") &&
+        (usuario?.id === solicitud.asignadoA?.id || tienePermiso("solicitudes.completar_etapa") || tienePermiso("solicitudes.iniciar_atencion"))
+    if (f.momento === "CONFORMIDAD")
+      return solicitud.estado === "EN_REVISION" && (esSolicitante || tienePermiso("solicitudes.dar_conformidad"))
     return false
   }
+
+  // Solo se muestran los anexos que se llenaron y los que a esta persona le toca llenar ahora:
+  // los que nadie llenó (no aplicaban) no aparecen para el resto del flujo.
+  const visibles = filas.filter((f) => !!f.registro || puedeLlenar(f))
+  if (visibles.length === 0) return null
 
   const abrirLlenado = (f: Fila) => {
     setValor(f.registro?.datos)
@@ -117,8 +129,10 @@ function PanelFormatos({ solicitud }: { solicitud: SolicitudConProcedimiento }) 
       if (e) return toast.error("Revisa los campos marcados.")
     }
     try {
-      if (f.registro) await actualizar({ id: f.registro.id, solicitudId: solicitud.id, datos, enviar }).unwrap()
-      else await crear({ procedimientoFormatoId: f.asociacion.id, solicitudId: solicitud.id, datos, enviar }).unwrap()
+      // Al enviar se fijan las firmas que lleva el documento (para exigirlas en el flujo).
+      const firmasRequeridas = enviar ? def?.meta.firmas : undefined
+      if (f.registro) await actualizar({ id: f.registro.id, solicitudId: solicitud.id, datos, enviar, firmasRequeridas }).unwrap()
+      else await crear({ procedimientoFormatoId: f.asociacion.id, solicitudId: solicitud.id, datos, enviar, firmasRequeridas }).unwrap()
       toast.success(enviar ? `${f.anexo ?? "Formato"} enviado.` : "Borrador guardado.")
       setLlenando(null)
     } catch (error) {
@@ -128,9 +142,9 @@ function PanelFormatos({ solicitud }: { solicitud: SolicitudConProcedimiento }) 
 
   return (
     <SectionCard flush title={<span className="flex items-center gap-2"><LayersIcon className="h-4 w-4 text-brand-red" />Formatos del procedimiento</span>}
-      description="Anexos de esta solicitud. Cada uno se llena en su momento del flujo.">
+      description="Llena solo los anexos que corresponden a esta solicitud; los que no apliquen se dejan sin llenar. Quien firma lo hace con Firma PJ desde «Ver documento», después de enviarlo.">
       <ul>
-        {filas.map((f, i) => {
+        {visibles.map((f, i) => {
           const estado = f.registro?.estado
           return (
             <li key={f.asociacion?.id ?? `r-${f.registro?.id ?? i}`} className="flex flex-wrap items-center gap-3 border-b border-[#EEF0F4] px-5 py-3 last:border-b-0">
@@ -140,6 +154,10 @@ function PanelFormatos({ solicitud }: { solicitud: SolicitudConProcedimiento }) 
               </div>
               {estado === "FIRMADO" ? (
                 <span className="inline-flex items-center gap-1 rounded-[8px] bg-[#E7F6EF] px-2 py-0.5 text-[0.74rem] font-semibold text-[#0B7A55]"><CheckCircle2Icon className="h-3 w-3" />Firmado</span>
+              ) : estado === "ENVIADO" && (f.registro?.firmasRequeridas?.length ?? 0) > (f.registro?.firmas?.length ?? 0) ? (
+                <span className="rounded-[8px] bg-[#FEF3C7] px-2 py-0.5 text-[0.74rem] font-semibold text-[#92400E]">
+                  Falta firma: {f.registro?.firmasRequeridas?.[f.registro?.firmas?.length ?? 0]?.etiqueta} ({f.registro?.firmas?.length ?? 0}/{f.registro?.firmasRequeridas?.length})
+                </span>
               ) : estado === "ENVIADO" && (f.registro?.firmas?.length ?? 0) > 0 ? (
                 <span className="rounded-[8px] bg-[#E0F2FE] px-2 py-0.5 text-[0.74rem] font-semibold text-[#0369A1]">Firma {f.registro?.firmas?.length} de {f.registro?.firmasRequeridas?.length}</span>
               ) : estado === "ENVIADO" ? (
@@ -147,7 +165,9 @@ function PanelFormatos({ solicitud }: { solicitud: SolicitudConProcedimiento }) 
               ) : estado === "BORRADOR" ? (
                 <span className="rounded-[8px] bg-[#FEF3C7] px-2 py-0.5 text-[0.74rem] font-semibold text-[#92400E]">Borrador</span>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-[8px] bg-[#F1F2F6] px-2 py-0.5 text-[0.74rem] font-semibold text-brand-slate"><CircleDashedIcon className="h-3 w-3" />Pendiente</span>
+                f.asociacion?.obligatorio
+                  ? <span className="inline-flex items-center gap-1 rounded-[8px] bg-[#FEF3C7] px-2 py-0.5 text-[0.74rem] font-semibold text-[#92400E]"><CircleDashedIcon className="h-3 w-3" />Obligatorio</span>
+                  : <span className="inline-flex items-center gap-1 rounded-[8px] bg-[#F1F2F6] px-2 py-0.5 text-[0.74rem] font-semibold text-brand-slate"><CircleDashedIcon className="h-3 w-3" />Opcional</span>
               )}
               <div className="flex gap-1.5">
                 {f.registro && (

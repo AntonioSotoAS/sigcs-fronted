@@ -18,7 +18,6 @@ import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Loader2,
@@ -50,6 +49,9 @@ import {
   esSuperadmin,
 } from '@/modules/auth/utils/es-superadmin';
 import { useCreateSolicitudMutation } from '@/modules/solicitud/api/solicitudApi';
+import { useGetServiciosApoyoQuery } from '@/modules/servicio-apoyo/servicioApoyoApi';
+import { SelectorProcedimientoDerivacion } from '@/components/solicitudes/SelectorProcedimientoDerivacion';
+import { cn } from '@/lib/utils';
 import { useAppSelector } from '@/store/hooks';
 import { FlujoIntegralBanner } from '@/components/flujo-integral-banner';
 import toast from 'react-hot-toast';
@@ -98,9 +100,17 @@ export function SolicitudesNuevaPage() {
       (area) => area.id === currentUser?.area?.id,
     );
   const [selectedAreaDestinoId, setSelectedAreaDestinoId] = useState<string>('');
+  const [servicioId, setServicioId] = useState<string>('');
+  const [procedimientoId, setProcedimientoId] = useState<string>('');
+
+  // Jefe de área: elige el procedimiento y llena sus formatos.
+  // Trabajador: formulario estándar con un servicio; pasa primero por su jefe.
+  const areaSolicitanteSel = areas.find((a) => String(a.id) === selectedAreaSolicitanteId);
+  const jefeArea = areaSolicitanteSel?.responsable ?? null;
+  const esJefe = isSuperAdmin || (!!currentUser?.id && jefeArea?.id === currentUser.id);
+  const nombreJefe = jefeArea ? `${jefeArea.nombres ?? ''} ${jefeArea.apellidoPaterno ?? ''}`.trim() : '';
   const [prioridad, setPrioridad] = useState<string>('MEDIA');
   const [asunto, setAsunto] = useState<string>('');
-  const [descripcion, setDescripcion] = useState<string>('');
 
     const [paginaOrigen, setPaginaOrigen] = useState(1);
 
@@ -139,6 +149,13 @@ export function SolicitudesNuevaPage() {
   const areasDestinoApoyo = areas.filter(
     (area) => area.tipoGestion === 'APOYO',
   );
+
+  const { currentData: servicios = [], isFetching: cargandoServicios } = useGetServiciosApoyoQuery(
+    gestionId !== null && selectedAreaDestinoId
+      ? { unidadGestionId: gestionId, areaId: Number(selectedAreaDestinoId) }
+      : skipToken,
+  );
+  const servicioSel = servicios.find((x) => String(x.id) === servicioId);
 
   // Nombres descriptivos para renderizar en los SelectValue
   const selectedUnidadNombre = useMemo(() => {
@@ -188,15 +205,14 @@ export function SolicitudesNuevaPage() {
 
     const formData = new FormData(e.currentTarget);
     const asuntoVal = (formData.get('asunto') as string)?.trim() || asunto;
-    const descVal = (formData.get('descripcion') as string)?.trim() || descripcion;
 
     if (!selectedUnidadId || !selectedAreaSolicitanteId || !selectedAreaDestinoId) {
       toast.error('Por favor selecciona la Unidad y el Área Destino.');
       return;
     }
 
-    if (!asuntoVal || !descVal) {
-      toast.error('El asunto y la descripción (motivo del apoyo) son obligatorios.');
+    if (!asuntoVal) {
+      toast.error('El asunto es obligatorio.');
       return;
     }
 
@@ -206,6 +222,19 @@ export function SolicitudesNuevaPage() {
 
     if (!destinoValido) {
       toast.error('Selecciona el área de apoyo a la que va dirigida la solicitud.');
+      return;
+    }
+
+    if (esJefe && !procedimientoId) {
+      toast.error('Elige el procedimiento que se aplicará.');
+      return;
+    }
+    if (!esJefe && !servicioSel) {
+      toast.error('Elige el servicio que necesitas.');
+      return;
+    }
+    if (!esJefe && !jefeArea) {
+      toast.error('Tu área no tiene jefe configurado. Pide al administrador que lo asigne.');
       return;
     }
 
@@ -230,12 +259,19 @@ export function SolicitudesNuevaPage() {
         procesoOrigenId: selectedProcesoOrigenId ? parseInt(selectedProcesoOrigenId, 10) : undefined,
         areaSolicitanteId: parseInt(selectedAreaSolicitanteId, 10),
         areaDestinoId: parseInt(selectedAreaDestinoId, 10),
+        procedimientoDestinoId: esJefe ? Number(procedimientoId) : undefined,
+        servicioId: servicioSel ? servicioSel.id : undefined,
         asunto: asuntoVal,
-        descripcion: descVal,
         prioridad,
       }).unwrap();
 
-      toast.success(`Solicitud ${created.codigo} registrada.`);
+      if (created.estado === 'PENDIENTE_APROBACION' && esJefe) {
+        toast.success(`Solicitud ${created.codigo} registrada. Completa los formatos y envíala.`, { duration: 6000 });
+      } else if (created.estado === 'PENDIENTE_APROBACION') {
+        toast.success(`Solicitud ${created.codigo} enviada a tu jefe de área para su aprobación.`, { duration: 6000 });
+      } else {
+        toast.success(`Solicitud ${created.codigo} enviada a ${selectedAreaDestinoNombre ?? 'el área destino'}.`);
+      }
       navigate(`/inicio/solicitudes/${created.id}`);
     } catch (error: any) {
       console.error('Error al registrar solicitud:', error);
@@ -384,15 +420,17 @@ export function SolicitudesNuevaPage() {
               </CardContent>
             </Card>
 
-            {/* 2. Área Destino (el procedimiento lo define el área al derivar) */}
+            {/* 2. Área destino y servicio (trabajador) o procedimiento (jefe) */}
             <Card className="border shadow-xs">
               <CardHeader className="bg-muted/30 py-3 px-4 border-b">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
                   <GitBranch className="h-4 w-4 text-brand-red" />
-                  2. ¿A qué área va dirigida la solicitud?
+                  {esJefe ? '2. ¿A qué área y procedimiento va dirigida?' : '2. ¿Qué necesitas y de qué área?'}
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Elige el área de apoyo. El área definirá qué procedimiento aplica cuando derive tu requerimiento.
+                  {esJefe
+                    ? 'Como jefe de área, eliges directamente el procedimiento del área de apoyo y llenas sus formatos.'
+                    : 'Elige el área de apoyo y el servicio. Tu solicitud irá primero a tu jefe de área para su aprobación.'}
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-4 space-y-4">
@@ -401,18 +439,79 @@ export function SolicitudesNuevaPage() {
                   <SelectBuscable
                     id="areaDestinoId"
                     value={selectedAreaDestinoId}
-                    onChange={setSelectedAreaDestinoId}
+                    onChange={(v) => { setSelectedAreaDestinoId(v); setServicioId(''); setProcedimientoId(''); }}
                     opciones={areasDestinoApoyo.map((area) => ({ value: String(area.id), label: area.nombre, icono: <Building2 /> }))}
                     placeholder="Selecciona el área destino"
                     placeholderBusqueda="Buscar área…"
                   />
                 </Field>
-                {selectedAreaDestinoId && (
+
+                {selectedAreaDestinoId && esJefe && (
+                  <Field>
+                    <FieldLabel htmlFor="procedimientoJefe">Procedimiento *</FieldLabel>
+                    <SelectorProcedimientoDerivacion
+                      id="procedimientoJefe"
+                      gestionId={gestionId}
+                      areaId={Number(selectedAreaDestinoId)}
+                      value={procedimientoId}
+                      onChange={setProcedimientoId}
+                    />
+                    <p className="text-[11px] text-muted-foreground">
+                      Si el procedimiento tiene formatos de registro, al guardar irás a la solicitud para llenarlos y enviarla.
+                    </p>
+                  </Field>
+                )}
+
+                {selectedAreaDestinoId && !esJefe && (
+                  <Field>
+                    <FieldLabel>Servicio *</FieldLabel>
+                    {cargandoServicios ? (
+                      <p className="text-xs text-muted-foreground">Cargando servicios…</p>
+                    ) : servicios.length === 0 ? (
+                      <p className="rounded-[10px] border border-dashed border-border px-3 py-2.5 text-xs text-muted-foreground">
+                        {selectedAreaDestinoNombre} aún no tiene servicios configurados.
+                      </p>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label="Servicio">
+                        {servicios.map((sv) => {
+                          const activo = String(sv.id) === servicioId;
+                          return (
+                            <button
+                              key={sv.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={activo}
+                              onClick={() => {
+                                setServicioId(String(sv.id));
+                                if (!asunto.trim() || servicios.some((x) => asunto === `${x.nombre} - ${selectedAreaDestinoNombre}`)) {
+                                  setAsunto(`${sv.nombre} - ${selectedAreaDestinoNombre}`);
+                                }
+                              }}
+                              className={cn(
+                                'flex flex-col gap-1 rounded-[12px] border-2 p-3.5 text-left transition-all',
+                                activo ? 'border-brand-red bg-red-50/70 ring-2 ring-red-500/15' : 'border-border bg-white hover:border-[#C9CDD8]',
+                              )}
+                            >
+                              <span className="flex items-center justify-between gap-2">
+                                <span className="text-sm font-semibold text-brand-ink">{sv.nombre}</span>
+                                {activo && <CheckCircle2 className="h-4 w-4 shrink-0 text-brand-red" />}
+                              </span>
+                              {sv.descripcion && <span className="text-xs leading-snug text-brand-slate">{sv.descripcion}</span>}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </Field>
+                )}
+
+                {selectedAreaDestinoId && !esJefe && (
                   <div className="flex items-start gap-2.5 rounded-[10px] border border-border bg-brand-surface px-3.5 py-2.5 text-xs text-brand-slate">
                     <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-red" />
                     <span>
-                      {selectedAreaDestinoNombre || 'El área destino'} revisará tu solicitud y elegirá el procedimiento que corresponda al derivarla.
-                      Explica con claridad el motivo en la descripción.
+                      {jefeArea
+                        ? <>Tu solicitud irá a <strong className="text-brand-ink">{nombreJefe}</strong> (jefe de tu área), que elegirá el procedimiento y la enviará a {selectedAreaDestinoNombre}.</>
+                        : <>Tu área aún no tiene jefe configurado; pide al administrador que lo asigne para poder enviar solicitudes.</>}
                     </span>
                   </div>
                 )}
@@ -460,19 +559,6 @@ export function SolicitudesNuevaPage() {
                     />
                   </Field>
                 </div>
-
-                <Field>
-                  <FieldLabel htmlFor="descripcion">Descripción y motivo del apoyo *</FieldLabel>
-                  <Textarea
-                    id="descripcion"
-                    name="descripcion"
-                    value={descripcion}
-                    onChange={(e) => setDescripcion(e.target.value)}
-                    placeholder="Explica qué necesitas y por qué: la falla, el equipo o sistema afectado, los ítems requeridos y la justificación…"
-                    rows={4}
-                    required
-                  />
-                </Field>
 
                 {/* Banner de confirmación de flujo institucional */}
                 <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-2.5">

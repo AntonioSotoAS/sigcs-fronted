@@ -1,5 +1,5 @@
-import { SelectorProcedimientoDerivacion } from '@/components/solicitudes/SelectorProcedimientoDerivacion';
 import { FormatosSolicitudPanel } from "@/components/solicitudes/FormatosSolicitudPanel"
+import { FlujoOrigenPanel } from "@/components/solicitudes/FlujoOrigenPanel"
 import { AppTopbar } from "@/components/app-topbar"
 import { esSuperadmin } from '@/modules/auth/utils/es-superadmin';
 import { useState, useMemo } from 'react';
@@ -118,7 +118,12 @@ export function SolicitudesDetallePage() {
   // Dialog States
   const [modalDerivarOpen, setModalDerivarOpen] = useState(false);
 
+  // Solo el jefe del área destino deriva a su personal (no el administrador de otra área).
+  const esJefeDestino =
+    esSuperadmin(currentUser) ||
+    (!!currentUser?.id && solicitud?.areaDestino?.responsable?.id === currentUser.id);
   const puedeDerivar =
+    esJefeDestino &&
     tienePermiso('solicitudes.derivar') &&
     solicitud?.unidadGestion.id === gestionId &&
     ['REGISTRADA', 'PENDIENTE_DERIVACION'].includes(
@@ -175,9 +180,6 @@ export function SolicitudesDetallePage() {
 
   // Form states for modals
   const [selectedIngenieroId, setSelectedIngenieroId] = useState<string>('');
-  const [procDerivacion, setProcDerivacion] = useState<string>('');
-  const procDerivacionEfectivo =
-    procDerivacion || String(solicitud?.procedimientoDestino?.id ?? '');
 
   const candidatoSeleccionado = candidatos.find(
     (candidato) =>
@@ -327,16 +329,11 @@ export function SolicitudesDetallePage() {
       return;
     }
 
-    if (!procDerivacionEfectivo) {
-      toast.error('Selecciona el procedimiento que se aplicará.');
-      return;
-    }
     try {
       await derivarSolicitud({
         id: solicitudId,
         data: {
           ingenieroId: candidatoSeleccionado.id,
-          procedimientoDestinoId: Number(procDerivacionEfectivo),
           comentario: derivarComentario.trim() || undefined,
         },
       }).unwrap();
@@ -344,7 +341,6 @@ export function SolicitudesDetallePage() {
       setModalDerivarOpen(false);
       setDerivarComentario('');
       setSelectedIngenieroId('');
-      setProcDerivacion('');
     } catch (err: any) {
       toast.error(err?.data?.message || 'Error al derivar la solicitud.');
     }
@@ -559,6 +555,14 @@ export function SolicitudesDetallePage() {
 
   const getEstadoBadge = (estado: string) => {
     switch (estado) {
+      case 'PENDIENTE_APROBACION':
+        return <Badge className="bg-sky-100 text-sky-800 border-sky-300">Por aprobar (jefe de área)</Badge>;
+      case 'OBSERVADA_ORIGEN':
+        return <Badge className="bg-orange-100 text-orange-800 border-orange-300">Observada por el jefe</Badge>;
+      case 'DEVUELTA':
+        return <Badge className="bg-orange-100 text-orange-800 border-orange-300">Devuelta por el área destino</Badge>;
+      case 'RECHAZADA':
+        return <Badge variant="destructive">Rechazada</Badge>;
       case 'PENDIENTE_DERIVACION':
       case 'REGISTRADA':
         return <Badge className="bg-amber-100 text-amber-800 border-amber-300">Pendiente de Derivación</Badge>;
@@ -638,7 +642,12 @@ export function SolicitudesDetallePage() {
     );
   }
 
-  const isClosed = solicitud.estado === 'CERRADA' || solicitud.estado === 'CONFORME';
+  // El ingeniero es quien recibió la derivación (responsable de la etapa de atención),
+  // no quien tiene la solicitud mientras espera ser derivada.
+  const ingenieroAsignado =
+    solicitud.etapas?.find((e) => e.tipoPaso === 'EJECUCION')?.responsable ??
+    (['ASIGNADA', 'EN_ATENCION'].includes(solicitud.estado) ? solicitud.asignadoA : null);
+  const isClosed = solicitud.estado === 'CERRADA' || solicitud.estado === 'CONFORME' || solicitud.estado === 'RECHAZADA';
 
   return (
     <SidebarProvider>
@@ -709,7 +718,7 @@ export function SolicitudesDetallePage() {
                         className="gap-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-xs"
                       >
                         <Send className="h-3.5 w-3.5" />
-                        Derivar a Ingeniero
+                        Derivar a Responsable
                       </Button>
                     )}
 
@@ -774,10 +783,19 @@ export function SolicitudesDetallePage() {
               {/* Description & Dates row */}
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 pt-4 text-xs">
                 <div className="md:col-span-3">
-                  <span className="font-semibold text-muted-foreground block mb-1">Descripción:</span>
-                  <p className="text-foreground/90 whitespace-pre-wrap leading-relaxed bg-muted/30 p-3 rounded-md border border-muted-foreground/10">
-                    {solicitud.descripcion}
-                  </p>
+                  {solicitud.descripcion?.trim() ? (
+                    <>
+                      <span className="font-semibold text-muted-foreground block mb-1">Descripción:</span>
+                      <p className="text-foreground/90 whitespace-pre-wrap leading-relaxed bg-muted/30 p-3 rounded-md border border-muted-foreground/10">
+                        {solicitud.descripcion}
+                      </p>
+                    </>
+                  ) : solicitud.servicio ? (
+                    <>
+                      <span className="font-semibold text-muted-foreground block mb-1">Servicio solicitado:</span>
+                      <p className="font-semibold text-foreground">{solicitud.servicio.nombre}</p>
+                    </>
+                  ) : null}
                 </div>
                 <div className="space-y-2 border-l pl-4">
                   <div>
@@ -871,14 +889,17 @@ export function SolicitudesDetallePage() {
                 <div className="flex justify-between py-1">
                   <span className="text-muted-foreground">Ingeniero / Servidor Asignado:</span>
                   <span className="font-semibold text-blue-700">
-                    {solicitud.asignadoA
-                      ? `${solicitud.asignadoA.nombres} ${solicitud.asignadoA.apellidoPaterno}`
+                    {ingenieroAsignado
+                      ? `${ingenieroAsignado.nombres} ${ingenieroAsignado.apellidoPaterno}`
                       : 'Pendiente de derivación'}
                   </span>
                 </div>
               </CardContent>
             </Card>
           </div>
+
+          {/* FLUJO PREVIO AL ÁREA DE APOYO: jefe solicitante, trabajador, devolución */}
+          <FlujoOrigenPanel solicitud={solicitud} />
 
           {/* FORMATOS DIGITALES DEL PROCEDIMIENTO (anexos llenados en el sistema) */}
           <FormatosSolicitudPanel solicitud={solicitud} />
@@ -892,7 +913,7 @@ export function SolicitudesDetallePage() {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                    Atención, conformidad y firma digital pendiente
+                    Atención, conformidad y firma digital
                   </h3>
                   <p className="text-[11px] text-muted-foreground">
                     Certificación de resolución técnica y conformidad del usuario con fecha, hora y validez legal.
@@ -914,7 +935,16 @@ export function SolicitudesDetallePage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* 1. Firma de Atención y Resolución Técnica */}
-              <div className="rounded-xl border bg-card p-4 space-y-2"><h3 className="font-semibold">Firma digital del PDF</h3><p className="text-sm text-muted-foreground">Integración con Firma PJ/ONPE pendiente. La atención y la conformidad siguen registrándose en el sistema.</p></div>
+              <div className="rounded-xl border bg-card p-4 space-y-2">
+                <h3 className="font-semibold">Firma del ingeniero (Firma PJ)</h3>
+                <p className="text-sm text-muted-foreground">
+                  El ingeniero firma el <strong>formato de atención</strong> del procedimiento (por ejemplo, la boleta de atención):
+                  en «Formatos del procedimiento» lo llena, lo envía y en «Ver documento» pulsa <strong>Firmar con Firma PJ</strong>.
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Si no aparece para llenar en la atención, revisa que ese anexo esté configurado con el momento «En la atención» en el procedimiento.
+                </p>
+              </div>
 
               {/* 2. Conformidad del Solicitante */}
               <div className="rounded-xl border bg-card p-4">
@@ -1359,8 +1389,8 @@ export function SolicitudesDetallePage() {
                       <div className="flex justify-between py-1 border-b">
                         <span className="text-muted-foreground">Ingeniero / Responsable Derivado:</span>
                         <span className="font-semibold text-blue-700">
-                          {solicitud.asignadoA
-                            ? `${solicitud.asignadoA.nombres} ${solicitud.asignadoA.apellidoPaterno}`
+                          {ingenieroAsignado
+                            ? `${ingenieroAsignado.nombres} ${ingenieroAsignado.apellidoPaterno}`
                             : 'Pendiente de derivación'}
                         </span>
                       </div>
@@ -1441,16 +1471,13 @@ export function SolicitudesDetallePage() {
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-2">
-              <Field>
-                <FieldLabel className="text-xs font-semibold">Procedimiento a aplicar *</FieldLabel>
-                <SelectorProcedimientoDerivacion
-                  gestionId={gestionId}
-                  areaId={solicitud?.areaDestino?.id}
-                  value={procDerivacionEfectivo}
-                  onChange={setProcDerivacion}
-                />
-                <p className="text-[11px] text-muted-foreground">El solicitante no elige el procedimiento: lo define el área al derivar.</p>
-              </Field>
+              <div className="rounded-lg border bg-muted/30 p-3 text-xs">
+                <p className="font-semibold text-muted-foreground">Procedimiento a aplicar</p>
+                <p className="mt-0.5 text-sm font-semibold text-foreground">
+                  {solicitud?.procedimientoDestino ? `${solicitud.procedimientoDestino.codigo} · ${solicitud.procedimientoDestino.nombre}` : 'Sin procedimiento: devuélvela al jefe solicitante'}
+                </p>
+                <p className="mt-1 text-[11px] text-muted-foreground">Lo eligió el jefe del área solicitante. Si no corresponde, usa «Devolver al jefe solicitante» en el detalle.</p>
+              </div>
 
               <Field>
                 <FieldLabel>Ingeniero / Servidor Asignado *</FieldLabel>

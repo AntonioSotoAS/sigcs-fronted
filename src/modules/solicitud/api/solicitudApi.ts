@@ -76,6 +76,30 @@ export const solicitudApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Solicitud', 'Notificacion'],
     }),
+    definirProcedimientoOrigen: builder.mutation<Solicitud, { id: number; procedimientoDestinoId: number }>({
+      query: ({ id, procedimientoDestinoId }) => ({ url: `/solicitudes/${id}/procedimiento-origen`, method: 'PATCH', body: { procedimientoDestinoId } }),
+      invalidatesTags: ['Solicitud', 'FormatoDigital'],
+    }),
+    aprobarOrigen: builder.mutation<Solicitud, { id: number; comentario?: string }>({
+      query: ({ id, comentario }) => ({ url: `/solicitudes/${id}/aprobar-origen`, method: 'PATCH', body: { comentario } }),
+      invalidatesTags: ['Solicitud', 'Notificacion'],
+    }),
+    observarOrigen: builder.mutation<Solicitud, { id: number; motivo: string }>({
+      query: ({ id, motivo }) => ({ url: `/solicitudes/${id}/observar-origen`, method: 'PATCH', body: { motivo } }),
+      invalidatesTags: ['Solicitud', 'Notificacion'],
+    }),
+    reenviarSolicitud: builder.mutation<Solicitud, { id: number; asunto: string; descripcion?: string; servicioId?: number; comentario?: string }>({
+      query: ({ id, ...body }) => ({ url: `/solicitudes/${id}/reenviar`, method: 'PATCH', body }),
+      invalidatesTags: ['Solicitud', 'Notificacion'],
+    }),
+    rechazarSolicitud: builder.mutation<Solicitud, { id: number; motivo: string }>({
+      query: ({ id, motivo }) => ({ url: `/solicitudes/${id}/rechazar`, method: 'PATCH', body: { motivo } }),
+      invalidatesTags: ['Solicitud', 'Notificacion'],
+    }),
+    devolverSolicitud: builder.mutation<Solicitud, { id: number; motivo: string }>({
+      query: ({ id, motivo }) => ({ url: `/solicitudes/${id}/devolver`, method: 'PATCH', body: { motivo } }),
+      invalidatesTags: ['Solicitud', 'Notificacion'],
+    }),
     derivarSolicitud: builder.mutation<
       Solicitud,
       { id: number; data: DerivarSolicitudDto }
@@ -221,6 +245,12 @@ export const {
   useGetCandidatosDerivacionQuery,
   useCreateSolicitudMutation,
   useDerivarSolicitudMutation,
+  useDefinirProcedimientoOrigenMutation,
+  useAprobarOrigenMutation,
+  useObservarOrigenMutation,
+  useReenviarSolicitudMutation,
+  useRechazarSolicitudMutation,
+  useDevolverSolicitudMutation,
   useIniciarAtencionMutation,
   useCompletarEtapaMutation,
   useDarConformidadMutation,

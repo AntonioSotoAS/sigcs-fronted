@@ -65,7 +65,7 @@ export interface CreateAreaDto {
   nombre: string;
   tipo: string;
   descripcion?: string;
-  responsableId?: number;
+  responsableId?: number | null;
   activo?: boolean;
 }
 
@@ -73,6 +73,6 @@ export interface UpdateAreaDto {
   nombre?: string;
   tipo?: string;
   descripcion?: string;
-  responsableId?: number;
+  responsableId?: number | null;
   activo?: boolean;
 }

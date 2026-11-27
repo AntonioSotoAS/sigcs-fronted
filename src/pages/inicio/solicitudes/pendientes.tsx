@@ -71,7 +71,6 @@ import {
   useCompletarEtapaMutation,
 } from '@/modules/solicitud/api/solicitudApi';
 import { useAppSelector } from '@/store/hooks';
-import { NotificacionesPopover } from '@/components/notificaciones-popover';
 import type { Solicitud } from '@/modules/solicitud/types';
 import toast from 'react-hot-toast';
 import { skipToken } from '@reduxjs/toolkit/query';
@@ -119,6 +118,8 @@ export function MisPendientesPage() {
     () =>
       misPendientes.filter(
         (s) =>
+          s.estado === 'PENDIENTE_APROBACION' ||
+          s.estado === 'DEVUELTA' ||
           s.estado === 'PENDIENTE_DERIVACION' ||
           s.estado === 'REGISTRADA' ||
           (s.estado === 'EN_ATENCION' &&
@@ -293,6 +294,14 @@ export function MisPendientesPage() {
 
   const getEstadoBadge = (estado: string) => {
     switch (estado) {
+      case 'PENDIENTE_APROBACION':
+        return <Badge className="bg-sky-100 text-sky-800 border-sky-300 hover:bg-sky-100">Por aprobar (jefe)</Badge>;
+      case 'OBSERVADA_ORIGEN':
+        return <Badge className="bg-orange-100 text-orange-800 border-orange-300 hover:bg-orange-100">Observada por el jefe</Badge>;
+      case 'DEVUELTA':
+        return <Badge className="bg-orange-100 text-orange-800 border-orange-300 hover:bg-orange-100">Devuelta</Badge>;
+      case 'RECHAZADA':
+        return <Badge variant="destructive">Rechazada</Badge>;
       case 'PENDIENTE_DERIVACION':
       case 'REGISTRADA':
         return (
@@ -384,9 +393,6 @@ export function MisPendientesPage() {
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
-          </div>
-          <div className="flex items-center gap-2">
-            <NotificacionesPopover />
           </div>
         </AppTopbar>
 

@@ -45,7 +45,6 @@ import {
   useGetSolicitudesQuery,
 } from '@/modules/solicitud/api/solicitudApi';
 import { useAppSelector } from '@/store/hooks';
-import { NotificacionesPopover } from '@/components/notificaciones-popover';
 import { FlujoIntegralBanner } from '@/components/flujo-integral-banner';
 import type { Solicitud } from '@/modules/solicitud/types';
 import { skipToken } from '@reduxjs/toolkit/query';
@@ -223,6 +222,14 @@ export function SolicitudesPage() {
 
   const getEstadoBadge = (estado: string) => {
     switch (estado) {
+      case 'PENDIENTE_APROBACION':
+        return <Badge className="bg-sky-100 text-sky-800 border-sky-300 hover:bg-sky-100">Por aprobar (jefe)</Badge>;
+      case 'OBSERVADA_ORIGEN':
+        return <Badge className="bg-orange-100 text-orange-800 border-orange-300 hover:bg-orange-100">Observada por el jefe</Badge>;
+      case 'DEVUELTA':
+        return <Badge className="bg-orange-100 text-orange-800 border-orange-300 hover:bg-orange-100">Devuelta</Badge>;
+      case 'RECHAZADA':
+        return <Badge variant="destructive">Rechazada</Badge>;
       case 'PENDIENTE_DERIVACION':
       case 'REGISTRADA':
         return <Badge className="bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-100">Por Derivar</Badge>;
@@ -283,9 +290,6 @@ export function SolicitudesPage() {
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
-          </div>
-          <div className="flex items-center gap-2">
-            <NotificacionesPopover />
           </div>
         </AppTopbar>
 

@@ -9,7 +9,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Loader2 } from "lucide-react"
 import { useCreateAreaMutation } from "@/modules/area/api/areaApi"
 import toast from "react-hot-toast"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { SelectBuscable } from "@/components/ui/select-buscable"
+import { TIPOS_AREA } from "@/modules/area/tiposArea"
 import { UserCombobox } from "@/components/user-combobox"
 
 export function CreateAreaForm({
@@ -62,16 +63,9 @@ export function CreateAreaForm({
               </Field>
               <Field>
                 <FieldLabel htmlFor="tipo">Tipo de área</FieldLabel>
-                <Select value={tipo} onValueChange={(v) => v != null && setTipo(v)}>
-                  <SelectTrigger id="tipo">
-                    <SelectValue placeholder="Selecciona un tipo" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="AREA/OFICINA">AREA/OFICINA</SelectItem>
-                    <SelectItem value="UNIDAD">UNIDAD</SelectItem>
-                    <SelectItem value="PRESIDENCIA">PRESIDENCIA</SelectItem>
-                  </SelectContent>
-                </Select>
+                <SelectBuscable id="tipo" value={tipo} onChange={setTipo}
+                  opciones={TIPOS_AREA.map((t) => ({ value: t.value, label: t.label, descripcion: t.descripcion }))}
+                  placeholder="Selecciona un tipo" />
               </Field>
               <Field>
                 <FieldLabel htmlFor="responsable">Responsable del Área (Opcional)</FieldLabel>
