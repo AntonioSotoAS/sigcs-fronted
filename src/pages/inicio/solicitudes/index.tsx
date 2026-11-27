@@ -45,7 +45,6 @@ import {
   useGetSolicitudesQuery,
 } from '@/modules/solicitud/api/solicitudApi';
 import { useAppSelector } from '@/store/hooks';
-import { FlujoIntegralBanner } from '@/components/flujo-integral-banner';
 import type { Solicitud } from '@/modules/solicitud/types';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { usePermisosGestion } from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
@@ -306,12 +305,6 @@ export function SolicitudesPage() {
               <PlusIcon className="h-4 w-4" />
               Nueva solicitud
             </Button></>}
-          />
-
-          {/* Mapa Visual del Flujo Integral (Colapsable) */}
-          <FlujoIntegralBanner
-            defaultExpanded={false}
-            onSelectTab={(tab) => setActiveTab(tab)}
           />
 
           {/* Quick Metrics Cards - 5 Vistas del Sistema */}

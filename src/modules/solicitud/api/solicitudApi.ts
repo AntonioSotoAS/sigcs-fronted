@@ -16,6 +16,8 @@ export interface CandidatoDerivacion {
   nombres: string;
   apellidoPaterno: string;
   apellidoMaterno: string;
+  /** Personal responsable del procedimiento: se preselecciona al derivar. */
+  sugerido?: boolean;
 }
 
 /** Solicitud atendida con un procedimiento (registro de ejecución). */

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
-import { useNavigate } from "react-router-dom"
-import { ClipboardListIcon, ExternalLinkIcon, LoaderCircleIcon, SearchIcon } from "lucide-react"
+import { ClipboardListIcon, EyeIcon, LoaderCircleIcon, SearchIcon } from "lucide-react"
+import { RegistroSolicitudModal } from "@/components/procedimientos/RegistroSolicitudModal"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useGetSolicitudesProcedimientoQuery, type RegistroSolicitudProcedimiento } from "@/modules/solicitud/api/solicitudApi"
@@ -36,7 +36,7 @@ const ESTADOS: Record<string, { t: string; c: string }> = {
  * con tiempos y anexos. Cada fila abre la solicitud con su trazabilidad completa.
  */
 export function RegistrosProcedimientoPanel({ procedimientoId }: { procedimientoId: number }) {
-  const navigate = useNavigate()
+  const [detalle, setDetalle] = useState<number | null>(null)
   const [estado, setEstado] = useState<"CERRADAS" | "TODAS">("CERRADAS")
   const [buscar, setBuscar] = useState("")
   const { data = [], isFetching, isError, error } = useGetSolicitudesProcedimientoQuery({ procedimientoId, estado })
@@ -55,7 +55,7 @@ export function RegistrosProcedimientoPanel({ procedimientoId }: { procedimiento
       <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
         <div>
           <h3 className="flex items-center gap-2 text-sm font-bold"><ClipboardListIcon className="h-4 w-4 text-emerald-600" />Registros de ejecución</h3>
-          <p className="text-xs text-muted-foreground">Solicitudes atendidas con este procedimiento. Abre cada una para ver su trazabilidad, anexos firmados y expediente.</p>
+          <p className="text-xs text-muted-foreground">Solicitudes atendidas con este procedimiento. Pulsa «Ver detalle» para revisar sus anexos firmados, evidencias y tiempos sin salir de aquí.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
@@ -102,7 +102,7 @@ export function RegistrosProcedimientoPanel({ procedimientoId }: { procedimiento
               {filas.map((r) => {
                 const e = ESTADOS[r.estado] ?? { t: r.estado, c: "bg-muted text-muted-foreground border-border" }
                 return (
-                  <tr key={r.id} className="cursor-pointer border-b last:border-b-0 hover:bg-muted/30" onClick={() => navigate(`/inicio/solicitudes/${r.id}`)}>
+                  <tr key={r.id} className="cursor-pointer border-b last:border-b-0 hover:bg-muted/30" onClick={() => setDetalle(r.id)}>
                     <td className="px-4 py-2.5">
                       <p className="font-mono text-[11px] font-bold text-brand-red">{r.codigo}</p>
                       <p className="font-semibold text-foreground">{r.asunto}</p>
@@ -127,8 +127,8 @@ export function RegistrosProcedimientoPanel({ procedimientoId }: { procedimiento
                     </td>
                     <td className="px-3 py-2.5"><span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-bold", e.c)}>{e.t}</span></td>
                     <td className="px-3 py-2.5 text-right">
-                      <Button size="sm" variant="outline" className="h-7 gap-1 text-[11px]" onClick={(ev) => { ev.stopPropagation(); navigate(`/inicio/solicitudes/${r.id}`) }}>
-                        <ExternalLinkIcon className="h-3 w-3" />Trazabilidad
+                      <Button size="sm" variant="outline" className="h-7 gap-1 text-[11px]" onClick={(ev) => { ev.stopPropagation(); setDetalle(r.id) }}>
+                        <EyeIcon className="h-3 w-3" />Ver detalle
                       </Button>
                     </td>
                   </tr>
@@ -138,6 +138,7 @@ export function RegistrosProcedimientoPanel({ procedimientoId }: { procedimiento
           </table>
         </div>
       )}
+      {detalle !== null && <RegistroSolicitudModal solicitudId={detalle} onClose={() => setDetalle(null)} />}
     </div>
   )
 }

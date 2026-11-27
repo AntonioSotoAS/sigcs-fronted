@@ -181,9 +181,13 @@ export function SolicitudesDetallePage() {
   // Form states for modals
   const [selectedIngenieroId, setSelectedIngenieroId] = useState<string>('');
 
+  // Se autocompleta con el personal responsable del procedimiento; el jefe puede cambiarlo.
+  const candidatoSugerido = candidatos.find((candidato) => candidato.sugerido);
+  const valorIngeniero =
+    selectedIngenieroId || (candidatoSugerido ? String(candidatoSugerido.id) : '');
   const candidatoSeleccionado = candidatos.find(
     (candidato) =>
-      String(candidato.id) === selectedIngenieroId,
+      String(candidato.id) === valorIngeniero,
   );
 
   const [derivarComentario, setDerivarComentario] = useState<string>('');
@@ -1482,7 +1486,7 @@ export function SolicitudesDetallePage() {
               <Field>
                 <FieldLabel>Ingeniero / Servidor Asignado *</FieldLabel>
                 <Select
-                  value={selectedIngenieroId}
+                  value={valorIngeniero}
                   onValueChange={(value) => setSelectedIngenieroId(value || '')}
                   disabled={cargandoCandidatos || errorCandidatos}
                 >
@@ -1501,12 +1505,15 @@ export function SolicitudesDetallePage() {
                         value={String(candidato.id)}
                       >
                         {candidato.nombres} {candidato.apellidoPaterno}{' '}
-                        ({candidato.username})
+                        ({candidato.username}){candidato.sugerido ? ' · responsable del procedimiento' : ''}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
 
+                {candidatoSugerido && candidatoSeleccionado?.id === candidatoSugerido.id && (
+                  <p className="mt-1 text-xs text-emerald-700">Autocompletado: es el personal responsable de este procedimiento. Puedes cambiarlo.</p>
+                )}
                 {cargandoCandidatos ? (
                   <p className="text-sm text-muted-foreground mt-1">
                     Consultando candidatos…

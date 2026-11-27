@@ -53,7 +53,6 @@ import { useGetServiciosApoyoQuery } from '@/modules/servicio-apoyo/servicioApoy
 import { SelectorProcedimientoDerivacion } from '@/components/solicitudes/SelectorProcedimientoDerivacion';
 import { cn } from '@/lib/utils';
 import { useAppSelector } from '@/store/hooks';
-import { FlujoIntegralBanner } from '@/components/flujo-integral-banner';
 import toast from 'react-hot-toast';
 
 export function SolicitudesNuevaPage() {
@@ -311,9 +310,6 @@ export function SolicitudesNuevaPage() {
             title="Nueva solicitud"
             description="Elige el área de apoyo y el procedimiento para registrar tu requerimiento."
           />
-
-          {/* Mapa Visual del Flujo Integral */}
-          <FlujoIntegralBanner defaultExpanded={true} />
 
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* 1. Contexto de Origen */}

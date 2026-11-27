@@ -22,6 +22,15 @@ export interface ServicioApoyoBody {
   activo?: boolean;
 }
 
+export interface PersonaCorta { id: number; username: string; nombres: string; apellidoPaterno?: string }
+
+/** Procedimientos de un área con su personal responsable de atención. */
+export interface AsignacionesArea {
+  area: { id: number; nombre: string };
+  personal: PersonaCorta[];
+  procedimientos: { codigo: string; nombre: string; version: string; responsable: PersonaCorta | null }[];
+}
+
 export const servicioApoyoApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getServiciosApoyo: builder.query<ServicioApoyo[], { unidadGestionId: number; areaId?: number; incluirInactivos?: boolean }>({
@@ -36,10 +45,20 @@ export const servicioApoyoApi = baseApi.injectEndpoints({
       query: ({ id, data }) => ({ url: `/servicios-apoyo/${id}`, method: 'PATCH', body: data }),
       invalidatesTags: ['ServicioApoyo'],
     }),
+    getAsignacionesAtencion: builder.query<AsignacionesArea[], void>({
+      query: () => '/asignaciones-atencion',
+      providesTags: ['AsignacionAtencion'],
+    }),
+    asignarAtencion: builder.mutation<unknown, { areaId: number; codigo: string; usuarioId: number | null }>({
+      query: (body) => ({ url: '/asignaciones-atencion', method: 'PUT', body }),
+      invalidatesTags: ['AsignacionAtencion', 'Solicitud'],
+    }),
   }),
 });
 
 export const {
+  useGetAsignacionesAtencionQuery,
+  useAsignarAtencionMutation,
   useGetServiciosApoyoQuery,
   useCrearServicioApoyoMutation,
   useActualizarServicioApoyoMutation,

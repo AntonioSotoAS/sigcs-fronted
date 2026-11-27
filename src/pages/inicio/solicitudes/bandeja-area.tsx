@@ -189,9 +189,13 @@ export function BandejaAreaPage() {
 
   const [selectedIngenieroId, setSelectedIngenieroId] = useState<string>('');
 
+  // Se autocompleta con el personal responsable del procedimiento; el jefe puede cambiarlo.
+  const candidatoSugerido = candidatos.find((candidato) => candidato.sugerido);
+  const valorIngeniero =
+    selectedIngenieroId || (candidatoSugerido ? String(candidatoSugerido.id) : '');
   const candidatoSeleccionado = candidatos.find(
     (candidato) =>
-      String(candidato.id) === selectedIngenieroId,
+      String(candidato.id) === valorIngeniero,
   );
 
   const [derivarComentario, setDerivarComentario] = useState<string>('');
@@ -962,7 +966,7 @@ const handleConfirmarDerivacion = async () => {
                     Seleccionar Ingeniero Responsable *
                   </FieldLabel>
                         <Select
-                          value={selectedIngenieroId}
+                          value={valorIngeniero}
                           onValueChange={(value) => setSelectedIngenieroId(value || '')}
                           disabled={cargandoCandidatos || errorCandidatos}
                         >
@@ -981,13 +985,16 @@ const handleConfirmarDerivacion = async () => {
                                 value={String(candidato.id)}
                               >
                                 {candidato.nombres} {candidato.apellidoPaterno}
-                                {' '}({candidato.username})
+                                {' '}({candidato.username}){candidato.sugerido ? ' · responsable del procedimiento' : ''}
                               </SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
 
-                        {cargandoCandidatos ? (
+                        {candidatoSugerido && candidatoSeleccionado?.id === candidatoSugerido.id && (
+                  <p className="mt-1 text-xs text-emerald-700">Autocompletado: es el personal responsable de este procedimiento. Puedes cambiarlo.</p>
+                )}
+                {cargandoCandidatos ? (
                           <p className="text-sm text-muted-foreground">
                             Consultando candidatos…
                           </p>

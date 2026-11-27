@@ -53,6 +53,7 @@ export const baseApi = createApi({
   baseQuery: baseQueryWithReauth,
   tagTypes: [
     'ServicioApoyo',
+    'AsignacionAtencion',
     'Rol',
     'Usuario',
     'Area',

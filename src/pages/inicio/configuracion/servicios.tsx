@@ -23,6 +23,8 @@ import {
   useActualizarServicioApoyoMutation,
   useCrearServicioApoyoMutation,
   useGetServiciosApoyoQuery,
+  useGetAsignacionesAtencionQuery,
+  useAsignarAtencionMutation,
   type ServicioApoyo,
 } from "@/modules/servicio-apoyo/servicioApoyoApi"
 import { mensajeError } from "@/lib/notify"
@@ -33,10 +35,11 @@ interface Borrador {
   nombre: string
   descripcion: string
   codigoProcedimiento: string
+  responsableId: string
   orden: string
 }
 
-const vacio: Borrador = { areaId: "", nombre: "", descripcion: "", codigoProcedimiento: "", orden: "1" }
+const vacio: Borrador = { areaId: "", nombre: "", descripcion: "", codigoProcedimiento: "", responsableId: "", orden: "1" }
 
 /**
  * Configuración › Servicios de apoyo: catálogo del formulario estándar.
@@ -54,6 +57,14 @@ export function ConfiguracionServiciosPage() {
   const [crear, { isLoading: creando }] = useCrearServicioApoyoMutation()
   const [actualizar, { isLoading: actualizando }] = useActualizarServicioApoyoMutation()
   const [borrador, setBorrador] = useState<Borrador | null>(null)
+  const [asignarAtencion, { isLoading: asignando }] = useAsignarAtencionMutation()
+  const { currentData: asignaciones = [] } = useGetAsignacionesAtencionQuery(puedeEditar ? undefined : skipToken)
+
+  // Personal responsable del procedimiento (por área + código)
+  const responsableDe = (areaId: string | number, codigo?: string | null) =>
+    codigo ? asignaciones.find((g) => String(g.area.id) === String(areaId))?.procedimientos.find((p) => p.codigo === codigo)?.responsable ?? null : null
+  const personalArea = asignaciones.find((g) => String(g.area.id) === borrador?.areaId)?.personal ?? []
+  const nombrePersona = (u: { nombres: string; apellidoPaterno?: string }) => `${u.nombres} ${u.apellidoPaterno ?? ""}`.trim()
 
   // Procedimientos vigentes del área elegida (para sugerir por código)
   const { currentData: procs } = useGetProcedimientosQuery(
@@ -88,6 +99,14 @@ export function ConfiguracionServiciosPage() {
     try {
       if (borrador.id) await actualizar({ id: borrador.id, data }).unwrap()
       else await crear({ ...data, unidadGestionId: gestionId }).unwrap()
+      const previo = responsableDe(borrador.areaId, borrador.codigoProcedimiento)
+      if (borrador.codigoProcedimiento && String(previo?.id ?? "") !== borrador.responsableId) {
+        await asignarAtencion({
+          areaId: Number(borrador.areaId),
+          codigo: borrador.codigoProcedimiento,
+          usuarioId: borrador.responsableId ? Number(borrador.responsableId) : null,
+        }).unwrap()
+      }
       toast.success("Servicio guardado.")
       setBorrador(null)
     } catch (e) { toast.error(mensajeError(e)) }
@@ -146,6 +165,7 @@ export function ConfiguracionServiciosPage() {
                       <TableHead className="w-12">Orden</TableHead>
                       <TableHead>Servicio</TableHead>
                       <TableHead>Procedimiento sugerido</TableHead>
+                      <TableHead>Personal responsable</TableHead>
                       <TableHead>Estado</TableHead>
                       {puedeEditar && <TableHead className="text-right">Acciones</TableHead>}
                     </TableRow>
@@ -165,6 +185,9 @@ export function ConfiguracionServiciosPage() {
                               : <span className="text-amber-700"><span className="font-mono">{s.codigoProcedimiento}</span> · aún no existe o no está vigente</span>
                           ) : <span className="text-muted-foreground">— El jefe elige</span>}
                         </TableCell>
+                        <TableCell className="text-xs">
+                          {(() => { const r = responsableDe(s.area.id, s.codigoProcedimiento); return r ? <span className="font-semibold">{nombrePersona(r)}</span> : <span className="text-muted-foreground">—</span> })()}
+                        </TableCell>
                         <TableCell>{s.activo ? <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200">Activo</Badge> : <Badge variant="secondary">Inactivo</Badge>}</TableCell>
                         {puedeEditar && (
                           <TableCell className="text-right">
@@ -172,6 +195,7 @@ export function ConfiguracionServiciosPage() {
                               <Button variant="outline" size="sm" className="gap-1" onClick={() => setBorrador({
                                 id: s.id, areaId: String(s.area.id), nombre: s.nombre, descripcion: s.descripcion ?? "",
                                 codigoProcedimiento: s.codigoProcedimiento ?? "", orden: String(s.orden),
+                                responsableId: String(responsableDe(s.area.id, s.codigoProcedimiento)?.id ?? ""),
                               })}><PencilIcon className="h-3.5 w-3.5" />Editar</Button>
                               <Button variant="ghost" size="sm" className="gap-1" disabled={actualizando} onClick={() => void alternarActivo(s)}>
                                 <PowerIcon className="h-3.5 w-3.5" />{s.activo ? "Desactivar" : "Activar"}
@@ -197,7 +221,7 @@ export function ConfiguracionServiciosPage() {
               </DialogHeader>
               <div className="grid gap-3">
                 <label className="grid gap-1.5 text-sm font-medium">Área de apoyo *
-                  <SelectBuscable value={borrador.areaId} onChange={(v) => setBorrador({ ...borrador, areaId: v, codigoProcedimiento: "" })}
+                  <SelectBuscable value={borrador.areaId} onChange={(v) => setBorrador({ ...borrador, areaId: v, codigoProcedimiento: "", responsableId: "" })}
                     opciones={areasApoyo.map((a) => ({ value: String(a.id), label: a.nombre }))} placeholder="Selecciona el área" />
                 </label>
                 <label className="grid gap-1.5 text-sm font-medium">Nombre del servicio *
@@ -207,10 +231,17 @@ export function ConfiguracionServiciosPage() {
                   <Textarea rows={2} value={borrador.descripcion} placeholder="Ayuda al personal a elegir el servicio correcto" onChange={(e) => setBorrador({ ...borrador, descripcion: e.target.value })} />
                 </label>
                 <label className="grid gap-1.5 text-sm font-medium">Procedimiento sugerido
-                  <SelectBuscable value={borrador.codigoProcedimiento} onChange={(v) => setBorrador({ ...borrador, codigoProcedimiento: v })}
+                  <SelectBuscable value={borrador.codigoProcedimiento} onChange={(v) => setBorrador({ ...borrador, codigoProcedimiento: v, responsableId: String(responsableDe(borrador.areaId, v)?.id ?? "") })}
                     opciones={opcionesProc} limpiable buscadorDesde={1} disabled={!borrador.areaId}
                     placeholder="Opcional: el jefe lo elige" placeholderBusqueda="Buscar por código o nombre…" />
                   <span className="text-xs font-normal text-muted-foreground">Se guarda por código: al publicar una versión nueva se usa la vigente.</span>
+                </label>
+                <label className="grid gap-1.5 text-sm font-medium">Personal responsable del procedimiento
+                  <SelectBuscable value={borrador.responsableId} onChange={(v) => setBorrador({ ...borrador, responsableId: v })}
+                    opciones={personalArea.map((u) => ({ value: String(u.id), label: nombrePersona(u), descripcion: u.username }))}
+                    limpiable buscadorDesde={6} disabled={!borrador.codigoProcedimiento}
+                    placeholder={borrador.codigoProcedimiento ? "Opcional: el jefe lo elige al derivar" : "Primero elige el procedimiento"} />
+                  <span className="text-xs font-normal text-muted-foreground">Al derivar una solicitud de este procedimiento se autocompleta con esta persona; el jefe del área puede cambiarla.</span>
                 </label>
                 <label className="grid w-28 gap-1.5 text-sm font-medium">Orden
                   <Input type="number" min={1} value={borrador.orden} onChange={(e) => setBorrador({ ...borrador, orden: e.target.value })} />
@@ -218,7 +249,7 @@ export function ConfiguracionServiciosPage() {
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setBorrador(null)}>Cancelar</Button>
-                <Button disabled={creando || actualizando} onClick={() => void guardar()}>
+                <Button disabled={creando || actualizando || asignando} onClick={() => void guardar()}>
                   {(creando || actualizando) && <LoaderCircleIcon className="mr-1.5 h-4 w-4 animate-spin" />}Guardar
                 </Button>
               </DialogFooter>
