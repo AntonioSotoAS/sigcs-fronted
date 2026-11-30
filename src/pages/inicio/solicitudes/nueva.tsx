@@ -2,7 +2,7 @@ import { SelectBuscable } from '@/components/ui/select-buscable';
 import { ClipboardPlusIcon } from "lucide-react"
 import { PageHeader } from "@/components/ui/page-header"
 import { AppTopbar } from "@/components/app-topbar"
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SidebarProvider, SidebarTrigger, SidebarInset } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/app-sidebar';
@@ -28,6 +28,7 @@ import {
   Layers,
   CheckCircle2,
   Info,
+  FileSignature,
 } from 'lucide-react';
 import { skipToken } from '@reduxjs/toolkit/query';
 
@@ -49,6 +50,15 @@ import { useCreateSolicitudMutation } from '@/modules/solicitud/api/solicitudApi
 import { useGetServiciosApoyoQuery, useGetOpcionesServicioQuery } from '@/modules/servicio-apoyo/servicioApoyoApi';
 import { SelectorProcedimientoDerivacion } from '@/components/solicitudes/SelectorProcedimientoDerivacion';
 import { cn } from '@/lib/utils';
+import { FormatoDinamico } from '@/formatos/FormatoDinamico';
+import { cargarFormato, validarFormato } from '@/formatos/registro';
+import { useContextoFormato } from '@/formatos/contexto';
+import type { ErroresFormato } from '@/formatos/tipos';
+import { useCrearRegistroMutation, type RegistroFormato } from '@/modules/formato/api/formatoApi';
+import { DocumentoImprimible } from '@/formatos/FormatoDinamico';
+import { encontrarHoja } from '@/formatos/snapshot';
+import { esperarHoja, useFirmaPJ } from '@/components/formatos/useFirmaPJ';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useAppSelector } from '@/store/hooks';
 import toast from 'react-hot-toast';
 
@@ -107,6 +117,18 @@ export function SolicitudesNuevaPage() {
   const nombreJefe = jefeArea ? `${jefeArea.nombres ?? ''} ${jefeArea.apellidoPaterno ?? ''}`.trim() : '';
   const [asunto, setAsunto] = useState<string>('');
   const [descripcion, setDescripcion] = useState<string>('');
+  const solicitudBorrador = useMemo(
+    () => ({
+      asunto,
+      descripcion,
+      fechaSolicitud: new Date().toISOString(),
+      solicitante: currentUser
+        ? { nombres: currentUser.nombres, apellidoPaterno: currentUser.apellidoPaterno, apellidoMaterno: currentUser.apellidoMaterno }
+        : undefined,
+      areaSolicitante: currentUser?.area ? { nombre: currentUser.area.nombre } : undefined,
+    }),
+    [asunto, descripcion, currentUser],
+  );
 
 
   // Áreas de apoyo a las que se puede pedir (no la propia: un área de apoyo pide a otras)
@@ -125,6 +147,20 @@ export function SolicitudesNuevaPage() {
     gestionId && servicioSel ? { unidadGestionId: gestionId, servicioId: servicioSel.id } : skipToken,
   );
   const opcionSel = opcionesServicio.find((o) => String(o.id) === opcionId);
+
+  // Formato digital de la opción: se llena aquí mismo y luego se firma con Firma PJ
+  const formatoOpcion = opcionSel?.procedimiento ? opcionSel.formato : null;
+  const [formatoValor, setFormatoValor] = useState<unknown>(undefined);
+  const [formatoErrores, setFormatoErrores] = useState<ErroresFormato | undefined>();
+  const [crearRegistro] = useCrearRegistroMutation();
+  // Firma con Firma PJ al enviar (sin pasar por el detalle)
+  const { firmar, cancelar: cancelarFirma } = useFirmaPJ();
+  const [firmando, setFirmando] = useState<{ registro: RegistroFormato; titulo: string } | null>(null);
+  const [mensajeFirma, setMensajeFirma] = useState('');
+  const hojaFirma = useRef<HTMLDivElement>(null);
+  const sesionFirma = useRef<string | null>(null);
+  const firmaCancelada = useRef(false);
+  const contextoFormato = useContextoFormato(solicitudBorrador, opcionSel?.procedimiento ?? null);
 
   // Nombres descriptivos para renderizar en los SelectValue
   const selectedUnidadNombre = useMemo(() => {
@@ -207,6 +243,24 @@ export function SolicitudesNuevaPage() {
       return;
     }
 
+    // El formato de la opción se valida antes de crear la solicitud
+    let formatoDef: Awaited<ReturnType<typeof cargarFormato>> = null;
+    let formatoDatos: unknown;
+    if (formatoOpcion) {
+      formatoDef = await cargarFormato(formatoOpcion.codigo, formatoOpcion.revision);
+      if (!formatoDef) {
+        toast.error('El formato de esta opción aún no está digitalizado.');
+        return;
+      }
+      formatoDatos = formatoValor ?? formatoDef.valoresIniciales(contextoFormato);
+      const e = validarFormato(formatoDef, formatoDatos);
+      setFormatoErrores(e ?? undefined);
+      if (e) {
+        toast.error('Revisa los campos marcados del formato.');
+        return;
+      }
+    }
+
     try {
       const created = await createSolicitud({
         unidadGestionId: gestionId,
@@ -219,6 +273,47 @@ export function SolicitudesNuevaPage() {
         asunto: asuntoVal,
         descripcion: descripcion.trim() || undefined,
       }).unwrap();
+
+      // Se guarda el formato llenado (enviado) para que el solicitante lo firme de inmediato
+      if (formatoOpcion && formatoDef) {
+        try {
+          const registro = await crearRegistro({
+            procedimientoFormatoId: formatoOpcion.id,
+            solicitudId: created.id,
+            datos: formatoDatos,
+            enviar: true,
+            firmasRequeridas: formatoDef.meta.firmas,
+          }).unwrap();
+          // Se abre Firma PJ de inmediato para que el solicitante firme
+          const requeridas = formatoDef.meta.firmas ?? [];
+          const primera = requeridas[0];
+          if (primera?.rol === 'SOLICITANTE') {
+            const titulo = `${formatoOpcion.anexo ? `${formatoOpcion.anexo} · ` : ''}${formatoOpcion.nombre}`;
+            firmaCancelada.current = false;
+            setFirmando({ registro, titulo });
+            setMensajeFirma('Abriendo Firma PJ…');
+            try {
+              await firmar({
+                registro,
+                titulo,
+                requeridas,
+                siguiente: primera,
+                obtenerHoja: () => esperarHoja(() => encontrarHoja(hojaFirma.current)),
+                onMensaje: setMensajeFirma,
+                cancelado: () => firmaCancelada.current,
+                onSesion: (id) => { sesionFirma.current = id; },
+              });
+              toast.success('Formato firmado con Firma PJ.');
+            } catch (err) {
+              toast.error(`${err instanceof Error ? err.message : 'No se completó la firma.'} Puedes firmarlo desde el detalle con «Firmar anexo».`, { duration: 8000 });
+            } finally {
+              setFirmando(null);
+            }
+          }
+        } catch (err: any) {
+          toast.error(err?.data?.message || 'La solicitud se creó, pero no se pudo guardar el formato. Llénalo en el detalle.');
+        }
+      }
 
       if (created.estado === 'PENDIENTE_APROBACION' && esJefe) {
         toast.success(`Solicitud ${created.codigo} registrada. Completa los formatos y envíala.`, { duration: 6000 });
@@ -406,7 +501,7 @@ export function SolicitudesNuevaPage() {
                               <label key={op.id} className={cn('flex cursor-pointer items-center gap-2.5 rounded-[10px] border px-3 py-2 text-sm transition-colors',
                                 marcada ? 'border-brand-red/40 bg-red-50/60 text-brand-ink' : 'border-border hover:bg-muted/40')}>
                                 <input type="radio" name="opcion-servicio" className="size-4 accent-[#A71100]" checked={marcada}
-                                  onChange={() => setOpcionId(String(op.id))} />
+                                  onChange={() => { setOpcionId(String(op.id)); setFormatoValor(undefined); setFormatoErrores(undefined); }} />
                                 {op.nombre}
                               </label>
                             );
@@ -487,6 +582,26 @@ export function SolicitudesNuevaPage() {
               </CardContent>
             </Card>
 
+            {/* 4. Formato digital de la opción (se llena aquí y se firma al registrar) */}
+            {formatoOpcion && (
+              <Card className="border shadow-xs">
+                <CardHeader className="bg-muted/30 py-3 px-4 border-b">
+                  <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                    <FileSignature className="h-4 w-4 text-brand-red" />
+                    4. {formatoOpcion.anexo ? `${formatoOpcion.anexo} · ` : ''}{formatoOpcion.nombre}
+                  </CardTitle>
+                  <CardDescription className="text-xs mt-0.5">
+                    Llénalo ahora. Al enviar la solicitud quedará registrado y lo firmarás con Firma PJ.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="p-4">
+                  <FormatoDinamico codigo={formatoOpcion.codigo} revision={formatoOpcion.revision} modo="formulario"
+                    valor={formatoValor} errores={formatoErrores} contexto={contextoFormato}
+                    onChange={(v) => { setFormatoValor(v); if (formatoErrores) setFormatoErrores(undefined); }} />
+                </CardContent>
+              </Card>
+            )}
+
             {/* Actions */}
             <div className="flex justify-end gap-3 pb-8">
               <Button
@@ -499,19 +614,48 @@ export function SolicitudesNuevaPage() {
               </Button>
               <Button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || !!firmando}
                 className="gap-2 font-semibold px-6 shadow-sm"
               >
-                {isSubmitting ? (
+                {isSubmitting || firmando ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
+                ) : formatoOpcion ? (
+                  <FileSignature className="h-4 w-4" />
                 ) : (
                   <Send className="h-4 w-4" />
                 )}
-                Enviar solicitud
+                {formatoOpcion ? 'Enviar y firmar con Firma PJ' : 'Enviar solicitud'}
               </Button>
             </div>
           </form>
         </div>
+
+        {/* Firma en curso: Firma PJ se abre en esta PC */}
+        <Dialog open={!!firmando} onOpenChange={() => undefined}>
+          <DialogContent className="sm:max-w-md" showCloseButton={false}>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2"><FileSignature className="h-4 w-4 text-brand-red" />Firmando con Firma PJ</DialogTitle>
+              <DialogDescription>{firmando?.titulo}</DialogDescription>
+            </DialogHeader>
+            <div className="flex items-center gap-3 rounded-lg border bg-muted/30 px-3 py-3 text-sm">
+              <Loader2 className="h-4 w-4 shrink-0 animate-spin text-brand-red" />
+              <span>{mensajeFirma}</span>
+            </div>
+            <p className="text-xs text-muted-foreground">Completa la firma en la ventana de Firma PJ. Al guardar el documento firmado, vuelve solo al sistema.</p>
+            <div className="flex justify-end">
+              <Button variant="ghost" size="sm" onClick={() => {
+                firmaCancelada.current = true;
+                if (sesionFirma.current) void cancelarFirma(sesionFirma.current);
+              }}>Cancelar firma</Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+        {firmando && !firmando.registro.tienePdf && formatoOpcion && (
+          <div ref={hojaFirma} aria-hidden className="pointer-events-none fixed top-0 -left-[10000px] w-[1200px] opacity-0">
+            <DocumentoImprimible codigo={firmando.registro.codigo} revision={firmando.registro.revision}
+              valor={firmando.registro.datos} contexto={contextoFormato} mostrarBoton={false} />
+          </div>
+        )}
       </SidebarInset>
     </SidebarProvider>
   );

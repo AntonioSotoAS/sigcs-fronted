@@ -11,7 +11,7 @@ import { FirmaDocumento } from "@/components/formatos/FirmaDocumento"
 import { FirmarTodosAnexos, type AnexoPorFirmar } from "@/components/formatos/FirmarTodosAnexos"
 import type { ContextoFormato, RolFirma } from "@/formatos/tipos"
 import { useContextoFormato } from "@/formatos/contexto"
-import { ETIQUETA_MOMENTO, type ErroresFormato } from "@/formatos/tipos"
+import { QUIEN_LLENA, type ErroresFormato } from "@/formatos/tipos"
 import {
   useActualizarRegistroMutation,
   useCrearRegistroMutation,
@@ -171,7 +171,7 @@ function PanelFormatos({ solicitud }: { solicitud: SolicitudConProcedimiento }) 
                     <span className="ml-2 inline-flex rounded-[6px] bg-red-50 px-1.5 py-0.5 align-middle text-[0.7rem] font-semibold text-brand-red ring-1 ring-brand-red/20">Corresponde a «{solicitud.opcionServicio.nombre}»</span>
                   )}
                 </p>
-                <p className="text-xs text-brand-slate"><span className="font-mono">{f.codigo} rev. {f.revision}</span> · {ETIQUETA_MOMENTO[f.momento]}</p>
+                <p className="text-xs text-brand-slate"><span className="font-mono">{f.codigo} rev. {f.revision}</span> · Lo llena: {QUIEN_LLENA[f.momento]}</p>
               </div>
               {estado === "FIRMADO" ? (
                 <span className="inline-flex items-center gap-1 rounded-[8px] bg-[#E7F6EF] px-2 py-0.5 text-[0.74rem] font-semibold text-[#0B7A55]"><CheckCircle2Icon className="h-3 w-3" />Firmado</span>

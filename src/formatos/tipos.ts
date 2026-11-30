@@ -10,6 +10,14 @@ export const ETIQUETA_MOMENTO: Record<MomentoFormato, string> = {
   INTERNO: "Registro interno del área",
 }
 
+/** Quién llena el formato según su momento (se configura en el procedimiento). */
+export const QUIEN_LLENA: Record<MomentoFormato, string> = {
+  REGISTRO: "Solicitante · al registrar",
+  ATENCION: "Responsable que atiende · en la atención",
+  CONFORMIDAD: "Solicitante · al dar conformidad",
+  INTERNO: "Personal del área · registro interno",
+}
+
 /** Datos que el sistema ya conoce y sirven para autocompletar. */
 export interface ContextoFormato {
   fecha: Date

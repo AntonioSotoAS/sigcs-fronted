@@ -14,7 +14,7 @@ import {
   type FormatoAsociado,
 } from "@/modules/formato/api/formatoApi"
 import { cargarFormato, existeFormato, formatosDisponibles } from "@/formatos/registro"
-import { ETIQUETA_MOMENTO, type MomentoFormato } from "@/formatos/tipos"
+import { QUIEN_LLENA, ETIQUETA_MOMENTO, type MomentoFormato } from "@/formatos/tipos"
 import { mensajeError } from "@/lib/notify"
 
 const MOMENTOS = Object.keys(ETIQUETA_MOMENTO) as MomentoFormato[]
@@ -121,7 +121,7 @@ export function FormatosDigitalesPanel({ procedimiento, puedeEditar }: { procedi
     <SectionCard
       flush
       title={<span className="flex items-center gap-2"><LayersIcon className="h-4 w-4 text-brand-red" />Formatos digitales</span>}
-      description="Anexos que se llenan en el sistema. Indica en qué momento del flujo se llena cada uno."
+      description="Anexos que se llenan en el sistema. Indica quién llena cada uno: el solicitante (al registrar o al dar conformidad) o el responsable que atiende."
       action={puedeEditar && propios.length > 1 ? (
         <Button type="button" variant="outline" className="gap-1.5" disabled={asociando} onClick={() => void agregarTodos()}>
           <PlusIcon className="h-4 w-4" />Agregar los {propios.length} de {procedimiento.codigo}
@@ -152,10 +152,13 @@ export function FormatosDigitalesPanel({ procedimiento, puedeEditar }: { procedi
                     onChange={(e) => void cambiarObligatorio(a, e.target.checked)} />
                   Obligatorio
                 </label>
-                <select className={selectClase} value={a.momento} disabled={!puedeEditar} aria-label="Momento en que se llena"
-                  onChange={(e) => void cambiarMomento(a, e.target.value as MomentoFormato)}>
-                  {MOMENTOS.map((m) => <option key={m} value={m}>{ETIQUETA_MOMENTO[m]}</option>)}
-                </select>
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-brand-slate">
+                  Lo llena
+                  <select className={selectClase} value={a.momento} disabled={!puedeEditar} aria-label="Quién lo llena"
+                    onChange={(e) => void cambiarMomento(a, e.target.value as MomentoFormato)}>
+                    {MOMENTOS.map((m) => <option key={m} value={m}>{QUIEN_LLENA[m]}</option>)}
+                  </select>
+                </label>
                 <div className="flex gap-1.5">
                   <Button type="button" size="sm" variant="outline" className="gap-1" disabled={!digital} onClick={() => navigate(rutaFormato(a))}>
                     {a.momento === "INTERNO" ? <PencilLineIcon className="h-3.5 w-3.5" /> : <EyeIcon className="h-3.5 w-3.5" />}

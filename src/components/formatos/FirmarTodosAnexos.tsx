@@ -3,16 +3,10 @@ import toast from "react-hot-toast"
 import { CheckCircle2Icon, FileSignatureIcon, LoaderCircleIcon, PlugZapIcon, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { DocumentoImprimible } from "@/formatos/FormatoDinamico"
-import { encontrarHoja, generarHojaHtml } from "@/formatos/snapshot"
+import { encontrarHoja } from "@/formatos/snapshot"
+import { esperarHoja, useFirmaPJ } from "@/components/formatos/useFirmaPJ"
 import type { ContextoFormato, FirmaRequerida } from "@/formatos/tipos"
-import {
-  useCancelarSesionFirmaMutation,
-  useIniciarFirmaMutation,
-  useLazyEstadoSesionFirmaQuery,
-  type RegistroFormato,
-} from "@/modules/formato/api/formatoApi"
-import { cancelarEnPuente, estadoEnPuente, pedirFirmaAlPuente, saludPuente } from "@/modules/firma/puente"
-import { getApiBaseUrl } from "@/store/api/baseApi"
+import type { RegistroFormato } from "@/modules/formato/api/formatoApi"
 import { mensajeError } from "@/lib/notify"
 
 export interface AnexoPorFirmar {
@@ -21,8 +15,6 @@ export interface AnexoPorFirmar {
   requeridas: FirmaRequerida[]
   siguiente: FirmaRequerida
 }
-
-const esperar = (ms: number) => new Promise((r) => window.setTimeout(r, ms))
 
 /**
  * Firma en un solo paso todos los anexos que le tocan al usuario: los envía uno tras otro
@@ -33,9 +25,7 @@ export function FirmarTodosAnexos({ anexos, contexto, onCambio }: {
   contexto: ContextoFormato
   onCambio: () => void
 }) {
-  const [iniciarFirma] = useIniciarFirmaMutation()
-  const [consultarSesion] = useLazyEstadoSesionFirmaQuery()
-  const [cancelarSesion] = useCancelarSesionFirmaMutation()
+  const { firmar, cancelar: cancelarSesionFirma } = useFirmaPJ()
 
   const [corriendo, setCorriendo] = useState(false)
   const [actual, setActual] = useState<AnexoPorFirmar | null>(null)
@@ -48,64 +38,17 @@ export function FirmarTodosAnexos({ anexos, contexto, onCambio }: {
 
   if (anexos.length === 0 && !corriendo) return null
 
-  /** Espera a que la hoja del anexo esté dibujada en el contenedor oculto. */
-  const obtenerHoja = async () => {
-    for (let i = 0; i < 50; i++) {
-      const hoja = encontrarHoja(contenedor.current)
-      if (hoja) { await esperar(150); return hoja }
-      await esperar(100)
-    }
-    return null
-  }
-
-  const firmarUno = async (a: AnexoPorFirmar) => {
-    const salud = await saludPuente()
-    if (!salud) throw new Error("El puente de firma no está abierto en esta PC. Ejecuta INICIAR_PUENTE.bat (carpeta sigcs-firma-bridge) y vuelve a intentar.")
-    if (!salud.firmador) throw new Error("El puente no encuentra Firma PJ. Revisa la ruta «firmador» en su config.json.")
-
-    const datos = new FormData()
-    datos.append("rol", a.siguiente.rol)
-    datos.append("firmasRequeridas", JSON.stringify(a.requeridas))
-    if (!a.registro.tienePdf) {
-      if (!salud.navegadorPdf) throw new Error("El puente no encontró Microsoft Edge para generar el PDF.")
-      setMensaje(`Preparando «${a.titulo}»…`)
-      const hoja = await obtenerHoja()
-      if (!hoja) throw new Error(`No se pudo preparar la hoja de «${a.titulo}».`)
-      datos.append("snapshot", new Blob([await generarHojaHtml(hoja)], { type: "text/html" }), "hoja.html")
-    }
-
-    const sesion = await iniciarFirma({ registroId: a.registro.id, data: datos }).unwrap()
-    sesionActual.current = sesion.sesionId
-    const base = getApiBaseUrl()
-    const token = encodeURIComponent(sesion.token)
-    await pedirFirmaAlPuente({
-      sesionId: sesion.sesionId,
-      documentoUrl: `${base}${sesion.documentoPath}?token=${token}`,
-      subidaUrl: `${base}${sesion.subidaPath}?token=${token}`,
-      tipoDocumento: sesion.tipoDocumento,
-      nombreArchivo: sesion.nombreArchivo,
+  const firmarUno = (a: AnexoPorFirmar) =>
+    firmar({
+      registro: a.registro,
+      titulo: a.titulo,
+      requeridas: a.requeridas,
+      siguiente: a.siguiente,
+      obtenerHoja: () => esperarHoja(() => encontrarHoja(contenedor.current)),
+      onMensaje: setMensaje,
+      cancelado: () => cancelado.current,
+      onSesion: (id) => { sesionActual.current = id },
     })
-    setMensaje(`Firmando «${a.titulo}» en Firma PJ…`)
-
-    // Espera hasta que el backend confirme el PDF firmado
-    for (;;) {
-      await esperar(1500)
-      if (cancelado.current) throw new Error("Firma cancelada.")
-      const [enPuente, enBackend] = await Promise.all([
-        estadoEnPuente(sesion.sesionId),
-        consultarSesion(sesion.sesionId).unwrap().catch(() => null),
-      ])
-      if (enPuente?.mensaje) setMensaje(`«${a.titulo}»: ${enPuente.mensaje}`)
-      if (enBackend?.estado === "COMPLETADA") break
-      if (enBackend && ["ERROR", "EXPIRADA", "CANCELADA"].includes(enBackend.estado))
-        throw new Error(enBackend.error || (enBackend.estado === "EXPIRADA" ? "La sesión de firma expiró." : "No se completó la firma."))
-      if (enPuente && ["ERROR", "CANCELADA"].includes(enPuente.estado)) {
-        void cancelarSesion(sesion.sesionId)
-        throw new Error(enPuente.mensaje || "No se completó la firma.")
-      }
-    }
-    sesionActual.current = null
-  }
 
   const firmarTodos = async () => {
     const lista = [...anexos]
@@ -135,8 +78,7 @@ export function FirmarTodosAnexos({ anexos, contexto, onCambio }: {
     cancelado.current = true
     const id = sesionActual.current
     if (id) {
-      await cancelarEnPuente(id)
-      await cancelarSesion(id).unwrap().catch(() => undefined)
+      await cancelarSesionFirma(id)
       sesionActual.current = null
     }
   }
