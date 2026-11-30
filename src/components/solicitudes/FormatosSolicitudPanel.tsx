@@ -37,6 +37,7 @@ interface SolicitudBase {
   jefeSolicitante?: Persona | null
   areaSolicitante?: { nombre?: string } | null
   procedimientoDestino: { id: number; codigo?: string; version?: string; nombre?: string } | null
+  opcionServicio?: { nombre: string; codigoFormato?: string | null } | null
 }
 
 type SolicitudConProcedimiento = SolicitudBase & { procedimientoDestino: NonNullable<SolicitudBase["procedimientoDestino"]> }
@@ -163,7 +164,13 @@ function PanelFormatos({ solicitud }: { solicitud: SolicitudConProcedimiento }) 
           return (
             <li key={f.asociacion?.id ?? `r-${f.registro?.id ?? i}`} className="flex flex-wrap items-center gap-3 border-b border-[#EEF0F4] px-5 py-3 last:border-b-0">
               <div className="min-w-0 flex-1">
-                <p className="text-[0.88rem] font-semibold text-brand-ink">{f.anexo ? `${f.anexo} · ` : ""}{f.nombre}</p>
+                <p className="text-[0.88rem] font-semibold text-brand-ink">
+                  {f.anexo ? `${f.anexo} · ` : ""}{f.nombre}
+                  {/* Formato que corresponde a la opción elegida por el solicitante */}
+                  {solicitud.opcionServicio?.codigoFormato === f.codigo && (
+                    <span className="ml-2 inline-flex rounded-[6px] bg-red-50 px-1.5 py-0.5 align-middle text-[0.7rem] font-semibold text-brand-red ring-1 ring-brand-red/20">Corresponde a «{solicitud.opcionServicio.nombre}»</span>
+                  )}
+                </p>
                 <p className="text-xs text-brand-slate"><span className="font-mono">{f.codigo} rev. {f.revision}</span> · {ETIQUETA_MOMENTO[f.momento]}</p>
               </div>
               {estado === "FIRMADO" ? (

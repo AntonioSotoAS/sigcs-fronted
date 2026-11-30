@@ -89,8 +89,8 @@ export function SolicitudesInicio() {
 }
 
 const TEXTOS_MODO: Record<ModoSolicitudes, { titulo: string; descripcion: string }> = {
-  enviadas: { titulo: 'Requerimientos', descripcion: 'Solicitudes de tu área a las áreas de apoyo (Informática, Logística, Gestión Humana…).' },
-  recibidas: { titulo: 'Solicitudes recibidas', descripcion: 'Requerimientos que llegan a tu área de apoyo para derivar al responsable y atender.' },
+  enviadas: { titulo: 'Requerimientos', descripcion: 'Lo que tú o tu área piden a otras áreas de apoyo (Informática, Logística, Gestión Humana…).' },
+  recibidas: { titulo: 'Solicitudes', descripcion: 'Lo que llega a tu área de apoyo para derivar al responsable y atender.' },
 };
 
 /** Fecha local en formato yyyy-mm-dd (para los campos de fecha). */

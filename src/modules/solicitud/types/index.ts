@@ -58,6 +58,9 @@ export interface Solicitud {
   procedimientoDestino: Procedimiento | null;
   /** Servicio del catálogo elegido en el formulario estándar. */
   servicio?: { id: number; nombre: string; codigoProcedimiento?: string | null } | null;
+  /** Opciones del servicio que marcó el solicitante */
+  opcionesServicio?: string[] | null;
+  opcionServicio?: { id: number; nombre: string; codigoFormato?: string | null } | null;
   /** Jefe del área solicitante que aprueba antes de enviar al área destino. */
   jefeSolicitante?: Usuario | null;
   asunto: string;
@@ -111,6 +114,8 @@ export interface CreateSolicitudDto {
   procedimientoDestinoId?: number;
   /** Formulario estándar (trabajadores): servicio del área destino. */
   servicioId?: number;
+  /** Opción del servicio elegida (define procedimiento y formato) */
+  opcionServicioId?: number;
   asunto: string;
   descripcion?: string;
   prioridad?: string;

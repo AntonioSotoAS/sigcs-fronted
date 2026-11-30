@@ -136,11 +136,11 @@ export function AppSidebar({
       const items = porSeccion.get(seccion) ?? [];
 
       if (url === URL_SOLICITUDES) {
-        // Áreas que no son de apoyo: «Requerimientos». Áreas de apoyo: «Solicitudes recibidas».
-        if (isSuperAdmin || !esApoyo)
-          items.push({ title: 'Requerimientos', url: '/inicio/solicitudes/requerimientos', icon: renderLucideIcon('ClipboardList', 'h-4 w-4 shrink-0') });
+        // Todas las áreas: «Requerimientos» (lo que piden a otras áreas).
+        // Las áreas de apoyo además: «Solicitudes» (lo que les llega).
+        items.push({ title: 'Requerimientos', url: '/inicio/solicitudes/requerimientos', icon: renderLucideIcon('ClipboardList', 'h-4 w-4 shrink-0') });
         if (isSuperAdmin || esApoyo)
-          items.push({ title: 'Solicitudes recibidas', url: '/inicio/solicitudes/recibidas', icon: renderLucideIcon('Inbox', 'h-4 w-4 shrink-0') });
+          items.push({ title: 'Solicitudes', url: '/inicio/solicitudes/recibidas', icon: renderLucideIcon('Inbox', 'h-4 w-4 shrink-0') });
       } else {
         items.push({
           title: vista.nombre,
@@ -150,6 +150,10 @@ export function AppSidebar({
             'h-4 w-4 shrink-0',
           ),
         });
+        // «Opciones de servicio» va junto a «Servicios de apoyo» (misma configuración)
+        if (url === '/inicio/configuracion/servicios') {
+          items.push({ title: 'Opciones de servicio', url: '/inicio/configuracion/opciones-servicio', icon: renderLucideIcon('ListChecks', 'h-4 w-4 shrink-0') });
+        }
       }
 
       porSeccion.set(seccion, items);

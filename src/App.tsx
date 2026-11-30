@@ -30,6 +30,7 @@ import { ProcesosNuevaVersionPage } from "@/pages/inicio/procesos/nueva-version"
 import { FormatoPage } from "@/pages/inicio/formatos"
 import { ConfiguracionProcedimientosPage } from "@/pages/inicio/configuracion/procedimientos"
 import { ConfiguracionServiciosPage } from "@/pages/inicio/configuracion/servicios"
+import { ConfiguracionOpcionesServicioPage } from "@/pages/inicio/configuracion/opciones-servicio"
 import { ProcesoDetallePage } from "@/pages/inicio/procesos/detalle/index"
 import { DocumentosPage } from "@/pages/inicio/documentos/index"
 import { DocumentosNuevoPage } from "@/pages/inicio/documentos/nuevo"
@@ -137,6 +138,9 @@ function App() {
 </Route>
 <Route element={<RequirePermisos permisos={['procedimientos.editar']} />}>
             <Route path="/inicio/configuracion/servicios" element={<ConfiguracionServiciosPage />} />
+</Route>
+<Route element={<RequirePermisos permisos={['procedimientos.editar']} />}>
+            <Route path="/inicio/configuracion/opciones-servicio" element={<ConfiguracionOpcionesServicioPage />} />
 </Route>
 <Route element={<RequirePermisos permisos={['procedimientos.leer']} />}>
             <Route path="/inicio/procesos/detalle/:id" element={<ProcesoDetallePage />} />

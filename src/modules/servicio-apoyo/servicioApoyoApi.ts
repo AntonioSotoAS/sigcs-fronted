@@ -31,6 +31,32 @@ export interface AsignacionesArea {
   procedimientos: { codigo: string; nombre: string; version: string; responsable: PersonaCorta | null }[];
 }
 
+/** Opción de un servicio (ej. Soporte → «Mi PC no prende»): área, procedimiento y formato. */
+export interface OpcionServicio {
+  id: number;
+  nombre: string;
+  orden: number;
+  activo: boolean;
+  servicio: { id: number; nombre: string; area: { id: number; nombre: string } };
+  area: { id: number; nombre: string };
+  areaPropia: boolean;
+  codigoProcedimiento: string | null;
+  procedimiento: { id: number; codigo: string; nombre: string; version: string } | null;
+  codigoFormato: string | null;
+  formato: { id: number; codigo: string; revision: string; nombre: string; anexo: string | null; momento: string } | null;
+}
+
+export interface OpcionServicioBody {
+  unidadGestionId?: number;
+  servicioId?: number;
+  nombre?: string;
+  areaId?: number | null;
+  codigoProcedimiento?: string | null;
+  codigoFormato?: string | null;
+  orden?: number;
+  activo?: boolean;
+}
+
 export const servicioApoyoApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getServiciosApoyo: builder.query<ServicioApoyo[], { unidadGestionId: number; areaId?: number; incluirInactivos?: boolean }>({
@@ -45,6 +71,18 @@ export const servicioApoyoApi = baseApi.injectEndpoints({
       query: ({ id, data }) => ({ url: `/servicios-apoyo/${id}`, method: 'PATCH', body: data }),
       invalidatesTags: ['ServicioApoyo'],
     }),
+    getOpcionesServicio: builder.query<OpcionServicio[], { unidadGestionId: number; servicioId?: number; incluirInactivos?: boolean }>({
+      query: (params) => ({ url: '/opciones-servicio', params }),
+      providesTags: ['OpcionServicio'],
+    }),
+    crearOpcionServicio: builder.mutation<OpcionServicio, OpcionServicioBody>({
+      query: (body) => ({ url: '/opciones-servicio', method: 'POST', body }),
+      invalidatesTags: ['OpcionServicio'],
+    }),
+    actualizarOpcionServicio: builder.mutation<OpcionServicio, { id: number; data: OpcionServicioBody }>({
+      query: ({ id, data }) => ({ url: `/opciones-servicio/${id}`, method: 'PATCH', body: data }),
+      invalidatesTags: ['OpcionServicio'],
+    }),
     getAsignacionesAtencion: builder.query<AsignacionesArea[], void>({
       query: () => '/asignaciones-atencion',
       providesTags: ['AsignacionAtencion'],
@@ -58,6 +96,9 @@ export const servicioApoyoApi = baseApi.injectEndpoints({
 
 export const {
   useGetAsignacionesAtencionQuery,
+  useGetOpcionesServicioQuery,
+  useCrearOpcionServicioMutation,
+  useActualizarOpcionServicioMutation,
   useAsignarAtencionMutation,
   useGetServiciosApoyoQuery,
   useCrearServicioApoyoMutation,

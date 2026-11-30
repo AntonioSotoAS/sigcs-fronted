@@ -54,6 +54,7 @@ export const baseApi = createApi({
   tagTypes: [
     'ServicioApoyo',
     'AsignacionAtencion',
+    'OpcionServicio',
     'Rol',
     'Usuario',
     'Area',

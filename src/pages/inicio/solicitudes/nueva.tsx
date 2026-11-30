@@ -46,7 +46,7 @@ import {
   esSuperadmin,
 } from '@/modules/auth/utils/es-superadmin';
 import { useCreateSolicitudMutation } from '@/modules/solicitud/api/solicitudApi';
-import { useGetServiciosApoyoQuery } from '@/modules/servicio-apoyo/servicioApoyoApi';
+import { useGetServiciosApoyoQuery, useGetOpcionesServicioQuery } from '@/modules/servicio-apoyo/servicioApoyoApi';
 import { SelectorProcedimientoDerivacion } from '@/components/solicitudes/SelectorProcedimientoDerivacion';
 import { cn } from '@/lib/utils';
 import { useAppSelector } from '@/store/hooks';
@@ -96,6 +96,7 @@ export function SolicitudesNuevaPage() {
     );
   const [selectedAreaDestinoId, setSelectedAreaDestinoId] = useState<string>('');
   const [servicioId, setServicioId] = useState<string>('');
+  const [opcionId, setOpcionId] = useState<string>('');
   const [procedimientoId, setProcedimientoId] = useState<string>('');
 
   // Jefe de área: elige el procedimiento y llena sus formatos.
@@ -108,8 +109,9 @@ export function SolicitudesNuevaPage() {
   const [descripcion, setDescripcion] = useState<string>('');
 
 
+  // Áreas de apoyo a las que se puede pedir (no la propia: un área de apoyo pide a otras)
   const areasDestinoApoyo = areas.filter(
-    (area) => area.tipoGestion === 'APOYO',
+    (area) => area.tipoGestion === 'APOYO' && String(area.id) !== selectedAreaSolicitanteId,
   );
 
   const { currentData: servicios = [], isFetching: cargandoServicios } = useGetServiciosApoyoQuery(
@@ -118,6 +120,11 @@ export function SolicitudesNuevaPage() {
       : skipToken,
   );
   const servicioSel = servicios.find((x) => String(x.id) === servicioId);
+  // Opciones del servicio elegido (ej. Soporte → «Mi PC no prende»): se elige una
+  const { currentData: opcionesServicio = [] } = useGetOpcionesServicioQuery(
+    gestionId && servicioSel ? { unidadGestionId: gestionId, servicioId: servicioSel.id } : skipToken,
+  );
+  const opcionSel = opcionesServicio.find((o) => String(o.id) === opcionId);
 
   // Nombres descriptivos para renderizar en los SelectValue
   const selectedUnidadNombre = useMemo(() => {
@@ -204,9 +211,11 @@ export function SolicitudesNuevaPage() {
       const created = await createSolicitud({
         unidadGestionId: gestionId,
         areaSolicitanteId: parseInt(selectedAreaSolicitanteId, 10),
-        areaDestinoId: parseInt(selectedAreaDestinoId, 10),
+        // La opción puede enviar a otra área de apoyo
+        areaDestinoId: opcionSel ? opcionSel.area.id : parseInt(selectedAreaDestinoId, 10),
         procedimientoDestinoId: esJefe ? Number(procedimientoId) : undefined,
         servicioId: servicioSel ? servicioSel.id : undefined,
+        opcionServicioId: opcionSel ? opcionSel.id : undefined,
         asunto: asuntoVal,
         descripcion: descripcion.trim() || undefined,
       }).unwrap();
@@ -321,7 +330,7 @@ export function SolicitudesNuevaPage() {
                   <SelectBuscable
                     id="areaDestinoId"
                     value={selectedAreaDestinoId}
-                    onChange={(v) => { setSelectedAreaDestinoId(v); setServicioId(''); setProcedimientoId(''); }}
+                    onChange={(v) => { setSelectedAreaDestinoId(v); setServicioId(''); setOpcionId(''); setProcedimientoId(''); }}
                     opciones={areasDestinoApoyo.map((area) => ({ value: String(area.id), label: area.nombre, icono: <Building2 /> }))}
                     placeholder="Selecciona el área destino"
                     placeholderBusqueda="Buscar área…"
@@ -364,6 +373,7 @@ export function SolicitudesNuevaPage() {
                               role="radio"
                               aria-checked={activo}
                               onClick={() => {
+                                if (String(sv.id) !== servicioId) setOpcionId('');
                                 setServicioId(String(sv.id));
                                 if (!asunto.trim() || servicios.some((x) => asunto === `${x.nombre} - ${selectedAreaDestinoNombre}`)) {
                                   setAsunto(`${sv.nombre} - ${selectedAreaDestinoNombre}`);
@@ -382,6 +392,32 @@ export function SolicitudesNuevaPage() {
                             </button>
                           );
                         })}
+                      </div>
+                    )}
+
+                    {/* Opciones del servicio elegido: se elige una (define procedimiento y formato) */}
+                    {servicioSel && opcionesServicio.length > 0 && (
+                      <div className="mt-3 rounded-[12px] border border-border bg-white p-3.5">
+                        <p className="mb-2 text-sm font-semibold text-brand-ink">¿Qué ocurre? <span className="font-normal text-muted-foreground">Elige una opción</span></p>
+                        <div className="grid gap-2 sm:grid-cols-2" role="radiogroup">
+                          {opcionesServicio.map((op) => {
+                            const marcada = String(op.id) === opcionId;
+                            return (
+                              <label key={op.id} className={cn('flex cursor-pointer items-center gap-2.5 rounded-[10px] border px-3 py-2 text-sm transition-colors',
+                                marcada ? 'border-brand-red/40 bg-red-50/60 text-brand-ink' : 'border-border hover:bg-muted/40')}>
+                                <input type="radio" name="opcion-servicio" className="size-4 accent-[#A71100]" checked={marcada}
+                                  onChange={() => setOpcionId(String(op.id))} />
+                                {op.nombre}
+                              </label>
+                            );
+                          })}
+                        </div>
+                        {opcionSel && (opcionSel.procedimiento || opcionSel.formato) && (
+                          <p className="mt-2.5 text-xs text-muted-foreground">
+                            {opcionSel.procedimiento && <>Se atenderá con <strong className="text-brand-ink">{opcionSel.procedimiento.nombre}</strong>{opcionSel.area.id !== servicioSel.area.id ? ` en ${opcionSel.area.nombre}` : ''}. </>}
+                            {opcionSel.formato && <>Después de enviar, llena el formato <strong className="text-brand-ink">{opcionSel.formato.anexo ? `${opcionSel.formato.anexo} · ` : ''}{opcionSel.formato.nombre}</strong> en el detalle de la solicitud.</>}
+                          </p>
+                        )}
                       </div>
                     )}
                   </Field>

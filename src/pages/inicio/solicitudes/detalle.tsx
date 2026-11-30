@@ -873,18 +873,29 @@ export function SolicitudesDetallePage() {
 
               {/* Description & Dates row */}
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 pt-4 text-xs">
-                <div className="md:col-span-3">
+                <div className="md:col-span-3 space-y-3">
+                  {(solicitud.servicio || (solicitud.opcionesServicio?.length ?? 0) > 0) && (
+                    <div>
+                      <span className="font-semibold text-muted-foreground block mb-1">
+                        {solicitud.servicio ? `Servicio: ${solicitud.servicio.nombre}` : 'Lo que reporta'}
+                      </span>
+                      {(solicitud.opcionesServicio?.length ?? 0) > 0 && (
+                        <ul className="flex flex-wrap gap-1.5">
+                          {solicitud.opcionesServicio!.map((o) => (
+                            <li key={o} className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-medium text-brand-red-dark">
+                              <CheckCircle2 className="h-3 w-3" />{o}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
                   {solicitud.descripcion?.trim() ? (
                     <>
                       <span className="font-semibold text-muted-foreground block mb-1">Descripción:</span>
                       <p className="text-foreground/90 whitespace-pre-wrap leading-relaxed bg-muted/30 p-3 rounded-md border border-muted-foreground/10">
                         {solicitud.descripcion}
                       </p>
-                    </>
-                  ) : solicitud.servicio ? (
-                    <>
-                      <span className="font-semibold text-muted-foreground block mb-1">Servicio solicitado:</span>
-                      <p className="font-semibold text-foreground">{solicitud.servicio.nombre}</p>
                     </>
                   ) : null}
                 </div>

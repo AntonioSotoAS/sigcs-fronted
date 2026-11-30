@@ -214,7 +214,7 @@ export function ConfiguracionServiciosPage() {
 
         {borrador && (
           <Dialog open onOpenChange={(o) => !o && setBorrador(null)}>
-            <DialogContent className="sm:max-w-lg">
+            <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
               <DialogHeader>
                 <DialogTitle>{borrador.id ? "Editar servicio" : "Nuevo servicio"}</DialogTitle>
                 <DialogDescription>Aparece en el formulario estándar cuando el personal elige el área de apoyo.</DialogDescription>
