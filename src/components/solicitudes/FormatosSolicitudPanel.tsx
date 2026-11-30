@@ -8,6 +8,7 @@ import { FormatoDinamico, DocumentoImprimible } from "@/formatos/FormatoDinamico
 import { cargarFormato, useFormatoDef, validarFormato } from "@/formatos/registro"
 import { encontrarHoja } from "@/formatos/snapshot"
 import { FirmaDocumento } from "@/components/formatos/FirmaDocumento"
+import { FirmarTodosAnexos, type AnexoPorFirmar } from "@/components/formatos/FirmarTodosAnexos"
 import type { ContextoFormato, RolFirma } from "@/formatos/tipos"
 import { useContextoFormato } from "@/formatos/contexto"
 import { ETIQUETA_MOMENTO, type ErroresFormato } from "@/formatos/tipos"
@@ -109,6 +110,18 @@ function PanelFormatos({ solicitud }: { solicitud: SolicitudConProcedimiento }) 
   // Solo se muestran los anexos que se llenaron y los que a esta persona le toca llenar ahora:
   // los que nadie llenó (no aplicaban) no aparecen para el resto del flujo.
   const visibles = filas.filter((f) => !!f.registro || puedeLlenar(f))
+
+  // Anexos enviados cuya siguiente firma le toca a esta persona: se firman todos de una vez
+  const porFirmar: AnexoPorFirmar[] = visibles.flatMap((f) => {
+    const r = f.registro
+    if (!r || r.estado === "BORRADOR") return []
+    const requeridas = r.firmasRequeridas ?? []
+    const siguiente = requeridas[r.firmas?.length ?? 0]
+    return siguiente && puedeFirmar(siguiente.rol)
+      ? [{ registro: r, requeridas, siguiente, titulo: f.anexo ? `${f.anexo} · ${f.nombre}` : f.nombre }]
+      : []
+  })
+
   if (visibles.length === 0) return null
 
   const abrirLlenado = (f: Fila) => {
@@ -142,7 +155,8 @@ function PanelFormatos({ solicitud }: { solicitud: SolicitudConProcedimiento }) 
 
   return (
     <SectionCard flush title={<span className="flex items-center gap-2"><LayersIcon className="h-4 w-4 text-brand-red" />Formatos del procedimiento</span>}
-      description="Llena solo los anexos que corresponden a esta solicitud; los que no apliquen se dejan sin llenar. Quien firma lo hace con Firma PJ desde «Ver documento», después de enviarlo.">
+      description="Llena solo los anexos que corresponden a esta solicitud; los que no apliquen se dejan sin llenar. Cuando te toque firmar, usa «Firmar todos»: se firman tus anexos de una vez con Firma PJ.">
+      <FirmarTodosAnexos anexos={porFirmar} contexto={contexto} onCambio={() => void recargarRegistros()} />
       <ul>
         {visibles.map((f, i) => {
           const estado = f.registro?.estado

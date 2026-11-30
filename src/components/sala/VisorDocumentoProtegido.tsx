@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
-import { BookOpenIcon, FileTextIcon, LoaderCircleIcon, MinusIcon, PlusIcon, ShieldCheckIcon } from "lucide-react"
+import { BookOpenIcon, DownloadIcon, FileTextIcon, LoaderCircleIcon, MinusIcon, PlusIcon, ShieldCheckIcon } from "lucide-react"
+import { buttonVariants } from "@/components/ui/button"
 import { FlipbookPdf, cargarPdfjs, dibujarPagina, type PdfDoc } from "@/components/procedimientos/FlipbookPdf"
 import { cn } from "@/lib/utils"
 
@@ -69,9 +70,10 @@ function PaginasPdf({ url, titulo }: { url: string; titulo: string }) {
 
 /**
  * Visor de documentos de la Sala: modo Libro (flipbook) o PDF (páginas).
- * Sin botones de descarga ni impresión; bloquea clic derecho, arrastre, Ctrl+S y Ctrl+P.
+ * Sin descarga ni impresión para los demás perfiles: bloquea clic derecho, arrastre, Ctrl+S y Ctrl+P.
+ * `permitirDescarga` (superadmin / coordinador del SGC) muestra el botón Descargar.
  */
-export function VisorDocumentoProtegido({ url, titulo }: { url: string; titulo: string }) {
+export function VisorDocumentoProtegido({ url, titulo, permitirDescarga = false }: { url: string; titulo: string; permitirDescarga?: boolean }) {
   const [modo, setModo] = useState<Modo>(() => {
     try { return (localStorage.getItem("sala-visor-modo") as Modo) || "libro" } catch { return "libro" }
   })
@@ -82,8 +84,9 @@ export function VisorDocumentoProtegido({ url, titulo }: { url: string; titulo: 
     try { localStorage.setItem("sala-visor-modo", m) } catch { /* sin almacenamiento */ }
   }
 
-  // Bloquea guardar / imprimir mientras se ve un documento
+  // Bloquea guardar / imprimir mientras se ve un documento (salvo quien puede descargar)
   useEffect(() => {
+    if (permitirDescarga) return
     const teclas = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase()
       if ((e.ctrlKey || e.metaKey) && (k === "s" || k === "p")) { e.preventDefault(); e.stopPropagation() }
@@ -94,7 +97,7 @@ export function VisorDocumentoProtegido({ url, titulo }: { url: string; titulo: 
       window.removeEventListener("keydown", teclas, true)
       document.body.classList.remove("sala-sin-impresion")
     }
-  }, [])
+  }, [permitirDescarga])
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
@@ -108,13 +111,19 @@ export function VisorDocumentoProtegido({ url, titulo }: { url: string; titulo: 
             </button>
           ))}
         </div>
-        <span className="flex items-center gap-1 text-[11px] text-muted-foreground"><ShieldCheckIcon className="size-3.5" />Solo lectura: descarga e impresión deshabilitadas</span>
+        {permitirDescarga ? (
+          <a href={url} download={`${titulo}.pdf`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}>
+            <DownloadIcon className="size-3.5" />Descargar PDF
+          </a>
+        ) : (
+          <span className="flex items-center gap-1 text-[11px] text-muted-foreground"><ShieldCheckIcon className="size-3.5" />Solo lectura: descarga e impresión deshabilitadas</span>
+        )}
       </div>
 
       <div ref={raiz}
-        onContextMenu={(e) => e.preventDefault()}
-        onDragStart={(e) => e.preventDefault()}
-        onCopy={(e) => e.preventDefault()}
+        onContextMenu={(e) => { if (!permitirDescarga) e.preventDefault() }}
+        onDragStart={(e) => { if (!permitirDescarga) e.preventDefault() }}
+        onCopy={(e) => { if (!permitirDescarga) e.preventDefault() }}
         className={cn("min-h-[70vh] flex-1 overflow-hidden rounded-[12px] border select-none", modo === "pdf" ? "bg-zinc-100" : "bg-zinc-900")}>
         {modo === "libro"
           ? <FlipbookPdf key={url} pdfUrl={url} titulo={titulo} className="h-full min-h-[70vh]" />

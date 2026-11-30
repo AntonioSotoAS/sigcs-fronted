@@ -13,6 +13,9 @@ import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbS
 import { Separator } from "@/components/ui/separator"
 import { DashboardOverview } from "@/components/dashboard-overview"
 import { VisorDocumentoProtegido } from "@/components/sala/VisorDocumentoProtegido"
+import { useAppSelector } from "@/store/hooks"
+import { esSuperadmin } from "@/modules/auth/utils/es-superadmin"
+import { usePermisosGestion } from "@/modules/acceso-gestion/hooks/use-permisos-gestion"
 import { DOCUMENTACION_SALA, DOC_INICIAL, type DocSala } from "@/modules/sala/documentacion"
 import { cn } from "@/lib/utils"
 
@@ -52,7 +55,15 @@ function Presentacion({ abrir }: { abrir: (id: string) => void }) {
   )
 }
 
+/** Solo el superadmin y el coordinador del SGC pueden descargar la documentación. */
+function usePuedeDescargarDocumentacion() {
+  const usuario = useAppSelector((state) => state.auth.user)
+  const { acceso } = usePermisosGestion()
+  return esSuperadmin(usuario) || !!acceso?.roles.some((r) => r.codigo === "COORDINADOR_SGC")
+}
+
 function VisorPdf({ doc }: { doc: DocSala & { seccion: { titulo: string } } }) {
+  const puedeDescargar = usePuedeDescargarDocumentacion()
   return (
     <div className="flex h-full min-h-[70vh] flex-col gap-3">
       <div className="min-w-0">
@@ -60,7 +71,7 @@ function VisorPdf({ doc }: { doc: DocSala & { seccion: { titulo: string } } }) {
         <h1 className="text-2xl font-extrabold tracking-tight text-brand-ink">{doc.titulo}</h1>
         {doc.descripcion && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{doc.descripcion}</p>}
       </div>
-      <VisorDocumentoProtegido url={doc.pdf!} titulo={doc.titulo} />
+      <VisorDocumentoProtegido url={doc.pdf!} titulo={doc.titulo} permitirDescarga={puedeDescargar} />
     </div>
   )
 }

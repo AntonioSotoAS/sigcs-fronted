@@ -113,20 +113,21 @@ export function AppSidebar({
         a.id - b.id,
     );
 
-    // «Pendientes» se unió a «Solicitudes»: se muestra una sola entrada.
-    const URL_PENDIENTES = '/inicio/solicitudes/pendientes';
+    // «Pendientes» y «Bandeja de área» se unieron a «Solicitudes»: se muestra una sola entrada.
     const URL_SOLICITUDES = '/inicio/solicitudes';
+    const UNIDAS = ['/inicio/solicitudes/pendientes', '/inicio/solicitudes/bandeja-area'];
     const vistos = new Set<string>();
 
     for (const vista of ordenadas) {
-      const url = vista.url === URL_PENDIENTES ? URL_SOLICITUDES : vista.url;
+      const unida = UNIDAS.includes(vista.url);
+      const url = unida ? URL_SOLICITUDES : vista.url;
       if (vistos.has(url)) continue;
       vistos.add(url);
       const seccion = vista.seccion || 'Principal';
       const items = porSeccion.get(seccion) ?? [];
 
       items.push({
-        title: vista.url === URL_PENDIENTES ? 'Solicitudes' : vista.nombre,
+        title: unida ? 'Solicitudes' : vista.nombre,
         url,
         icon: renderLucideIcon(
           vista.icono,

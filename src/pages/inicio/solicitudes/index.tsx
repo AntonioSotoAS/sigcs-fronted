@@ -46,6 +46,8 @@ import { useAppSelector } from '@/store/hooks';
 import type { Solicitud } from '@/modules/solicitud/types';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { usePermisosGestion } from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
+import { esSuperadmin } from '@/modules/auth/utils/es-superadmin';
+import { DerivarSolicitudDialog } from '@/components/solicitudes/DerivarSolicitudDialog';
 
 type GrupoFiltro = 'todas' | 'pendiente-derivar' | 'derivado' | 'en-atencion' | 'cierre';
 
@@ -91,6 +93,14 @@ export function SolicitudesPage() {
 
   const [activeTab, setActiveTab] = useState<GrupoFiltro>(tabParam);
   const [search, setSearch] = useState('');
+  const [aDerivar, setADerivar] = useState<Solicitud | null>(null);
+
+  // Derivar (antes en la Bandeja de área): solo el responsable del área destino o el superadmin
+  const puedeDerivarSol = (sol: Solicitud) =>
+    tienePermiso('solicitudes.derivar') &&
+    sol.unidadGestion?.id === gestionId &&
+    ['REGISTRADA', 'PENDIENTE_DERIVACION'].includes(sol.estado) &&
+    (esSuperadmin(currentUser) || (!!currentUser?.id && sol.areaDestino?.responsable?.id === currentUser.id));
 
   // Fuentes según permisos: se unen todas en una sola lista (sin duplicados)
   const {
@@ -379,6 +389,11 @@ export function SolicitudesPage() {
                         <TableCell>{getPrioridadBadge(sol.prioridad)}</TableCell>
                         <TableCell>{getEstadoBadge(sol.estado)}</TableCell>
                         <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                          {puedeDerivarSol(sol) && (
+                            <Button size="sm" className="mr-1 h-8 text-xs" onClick={() => setADerivar(sol)}>
+                              Derivar
+                            </Button>
+                          )}
                           <Button
                             size="sm"
                             variant="ghost"
@@ -397,6 +412,7 @@ export function SolicitudesPage() {
             </div>
           </div>
         </div>
+        {aDerivar && <DerivarSolicitudDialog solicitud={aDerivar} onClose={() => setADerivar(null)} />}
       </SidebarInset>
     </SidebarProvider>
   );
