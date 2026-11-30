@@ -51,12 +51,6 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
     titulo: "Partes interesadas",
     documentos: [
       {
-        id: "partes-interesadas",
-        titulo: "Partes interesadas",
-        descripcion: "Partes interesadas pertinentes al SGC y sus necesidades y expectativas.",
-        pdf: "/segunda-sala/partes-interesadas/partes-interesadas.pdf",
-      },
-      {
         id: "lista-partes-interesadas",
         titulo: "Lista de partes interesadas",
         descripcion: "Matriz de partes interesadas del SGC — CSJ del Santa.",
