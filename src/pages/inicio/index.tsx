@@ -22,32 +22,34 @@ const todos = DOCUMENTACION_SALA.flatMap((s) => s.documentos.map((d) => ({ ...d,
 
 function Presentacion({ abrir }: { abrir: (id: string) => void }) {
   return (
-    <article className="max-w-3xl space-y-6">
+    <article className="max-w-5xl space-y-6">
       <div className="space-y-2">
         <p className="text-xs font-bold uppercase tracking-wide text-brand-red">Corte Superior de Justicia del Santa</p>
         <h1 className="text-3xl font-extrabold tracking-tight text-brand-ink">Segunda Sala Civil</h1>
         <p className="text-sm leading-relaxed text-muted-foreground">
-          Documentación del sistema de gestión de calidad (ISO 9001) de la Segunda Sala Civil. Aquí encontrarás el contexto
-          de la organización y los documentos de referencia del SGC. Usa el índice de la izquierda para navegar.
+          Documentación del sistema de gestión de calidad de la Segunda Sala Civil, ordenada según la norma ISO 9001.
+          Elige un tema para ver sus documentos.
         </p>
       </div>
-      {DOCUMENTACION_SALA.filter((s) => s.id !== "inicio").map((s) => (
-        <section key={s.id} className="space-y-2">
-          <h2 className="text-lg font-bold text-brand-ink">{s.titulo}</h2>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {s.documentos.map((d) => (
-              <button key={d.id} type="button" onClick={() => abrir(d.id)}
-                className="group flex items-start gap-3 rounded-[12px] border bg-white p-4 text-left transition-colors hover:border-brand-red/40 hover:bg-red-50/40">
-                <span className="grid size-9 shrink-0 place-items-center rounded-[9px] bg-red-50 text-brand-red"><FileTextIcon className="size-4" /></span>
-                <span className="min-w-0">
-                  <span className="flex items-center gap-1 font-semibold text-brand-ink">{d.titulo}<ChevronRightIcon className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100" /></span>
-                  {d.descripcion && <span className="mt-0.5 block text-xs text-muted-foreground">{d.descripcion}</span>}
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
-      ))}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {DOCUMENTACION_SALA.filter((s) => s.id !== "inicio").map((s) => (
+          <section key={s.id} className="flex flex-col rounded-[14px] border bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,.04)]">
+            <h2 className="mb-2.5 text-[15px] font-bold leading-snug text-brand-ink">{s.titulo}</h2>
+            <ul className="space-y-0.5">
+              {s.documentos.map((d) => (
+                <li key={d.id}>
+                  <button type="button" onClick={() => abrir(d.id)} title={d.descripcion}
+                    className="group flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-left text-[13px] text-foreground/80 transition-colors hover:bg-red-50/60 hover:text-brand-red">
+                    <FileTextIcon className="size-3.5 shrink-0 text-brand-red/70" />
+                    <span className="min-w-0 flex-1 truncate">{d.titulo}</span>
+                    <ChevronRightIcon className="size-3.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </article>
   )
 }
@@ -105,7 +107,7 @@ export function Dashboard() {
 
         <div className="flex flex-1 flex-col md:flex-row">
           {/* Índice */}
-          <nav className="shrink-0 border-b bg-white/70 p-4 md:sticky md:top-0 md:h-[calc(100svh-4rem)] md:w-64 md:overflow-y-auto md:border-r md:border-b-0 md:p-5">
+          <nav className="shrink-0 border-b bg-white/70 p-4 md:sticky md:top-0 md:h-[calc(100svh-4rem)] md:w-72 md:overflow-y-auto md:border-r md:border-b-0 md:p-5">
             <div className="mb-4 flex items-center gap-2">
               <span className="grid size-8 place-items-center rounded-[9px] bg-brand-red text-white"><ScaleIcon className="size-4" /></span>
               <div className="leading-tight">
@@ -113,7 +115,7 @@ export function Dashboard() {
                 <p className="text-[11px] text-muted-foreground">Documentación del SGC</p>
               </div>
             </div>
-            <div className="space-y-4">
+            <div className="space-y-3.5">
               {DOCUMENTACION_SALA.map((s) => (
                 <div key={s.id}>
                   <p className="mb-1 px-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{s.titulo}</p>

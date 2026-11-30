@@ -30,7 +30,7 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
   },
   {
     id: "contexto",
-    titulo: "1. Contexto",
+    titulo: "Contexto de la organización",
     documentos: [
       {
         id: "contexto-organizacion",
@@ -48,7 +48,7 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
   },
   {
     id: "partes-interesadas",
-    titulo: "2. Partes interesadas",
+    titulo: "Partes interesadas",
     documentos: [
       {
         id: "partes-interesadas",
@@ -66,7 +66,7 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
   },
   {
     id: "manual-calidad",
-    titulo: "3. Manual de calidad",
+    titulo: "Manual de calidad",
     documentos: [
       {
         id: "manual-gestion-calidad",
@@ -78,7 +78,7 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
   },
   {
     id: "mapa-procesos",
-    titulo: "4. Mapa de procesos",
+    titulo: "Mapa de procesos",
     documentos: [
       {
         id: "mapa-de-procesos",
@@ -90,7 +90,7 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
   },
   {
     id: "politica-calidad",
-    titulo: "5. Política de calidad",
+    titulo: "Política de calidad",
     documentos: [
       {
         id: "politica-de-calidad",
@@ -102,7 +102,7 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
   },
   {
     id: "riesgos",
-    titulo: "6. Riesgos y oportunidades",
+    titulo: "Riesgos y oportunidades",
     documentos: [
       {
         id: "riesgos-sig",
@@ -144,7 +144,7 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
   },
   {
     id: "objetivos",
-    titulo: "7. Objetivos de calidad",
+    titulo: "Objetivos de calidad",
     documentos: [
       {
         id: "plan-objetivos-gestion",
@@ -156,7 +156,7 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
   },
   {
     id: "recursos-ti",
-    titulo: "8. Recursos TI",
+    titulo: "Recursos (TI)",
     documentos: [
       {
         id: "ti-mantenimiento-equipos",
@@ -173,8 +173,26 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
     ],
   },
   {
+    id: "competencia",
+    titulo: "Competencia y toma de conciencia",
+    documentos: [
+      {
+        id: "procedimiento-seleccion",
+        titulo: "Procedimiento de selección",
+        descripcion: "Selección del personal según la competencia requerida para cada puesto.",
+        pdf: "/segunda-sala/competencia/procedimiento-seleccion.pdf",
+      },
+      {
+        id: "procedimiento-induccion-capacitacion",
+        titulo: "Procedimiento de inducción y capacitación",
+        descripcion: "Inducción del personal nuevo y capacitación para mantener la competencia y la toma de conciencia.",
+        pdf: "/segunda-sala/competencia/procedimiento-induccion-capacitacion.pdf",
+      },
+    ],
+  },
+  {
     id: "control-documentos",
-    titulo: "9. Control de documentos",
+    titulo: "Control de documentos",
     documentos: [
       {
         id: "instructivo-elaboracion-documentos",
@@ -198,7 +216,7 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
   },
   {
     id: "control-operacional",
-    titulo: "10. Control operacional",
+    titulo: "Control operacional",
     documentos: [
       {
         id: "l-gpjsc-01",
@@ -234,7 +252,7 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
   },
   {
     id: "requisitos",
-    titulo: "11. Requisitos (quejas)",
+    titulo: "Requisitos (quejas)",
     documentos: [
       {
         id: "atencion-de-quejas",
@@ -246,7 +264,7 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
   },
   {
     id: "productos-externos",
-    titulo: "12. Productos suministrados externamente (Logística)",
+    titulo: "Productos suministrados externamente (Logística)",
     documentos: [
       {
         id: "procedimiento-de-compra",
@@ -258,7 +276,7 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
   },
   {
     id: "servicio-no-conforme",
-    titulo: "13. Servicio no conforme",
+    titulo: "Servicio no conforme",
     documentos: [
       {
         id: "procedimiento-servicio-no-conforme",
@@ -271,6 +289,102 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
         titulo: "Formato de servicio no conforme",
         descripcion: "Formato para registrar un servicio no conforme.",
         pdf: "/segunda-sala/servicio-no-conforme/formato-servicio-no-conforme.pdf",
+      },
+    ],
+  },
+  {
+    id: "seguimiento-medicion",
+    titulo: "Seguimiento y medición",
+    documentos: [
+      {
+        id: "medicion-analisis-mejora",
+        titulo: "Procedimiento de medición, análisis y mejora",
+        descripcion: "Cómo se hace el seguimiento, la medición, el análisis y la mejora del SGC.",
+        pdf: "/segunda-sala/seguimiento-medicion/medicion-analisis-mejora.pdf",
+      },
+      {
+        id: "indicadores-sgc",
+        titulo: "Indicadores del SGC",
+        descripcion: "Indicadores con los que se mide el desempeño del sistema de gestión de calidad.",
+        pdf: "/segunda-sala/seguimiento-medicion/indicadores-sgc.pdf",
+      },
+    ],
+  },
+  {
+    id: "auditoria",
+    titulo: "Auditoría interna",
+    documentos: [
+      {
+        id: "procedimiento-auditorias",
+        titulo: "Procedimiento de auditorías",
+        descripcion: "Planificación, ejecución e informe de las auditorías internas del SGC.",
+        pdf: "/segunda-sala/auditoria/procedimiento-auditorias.pdf",
+      },
+      {
+        id: "programa-anual-auditorias",
+        titulo: "Programa anual de auditorías internas",
+        descripcion: "Auditorías internas programadas para el año.",
+        pdf: "/segunda-sala/auditoria/programa-anual-auditorias.pdf",
+      },
+      {
+        id: "plan-auditoria",
+        titulo: "Plan de auditoría",
+        descripcion: "Alcance, criterios, equipo auditor y agenda de la auditoría.",
+        pdf: "/segunda-sala/auditoria/plan-auditoria.pdf",
+      },
+      {
+        id: "lista-verificacion",
+        titulo: "Lista de verificación",
+        descripcion: "Preguntas y criterios que se revisan durante la auditoría.",
+        pdf: "/segunda-sala/auditoria/lista-verificacion.pdf",
+      },
+      {
+        id: "informe-auditoria-interna",
+        titulo: "Informe de auditoría interna",
+        descripcion: "Resultados, hallazgos y conclusiones de la auditoría interna.",
+        pdf: "/segunda-sala/auditoria/informe-auditoria-interna.pdf",
+      },
+      {
+        id: "acta-reunion",
+        titulo: "Acta de reunión",
+        descripcion: "Registro de las reuniones de apertura y cierre de la auditoría.",
+        pdf: "/segunda-sala/auditoria/acta-reunion.pdf",
+      },
+    ],
+  },
+  {
+    id: "no-conformidades",
+    titulo: "No conformidades y acción correctiva",
+    documentos: [
+      {
+        id: "procedimiento-acciones-correctivas",
+        titulo: "Procedimiento de acciones correctivas",
+        descripcion: "Cómo se analizan las no conformidades y se definen y verifican las acciones correctivas.",
+        pdf: "/segunda-sala/no-conformidades/procedimiento-acciones-correctivas.pdf",
+      },
+      {
+        id: "formato-solicitud-accion-correctiva",
+        titulo: "Formato de solicitud de acción correctiva",
+        descripcion: "Formato para solicitar una acción correctiva ante una no conformidad.",
+        pdf: "/segunda-sala/no-conformidades/formato-solicitud-accion-correctiva.pdf",
+      },
+      {
+        id: "formato-relacion-acciones-correctivas",
+        titulo: "Formato de relación de solicitudes de acciones correctivas",
+        descripcion: "Registro y seguimiento de las solicitudes de acción correctiva.",
+        pdf: "/segunda-sala/no-conformidades/formato-relacion-acciones-correctivas.pdf",
+      },
+    ],
+  },
+  {
+    id: "comunicacion",
+    titulo: "Matriz de comunicación del SGC",
+    documentos: [
+      {
+        id: "procedimiento-comunicacion",
+        titulo: "Procedimiento de gestión de la comunicación (P-SGC-08)",
+        descripcion: "Qué se comunica, cuándo, a quién, cómo y quién comunica en el SGC.",
+        pdf: "/segunda-sala/comunicacion/procedimiento-comunicacion.pdf",
       },
     ],
   },
