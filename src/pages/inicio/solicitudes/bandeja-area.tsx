@@ -517,11 +517,11 @@ const handleConfirmarDerivacion = async () => {
               <Button
                 variant="outline"
                 
-                onClick={() => navigate('/inicio/solicitudes/pendientes')}
+                onClick={() => navigate('/inicio/solicitudes')}
                 className="gap-1.5"
               >
                 <Inbox className="h-3.5 w-3.5 text-brand-red" />
-                <span>Mis pendientes</span>
+                <span>Solicitudes</span>
               </Button>
               <Button
                 

@@ -233,3 +233,11 @@
     border: none !important;
   }
 }
+/* Documentación de la Sala: no se imprime (solo lectura en pantalla) */
+@media print {
+  body.sala-sin-impresion * { visibility: hidden !important; }
+  body.sala-sin-impresion::after {
+    content: "Documento de solo lectura: impresión deshabilitada.";
+    visibility: visible; position: fixed; inset: 40% 0 auto; text-align: center; font: 600 14pt sans-serif;
+  }
+}

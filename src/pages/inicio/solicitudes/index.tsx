@@ -17,7 +17,6 @@ import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Table,
@@ -36,7 +35,6 @@ import {
   CheckCircle2,
   ArrowRight,
   Archive,
-  User,
 } from 'lucide-react';
 import {
   useGetMisSolicitudesQuery,
@@ -49,10 +47,37 @@ import type { Solicitud } from '@/modules/solicitud/types';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { usePermisosGestion } from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
 
+type GrupoFiltro = 'todas' | 'pendiente-derivar' | 'derivado' | 'en-atencion' | 'cierre';
+
+/** Los estados internos del flujo se agrupan en 4 para simplificar la vista. */
+const ESTADOS_GRUPO: Record<Exclude<GrupoFiltro, 'todas'>, string[]> = {
+  'pendiente-derivar': ['REGISTRADA', 'PENDIENTE_APROBACION', 'OBSERVADA_ORIGEN', 'DEVUELTA', 'PENDIENTE_DERIVACION'],
+  derivado: ['ASIGNADA'],
+  'en-atencion': ['EN_PROCESO', 'EN_ATENCION', 'EN_REVISION', 'OBSERVADA'],
+  cierre: ['CERRADA', 'CONFORME', 'RECHAZADA'],
+};
+
+const grupoDeEstado = (estado: string): Exclude<GrupoFiltro, 'todas'> | null =>
+  (Object.keys(ESTADOS_GRUPO) as Exclude<GrupoFiltro, 'todas'>[]).find((g) => ESTADOS_GRUPO[g].includes(estado)) ?? null;
+
+const GRUPOS: { id: GrupoFiltro; etiqueta: string; ayuda: string; icono: typeof ClipboardList; texto: string; anillo: string }[] = [
+  { id: 'todas', etiqueta: 'Todas', ayuda: 'Todas las que puedes ver', icono: ClipboardList, texto: 'text-slate-700', anillo: 'ring-slate-300' },
+  { id: 'pendiente-derivar', etiqueta: 'Pendiente de derivar', ayuda: 'Por aprobar o por derivar', icono: Clock, texto: 'text-amber-700', anillo: 'ring-amber-300' },
+  { id: 'derivado', etiqueta: 'Derivado', ayuda: 'Asignadas a un ingeniero', icono: ArrowRight, texto: 'text-purple-700', anillo: 'ring-purple-300' },
+  { id: 'en-atencion', etiqueta: 'En atención', ayuda: 'Atendiéndose o por conformidad', icono: CheckCircle2, texto: 'text-blue-700', anillo: 'ring-blue-300' },
+  { id: 'cierre', etiqueta: 'Cierre', ayuda: 'Cerradas o rechazadas', icono: Archive, texto: 'text-emerald-700', anillo: 'ring-emerald-300' },
+];
+
+const TAB_ANTIGUA: Record<string, GrupoFiltro> = {
+  'pendientes-area': 'pendiente-derivar', 'bandeja-area': 'pendiente-derivar', derivadas: 'derivado',
+  atendidas: 'en-atencion', 'mis-pendientes': 'en-atencion', cerradas: 'cierre',
+};
+
 export function SolicitudesPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const tabParam = searchParams.get('tab') || 'mis-solicitudes';
+  const tabRaw = searchParams.get('tab') ?? 'todas';
+  const tabParam: GrupoFiltro = GRUPOS.some((g) => g.id === tabRaw) ? (tabRaw as GrupoFiltro) : TAB_ANTIGUA[tabRaw] ?? 'todas';
 
   const currentUser = useAppSelector((state) => state.auth.user);
   const userAreaId = currentUser?.area?.id;
@@ -64,10 +89,10 @@ export function SolicitudesPage() {
 
   const puedeLeerTodas = tienePermiso('solicitudes.leer');
 
-  const [activeTab, setActiveTab] = useState<string>(tabParam);
+  const [activeTab, setActiveTab] = useState<GrupoFiltro>(tabParam);
   const [search, setSearch] = useState('');
 
-  // RTK Queries
+  // Fuentes según permisos: se unen todas en una sola lista (sin duplicados)
   const {
     currentData: misSolicitudes = [],
     isFetching: isLoadingMis,
@@ -111,88 +136,34 @@ export function SolicitudesPage() {
       : skipToken,
   );
 
-  // 1. Mis Solicitudes (creadas por el usuario actual)
-  const misSolicitudesList = useMemo(() => {
-    return misSolicitudes;
-  }, [misSolicitudes]);
-
-  // Pool de solicitudes del área o del sistema
   const poolSolicitudes = useMemo(() => {
-    if (puedeLeerTodas) {
-      return todasSolicitudes;
-    }
-
     const combined = [
+      ...todasSolicitudes,
       ...misSolicitudes,
       ...bandejaArea,
       ...misPendientes,
     ];
-
     return Array.from(
-      new Map(
-        combined.map((solicitud) => [
-          solicitud.id,
-          solicitud,
-        ]),
-      ).values(),
-    );
-  }, [
-    puedeLeerTodas,
-    todasSolicitudes,
-    misSolicitudes,
-    bandejaArea,
-    misPendientes,
-  ]);
+      new Map(combined.map((solicitud) => [solicitud.id, solicitud])).values(),
+    ).sort((a, b) => new Date(b.fechaSolicitud).getTime() - new Date(a.fechaSolicitud).getTime());
+  }, [todasSolicitudes, misSolicitudes, bandejaArea, misPendientes]);
 
-  // 2. Pendientes del área (esperando revisión y derivación del jefe)
-  const pendientesAreaList = useMemo(() => {
-    return poolSolicitudes.filter(
-      (s) => s.estado === 'PENDIENTE_DERIVACION' || s.estado === 'REGISTRADA'
-    );
-  }, [poolSolicitudes]);
-
-  // 3. Derivadas (asignadas a un ingeniero en atención)
-  const derivadasList = useMemo(
-    () =>
-      poolSolicitudes.filter(
-        (solicitud) =>
-          solicitud.estado === 'ASIGNADA' ||
-          solicitud.estado === 'EN_ATENCION',
-      ),
-    [poolSolicitudes],
-  );
-
-  // 4. Atendidas (atención culminada, esperando conformidad del usuario)
-  const atendidasList = useMemo(() => {
-    return poolSolicitudes.filter((s) => s.estado === 'EN_REVISION' || s.estado === 'OBSERVADA');
-  }, [poolSolicitudes]);
-
-  // 5. Cerradas (concluidas con conformidad y trazabilidad de auditoría)
-  const cerradasList = useMemo(() => {
-    return poolSolicitudes.filter((s) => s.estado === 'CERRADA' || s.estado === 'CONFORME');
-  }, [poolSolicitudes]);
-
-  // Select list based on active tab
-  const currentList: Solicitud[] = useMemo(() => {
-    switch (activeTab) {
-      case 'mis-pendientes':
-        return misPendientes;
-      case 'bandeja-area':
-      case 'pendientes-area':
-        return pendientesAreaList;
-      case 'derivadas':
-        return derivadasList;
-      case 'atendidas':
-        return atendidasList;
-      case 'cerradas':
-        return cerradasList;
-      case 'todas':
-        return poolSolicitudes;
-      case 'mis-solicitudes':
-      default:
-        return misSolicitudesList;
+  const porGrupo = useMemo(() => {
+    const grupos: Record<GrupoFiltro, Solicitud[]> = {
+      todas: poolSolicitudes,
+      'pendiente-derivar': [],
+      derivado: [],
+      'en-atencion': [],
+      cierre: [],
+    };
+    for (const s of poolSolicitudes) {
+      const g = grupoDeEstado(s.estado);
+      if (g) grupos[g].push(s);
     }
-  }, [activeTab, misSolicitudesList, misPendientes, pendientesAreaList, derivadasList, atendidasList, cerradasList, poolSolicitudes]);
+    return grupos;
+  }, [poolSolicitudes]);
+
+  const currentList = porGrupo[activeTab] ?? poolSolicitudes;
 
   const filteredList = useMemo(() => {
     const q = search.toLowerCase().trim();
@@ -208,17 +179,6 @@ export function SolicitudesPage() {
     );
   }, [currentList, search]);
 
-  // Overall Stats
-  const stats = useMemo(() => {
-    return {
-      total: poolSolicitudes.length,
-      pendientes: pendientesAreaList.length,
-      derivadas: derivadasList.length,
-      atendidas: atendidasList.length,
-      cerradas: cerradasList.length,
-    };
-  }, [poolSolicitudes, pendientesAreaList, derivadasList, atendidasList, cerradasList]);
-
   const getEstadoBadge = (estado: string) => {
     switch (estado) {
       case 'PENDIENTE_APROBACION':
@@ -233,8 +193,9 @@ export function SolicitudesPage() {
       case 'REGISTRADA':
         return <Badge className="bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-100">Por Derivar</Badge>;
       case 'ASIGNADA':
+        return <Badge className="bg-purple-100 text-purple-800 border-purple-300 hover:bg-purple-100">Derivado</Badge>;
       case 'EN_ATENCION':
-        return <Badge className="bg-blue-100 text-blue-800 border-blue-300 hover:bg-blue-100">En Atención</Badge>;
+        return <Badge className="bg-blue-100 text-blue-800 border-blue-300 hover:bg-blue-100">En atención</Badge>;
       case 'EN_REVISION':
         return <Badge className="bg-purple-100 text-purple-800 border-purple-300 hover:bg-purple-100">Por Conformidad</Badge>;
       case 'OBSERVADA':
@@ -262,13 +223,8 @@ export function SolicitudesPage() {
   };
 
   const isLoadingCurrent =
-    activeTab === 'mis-solicitudes'
-      ? isLoadingMis
-      : activeTab === 'mis-pendientes'
-      ? isLoadingPendientes
-      : activeTab === 'bandeja-area'
-      ? isLoadingArea
-      : isLoadingTodas;
+    poolSolicitudes.length === 0 &&
+    (isLoadingMis || isLoadingPendientes || isLoadingArea || isLoadingTodas);
 
   return (
     <SidebarProvider>
@@ -307,105 +263,38 @@ export function SolicitudesPage() {
             </Button></>}
           />
 
-          {/* Quick Metrics Cards - 5 Vistas del Sistema */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            <Card className="shadow-[0_1px_2px_rgba(16,24,40,.04)] border-slate-200">
-              <CardHeader className="flex flex-row items-center justify-between pb-1.5 p-3.5">
-                <CardTitle className="text-[11px] font-semibold text-muted-foreground">
-                  Total solicitudes
-                </CardTitle>
-                <ClipboardList className="h-4 w-4 text-slate-500" />
-              </CardHeader>
-              <CardContent className="p-3.5 pt-0">
-                <div className="text-xl sm:text-2xl font-bold">{stats.total}</div>
-                <p className="text-[11px] text-muted-foreground mt-0.5">En el sistema</p>
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-[0_1px_2px_rgba(16,24,40,.04)] border-amber-200 bg-amber-50/20">
-              <CardHeader className="flex flex-row items-center justify-between pb-1.5 p-3.5">
-                <CardTitle className="text-[11px] font-semibold text-amber-700">
-                  Pendientes área
-                </CardTitle>
-                <Clock className="h-4 w-4 text-amber-600" />
-              </CardHeader>
-              <CardContent className="p-3.5 pt-0">
-                <div className="text-xl sm:text-2xl font-bold text-amber-700">{stats.pendientes}</div>
-                <p className="text-[11px] text-muted-foreground mt-0.5">Por revisar y derivar</p>
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-[0_1px_2px_rgba(16,24,40,.04)] border-blue-200 bg-blue-50/20">
-              <CardHeader className="flex flex-row items-center justify-between pb-1.5 p-3.5">
-                <CardTitle className="text-[11px] font-semibold text-blue-700">
-                  Derivadas
-                </CardTitle>
-                <ArrowRight className="h-4 w-4 text-blue-600" />
-              </CardHeader>
-              <CardContent className="p-3.5 pt-0">
-                <div className="text-xl sm:text-2xl font-bold text-blue-700">{stats.derivadas}</div>
-                <p className="text-[11px] text-muted-foreground mt-0.5">En atención técnica</p>
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-[0_1px_2px_rgba(16,24,40,.04)] border-teal-200 bg-teal-50/20">
-              <CardHeader className="flex flex-row items-center justify-between pb-1.5 p-3.5">
-                <CardTitle className="text-[11px] font-semibold text-teal-700">
-                  Atendidas
-                </CardTitle>
-                <CheckCircle2 className="h-4 w-4 text-teal-600" />
-              </CardHeader>
-              <CardContent className="p-3.5 pt-0">
-                <div className="text-xl sm:text-2xl font-bold text-teal-700">{stats.atendidas}</div>
-                <p className="text-[11px] text-muted-foreground mt-0.5">Por conformidad</p>
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-[0_1px_2px_rgba(16,24,40,.04)] border-emerald-200 bg-emerald-50/20">
-              <CardHeader className="flex flex-row items-center justify-between pb-1.5 p-3.5">
-                <CardTitle className="text-[11px] font-semibold text-emerald-700">
-                  Cerradas
-                </CardTitle>
-                <Archive className="h-4 w-4 text-emerald-600" />
-              </CardHeader>
-              <CardContent className="p-3.5 pt-0">
-                <div className="text-xl sm:text-2xl font-bold text-emerald-700">{stats.cerradas}</div>
-                <p className="text-[11px] text-muted-foreground mt-0.5">Conformes y auditadas</p>
-              </CardContent>
-            </Card>
+          {/* Estados: tarjetas que también filtran */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {GRUPOS.map((g) => {
+              const activo = activeTab === g.id;
+              const Icono = g.icono;
+              return (
+                <button key={g.id} type="button" onClick={() => setActiveTab(g.id)}
+                  className={`rounded-[12px] border bg-white p-3.5 text-left shadow-[0_1px_2px_rgba(16,24,40,.04)] transition-all ${activo ? `ring-2 ${g.anillo}` : 'hover:border-slate-300'}`}>
+                  <div className="flex items-center justify-between">
+                    <span className={`text-[11px] font-semibold ${g.texto}`}>{g.etiqueta}</span>
+                    <Icono className={`h-4 w-4 ${g.texto}`} />
+                  </div>
+                  <div className={`mt-1 text-xl font-bold sm:text-2xl ${g.texto}`}>{porGrupo[g.id].length}</div>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">{g.ayuda}</p>
+                </button>
+              );
+            })}
           </div>
 
-          {/* Tabs and Search - 5 Vistas del Sistema Oficiales */}
           <div className="space-y-4">
             <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-3">
-              <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full xl:w-auto">
+              <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as GrupoFiltro)} className="w-full xl:w-auto">
                 <TabsList className="grid grid-cols-2 sm:grid-cols-3 md:flex flex-wrap h-auto p-1 gap-1 w-full bg-slate-100 dark:bg-slate-900">
-                  <TabsTrigger value="mis-solicitudes" className="gap-1.5 text-xs font-semibold py-1.5">
-                    <User className="h-3.5 w-3.5 text-blue-600" />
-                    Mis solicitudes ({misSolicitudesList.length})
-                  </TabsTrigger>
-                  <TabsTrigger value="pendientes-area" className="gap-1.5 text-xs font-semibold py-1.5">
-                    <Clock className="h-3.5 w-3.5 text-amber-600" />
-                    Pendientes del área ({pendientesAreaList.length})
-                  </TabsTrigger>
-                  <TabsTrigger value="derivadas" className="gap-1.5 text-xs font-semibold py-1.5">
-                    <ArrowRight className="h-3.5 w-3.5 text-purple-600" />
-                    Derivadas ({derivadasList.length})
-                  </TabsTrigger>
-                  <TabsTrigger value="atendidas" className="gap-1.5 text-xs font-semibold py-1.5">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-teal-600" />
-                    Atendidas ({atendidasList.length})
-                  </TabsTrigger>
-                  <TabsTrigger value="cerradas" className="gap-1.5 text-xs font-semibold py-1.5">
-                    <Archive className="h-3.5 w-3.5 text-emerald-600" />
-                    Cerradas ({cerradasList.length})
-                  </TabsTrigger>
-                  {puedeLeerTodas && (
-                    <TabsTrigger value="todas" className="gap-1.5 text-xs font-semibold py-1.5">
-                      <ClipboardList className="h-3.5 w-3.5 text-slate-700" />
-                      Todas ({poolSolicitudes.length})
-                    </TabsTrigger>
-                  )}
+                  {GRUPOS.map((g) => {
+                    const Icono = g.icono;
+                    return (
+                      <TabsTrigger key={g.id} value={g.id} className="gap-1.5 text-xs font-semibold py-1.5">
+                        <Icono className={`h-3.5 w-3.5 ${g.texto}`} />
+                        {g.etiqueta} ({porGrupo[g.id].length})
+                      </TabsTrigger>
+                    );
+                  })}
                 </TabsList>
               </Tabs>
 

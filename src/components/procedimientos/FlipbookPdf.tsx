@@ -30,14 +30,14 @@ interface PdfPage {
   render(o: { canvasContext: CanvasRenderingContext2D; canvas: HTMLCanvasElement; viewport: PdfViewport }): { promise: Promise<void> }
   cleanup?: () => void
 }
-interface PdfDoc { numPages: number; getPage(n: number): Promise<PdfPage>; destroy(): Promise<void> }
+export interface PdfDoc { numPages: number; getPage(n: number): Promise<PdfPage>; destroy(): Promise<void> }
 interface PdfJs {
   GlobalWorkerOptions: { workerSrc: string }
   getDocument(src: { url: string }): { promise: Promise<PdfDoc> }
 }
 
 let pdfjsPromesa: Promise<PdfJs> | null = null
-function cargarPdfjs(): Promise<PdfJs> {
+export function cargarPdfjs(): Promise<PdfJs> {
   pdfjsPromesa ??= (async () => {
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore -- dependencia: npm install pdfjs-dist
@@ -54,7 +54,7 @@ function cargarPdfjs(): Promise<PdfJs> {
 }
 
 /** Dibuja una página en JPEG (object URL) con la altura indicada en px. */
-async function dibujarPagina(doc: PdfDoc, n: number, alto: number): Promise<string> {
+export async function dibujarPagina(doc: PdfDoc, n: number, alto: number): Promise<string> {
   const page = await doc.getPage(n)
   const base = page.getViewport({ scale: 1 })
   const viewport = page.getViewport({ scale: alto / base.height })

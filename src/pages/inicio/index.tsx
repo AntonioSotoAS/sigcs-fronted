@@ -2,8 +2,6 @@ import { useSearchParams } from "react-router-dom"
 import {
   BookOpenIcon,
   ChevronRightIcon,
-  DownloadIcon,
-  ExternalLinkIcon,
   FileTextIcon,
   LayoutDashboardIcon,
   ScaleIcon,
@@ -13,8 +11,8 @@ import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/s
 import { AppSidebar } from "@/components/app-sidebar"
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb"
 import { Separator } from "@/components/ui/separator"
-import { Button } from "@/components/ui/button"
 import { DashboardOverview } from "@/components/dashboard-overview"
+import { VisorDocumentoProtegido } from "@/components/sala/VisorDocumentoProtegido"
 import { DOCUMENTACION_SALA, DOC_INICIAL, type DocSala } from "@/modules/sala/documentacion"
 import { cn } from "@/lib/utils"
 
@@ -55,27 +53,14 @@ function Presentacion({ abrir }: { abrir: (id: string) => void }) {
 }
 
 function VisorPdf({ doc }: { doc: DocSala & { seccion: { titulo: string } } }) {
-  const nombre = doc.pdf!.split("/").pop()
   return (
     <div className="flex h-full min-h-[70vh] flex-col gap-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold text-muted-foreground">{doc.seccion.titulo}</p>
-          <h1 className="text-2xl font-extrabold tracking-tight text-brand-ink">{doc.titulo}</h1>
-          {doc.descripcion && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{doc.descripcion}</p>}
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" className="gap-1.5" render={<a href={doc.pdf} target="_blank" rel="noreferrer" />}>
-            <ExternalLinkIcon className="size-3.5" />Abrir
-          </Button>
-          <Button variant="outline" size="sm" className="gap-1.5" render={<a href={doc.pdf} download={nombre} />}>
-            <DownloadIcon className="size-3.5" />Descargar
-          </Button>
-        </div>
+      <div className="min-w-0">
+        <p className="text-xs font-semibold text-muted-foreground">{doc.seccion.titulo}</p>
+        <h1 className="text-2xl font-extrabold tracking-tight text-brand-ink">{doc.titulo}</h1>
+        {doc.descripcion && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{doc.descripcion}</p>}
       </div>
-      <div className="min-h-0 flex-1 overflow-hidden rounded-[12px] border bg-zinc-100">
-        <iframe key={doc.pdf} src={`${doc.pdf}#view=FitH`} title={doc.titulo} className="h-full min-h-[70vh] w-full border-0" />
-      </div>
+      <VisorDocumentoProtegido url={doc.pdf!} titulo={doc.titulo} />
     </div>
   )
 }
