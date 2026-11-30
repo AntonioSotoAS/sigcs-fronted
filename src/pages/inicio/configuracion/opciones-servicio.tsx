@@ -27,6 +27,10 @@ import {
   type OpcionServicio,
 } from "@/modules/servicio-apoyo/servicioApoyoApi"
 import { mensajeError } from "@/lib/notify"
+import { FormatoDinamico } from "@/formatos/FormatoDinamico"
+import { useFormatoDef } from "@/formatos/registro"
+import { useContextoFormato } from "@/formatos/contexto"
+import { diferenciaValores, fusionarValores } from "@/formatos/prefill"
 
 interface Borrador {
   id?: number
@@ -35,6 +39,8 @@ interface Borrador {
   areaId: string
   codigoProcedimiento: string
   codigoFormato: string
+  /** Solo los campos que la opción deja llenos en el formato */
+  valoresFormato?: Record<string, unknown>
   orden: string
 }
 
@@ -72,6 +78,11 @@ export function ConfiguracionOpcionesServicioPage() {
   const procSel = listaProcs.find((p) => p.codigo === borrador?.codigoProcedimiento)
   const { currentData: formatos = [] } = useGetFormatosProcedimientoQuery(procSel ? { procedimientoId: procSel.id } : skipToken)
   const formatosRegistro = formatos.filter((f) => f.activo && f.momento === "REGISTRO")
+  const formatoSel = formatosRegistro.find((f) => f.codigo === borrador?.codigoFormato)
+  const { def: defFormato } = useFormatoDef(formatoSel?.codigo, formatoSel?.revision)
+  // Contexto vacío: así lo que se guarda es solo lo que fija la opción, no los datos de quien configura
+  const contextoVacio = useContextoFormato(null, null)
+  const baseFormato = useMemo(() => (defFormato ? defFormato.valoresIniciales({ ...contextoVacio, usuario: undefined }) : undefined), [defFormato, contextoVacio])
 
   const porServicio = useMemo(() => {
     const m = new Map<string, OpcionServicio[]>()
@@ -92,6 +103,7 @@ export function ConfiguracionOpcionesServicioPage() {
       areaId: borrador.areaId ? Number(borrador.areaId) : null,
       codigoProcedimiento: borrador.codigoProcedimiento || null,
       codigoFormato: borrador.codigoFormato || null,
+      valoresFormato: borrador.codigoFormato ? borrador.valoresFormato ?? null : null,
       orden: Number(borrador.orden) || 1,
     }
     try {
@@ -184,6 +196,7 @@ export function ConfiguracionOpcionesServicioPage() {
                               <Button variant="outline" size="sm" className="gap-1" onClick={() => setBorrador({
                                 id: o.id, servicioId: String(o.servicio.id), nombre: o.nombre, areaId: o.areaPropia ? String(o.area.id) : "",
                                 codigoProcedimiento: o.codigoProcedimiento ?? "", codigoFormato: o.codigoFormato ?? "", orden: String(o.orden),
+                                valoresFormato: o.valoresFormato ?? undefined,
                               })}><PencilIcon className="h-3.5 w-3.5" />Editar</Button>
                               <Button variant="ghost" size="sm" className="gap-1" disabled={actualizando} onClick={() => void alternarActivo(o)}>
                                 <PowerIcon className="h-3.5 w-3.5" />{o.activo ? "Desactivar" : "Activar"}
@@ -202,7 +215,7 @@ export function ConfiguracionOpcionesServicioPage() {
 
         {borrador && (
           <Dialog open onOpenChange={(o) => !o && setBorrador(null)}>
-            <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
+            <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
               <DialogHeader>
                 <DialogTitle>{borrador.id ? "Editar opción" : "Nueva opción"}</DialogTitle>
                 <DialogDescription>El solicitante la elige dentro del servicio; define a dónde va y con qué se atiende.</DialogDescription>
@@ -224,18 +237,29 @@ export function ConfiguracionOpcionesServicioPage() {
                 </label>
                 <label className="grid gap-1.5 text-sm font-medium">Procedimiento
                   <SelectBuscable value={borrador.codigoProcedimiento} limpiable buscadorDesde={1} disabled={!areaEfectiva}
-                    onChange={(v) => setBorrador({ ...borrador, codigoProcedimiento: v, codigoFormato: "" })}
+                    onChange={(v) => setBorrador({ ...borrador, codigoProcedimiento: v, codigoFormato: "", valoresFormato: undefined })}
                     opciones={listaProcs.map((p) => ({ value: p.codigo, label: p.nombre, descripcion: p.version ? `Versión vigente ${p.version}` : undefined }))}
                     placeholder="Opcional: el jefe lo elige" placeholderBusqueda="Buscar por nombre…" />
                   <span className="text-xs font-normal text-muted-foreground">Se guarda por código: al publicar una versión nueva se usa la vigente.</span>
                 </label>
                 <label className="grid gap-1.5 text-sm font-medium">Formato digital (lo llena el solicitante)
                   <SelectBuscable value={borrador.codigoFormato} limpiable disabled={!procSel}
-                    onChange={(v) => setBorrador({ ...borrador, codigoFormato: v })}
+                    onChange={(v) => setBorrador({ ...borrador, codigoFormato: v, valoresFormato: undefined })}
                     opciones={formatosRegistro.map((f) => ({ value: f.codigo, label: `${f.anexo ? `${f.anexo} · ` : ""}${f.nombre}`, descripcion: `${f.codigo} rev. ${f.revision}` }))}
                     placeholder={!procSel ? "Primero elige el procedimiento" : formatosRegistro.length ? "Opcional" : "Este procedimiento no tiene formatos de registro"} />
                   <span className="text-xs font-normal text-muted-foreground">Solo aparecen los formatos configurados con el momento «Registro».</span>
                 </label>
+                {formatoSel && defFormato && baseFormato !== undefined && (
+                  <div className="grid gap-1.5 text-sm font-medium">
+                    Llenado previo del formato (opcional)
+                    <span className="text-xs font-normal text-muted-foreground">Marca lo que esta opción deja lleno al solicitante (ej. la casilla del asunto). Solo se guarda lo que cambies.</span>
+                    <div className="max-h-[50vh] overflow-y-auto rounded-[10px] border bg-muted/20 p-3">
+                      <FormatoDinamico codigo={formatoSel.codigo} revision={formatoSel.revision} modo="formulario"
+                        valor={fusionarValores(baseFormato, borrador.valoresFormato)} contexto={contextoVacio}
+                        onChange={(v) => setBorrador({ ...borrador, valoresFormato: diferenciaValores(baseFormato, v) })} />
+                    </div>
+                  </div>
+                )}
                 <label className="grid w-28 gap-1.5 text-sm font-medium">Orden
                   <Input type="number" min={1} value={borrador.orden} onChange={(e) => setBorrador({ ...borrador, orden: e.target.value })} />
                 </label>

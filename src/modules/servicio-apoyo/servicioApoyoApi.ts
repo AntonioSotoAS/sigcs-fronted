@@ -43,6 +43,8 @@ export interface OpcionServicio {
   codigoProcedimiento: string | null;
   procedimiento: { id: number; codigo: string; nombre: string; version: string } | null;
   codigoFormato: string | null;
+  /** Llenado previo del formato (ej. la casilla del asunto ya marcada) */
+  valoresFormato: Record<string, unknown> | null;
   formato: { id: number; codigo: string; revision: string; nombre: string; anexo: string | null; momento: string } | null;
 }
 
@@ -53,6 +55,7 @@ export interface OpcionServicioBody {
   areaId?: number | null;
   codigoProcedimiento?: string | null;
   codigoFormato?: string | null;
+  valoresFormato?: Record<string, unknown> | null;
   orden?: number;
   activo?: boolean;
 }

@@ -51,7 +51,8 @@ import { useGetServiciosApoyoQuery, useGetOpcionesServicioQuery } from '@/module
 import { SelectorProcedimientoDerivacion } from '@/components/solicitudes/SelectorProcedimientoDerivacion';
 import { cn } from '@/lib/utils';
 import { FormatoDinamico } from '@/formatos/FormatoDinamico';
-import { cargarFormato, validarFormato } from '@/formatos/registro';
+import { cargarFormato, useFormatoDef, validarFormato } from '@/formatos/registro';
+import { fusionarValores } from '@/formatos/prefill';
 import { useContextoFormato } from '@/formatos/contexto';
 import type { ErroresFormato } from '@/formatos/tipos';
 import { useCrearRegistroMutation, type RegistroFormato } from '@/modules/formato/api/formatoApi';
@@ -161,6 +162,12 @@ export function SolicitudesNuevaPage() {
   const sesionFirma = useRef<string | null>(null);
   const firmaCancelada = useRef(false);
   const contextoFormato = useContextoFormato(solicitudBorrador, opcionSel?.procedimiento ?? null);
+  // Valor inicial del formato: datos del usuario + lo que fija la opción (ej. casilla marcada)
+  const { def: defFormatoOpcion } = useFormatoDef(formatoOpcion?.codigo, formatoOpcion?.revision);
+  const formatoInicial = defFormatoOpcion
+    ? fusionarValores(defFormatoOpcion.valoresIniciales(contextoFormato), opcionSel?.valoresFormato)
+    : undefined;
+  const formatoEfectivo = formatoValor ?? formatoInicial;
 
   // Nombres descriptivos para renderizar en los SelectValue
   const selectedUnidadNombre = useMemo(() => {
@@ -252,7 +259,7 @@ export function SolicitudesNuevaPage() {
         toast.error('El formato de esta opción aún no está digitalizado.');
         return;
       }
-      formatoDatos = formatoValor ?? formatoDef.valoresIniciales(contextoFormato);
+      formatoDatos = formatoEfectivo ?? fusionarValores(formatoDef.valoresIniciales(contextoFormato), opcionSel?.valoresFormato);
       const e = validarFormato(formatoDef, formatoDatos);
       setFormatoErrores(e ?? undefined);
       if (e) {
@@ -596,7 +603,7 @@ export function SolicitudesNuevaPage() {
                 </CardHeader>
                 <CardContent className="p-4">
                   <FormatoDinamico codigo={formatoOpcion.codigo} revision={formatoOpcion.revision} modo="formulario"
-                    valor={formatoValor} errores={formatoErrores} contexto={contextoFormato}
+                    valor={formatoEfectivo} errores={formatoErrores} contexto={contextoFormato}
                     onChange={(v) => { setFormatoValor(v); if (formatoErrores) setFormatoErrores(undefined); }} />
                 </CardContent>
               </Card>
