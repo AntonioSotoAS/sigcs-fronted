@@ -91,9 +91,6 @@ export const ProcedureBookReaderModal: React.FC<ProcedureBookReaderModalProps> =
 
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="max-w-full break-all font-mono text-xs font-extrabold px-2 py-0.5 rounded bg-red-600 text-white tracking-wide">
-                    {procedimiento.codigo}
-                  </span>
                   <Badge
                     variant="outline"
                     className="text-[10px] uppercase font-bold text-amber-300 border-amber-500/40 bg-black/30"
@@ -201,7 +198,7 @@ export const ProcedureBookReaderModal: React.FC<ProcedureBookReaderModalProps> =
                 {pdfUrl ? (
                   <iframe
                     src={`${pdfUrl}#toolbar=1&navpanes=0&scrollbar=1`}
-                    title={`Documento ${procedimiento.codigo}`}
+                    title={`Documento ${procedimiento.nombre}`}
                     className="w-full h-full border-0 bg-zinc-100"
                   />
                 ) : (
@@ -211,7 +208,7 @@ export const ProcedureBookReaderModal: React.FC<ProcedureBookReaderModalProps> =
                       Documento PDF en proceso de digitalización
                     </h3>
                     <p className="text-xs text-zinc-500 max-w-md mt-1">
-                      El procedimiento <strong>{procedimiento.codigo}</strong> está registrado
+                      El procedimiento <strong>{procedimiento.nombre}</strong> está registrado
                       formalmente en el Sistema de Gestión de Calidad, pero su archivo PDF aún
                       no ha sido indexado en el repositorio de medios.
                     </p>
@@ -318,11 +315,8 @@ export const ProcedureBookReaderModal: React.FC<ProcedureBookReaderModalProps> =
                   className="flex items-center gap-1.5 hover:text-white transition-colors"
                 >
                   <ChevronLeft className="h-4 w-4" />
-                  <span className="hidden sm:inline font-mono font-bold">
-                    {prevProcedimiento.codigo}
-                  </span>
-                  <span className="truncate max-w-[150px] hidden md:inline">
-                    • {prevProcedimiento.nombre}
+                  <span className="truncate max-w-[180px] hidden sm:inline">
+                    {prevProcedimiento.nombre}
                   </span>
                 </button>
               )}
@@ -339,11 +333,8 @@ export const ProcedureBookReaderModal: React.FC<ProcedureBookReaderModalProps> =
                   onClick={() => onNavigateProcedimiento?.(nextProcedimiento)}
                   className="flex items-center gap-1.5 hover:text-white transition-colors"
                 >
-                  <span className="truncate max-w-[150px] hidden md:inline">
-                    {nextProcedimiento.nombre} •
-                  </span>
-                  <span className="hidden sm:inline font-mono font-bold">
-                    {nextProcedimiento.codigo}
+                  <span className="truncate max-w-[180px] hidden sm:inline">
+                    {nextProcedimiento.nombre}
                   </span>
                   <ChevronRight className="h-4 w-4" />
                 </button>

@@ -150,13 +150,6 @@ export const ProcedureBinderCard: React.FC<ProcedureBinderCardProps> = ({
 
         {/* 2. ETIQUETA INSERTADA BLANCA (Spine Card Slot) */}
         <div className="my-auto rounded-[3px] bg-white text-zinc-900 p-2.5 h-[225px] md:h-[235px] flex flex-col justify-between shadow-[inset_0_1px_3px_rgba(0,0,0,0.2),0_1px_2px_rgba(0,0,0,0.15)] border border-zinc-300/80">
-          {/* CÓDIGO DEL PROCEDIMIENTO */}
-          <div className="text-center border-b border-zinc-200 pb-1.5">
-            <p className="text-[10px] md:text-[11px] font-extrabold font-mono leading-tight text-brand-red tracking-normal break-all">
-              {procedimiento.codigo}
-            </p>
-          </div>
-
           {/* NOMBRE DEL PROCEDIMIENTO */}
           <div className="flex-1 flex items-center justify-center py-1">
             <p

@@ -187,10 +187,6 @@ export function SolicitudPdfModal({
                 </span>
               </div>
               <div>
-                <span className="text-slate-500 block text-[10px] font-bold uppercase">Prioridad:</span>
-                <span className="font-semibold text-slate-900">{solicitud.prioridad}</span>
-              </div>
-              <div>
                 <span className="text-slate-500 block text-[10px] font-bold uppercase">Fecha y hora de solicitud:</span>
                 <span className="font-mono text-slate-800">{fechaHora(solicitud.fechaSolicitud)}</span>
               </div>

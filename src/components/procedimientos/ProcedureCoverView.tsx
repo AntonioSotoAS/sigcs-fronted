@@ -126,11 +126,6 @@ export const ProcedureCoverView: React.FC<ProcedureCoverViewProps> = ({
             <h1 className="text-xl md:text-2xl font-black tracking-tight text-zinc-900 leading-tight uppercase">
               {procedimiento.nombre}
             </h1>
-            <div className="pt-2">
-              <span className="inline-block max-w-full break-all text-xl md:text-2xl font-black font-mono leading-snug text-red-600 tracking-wide">
-                {procedimiento.codigo}
-              </span>
-            </div>
           </div>
 
           {/* 3. Tabla de Metadatos Institucionales */}

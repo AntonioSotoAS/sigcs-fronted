@@ -75,6 +75,19 @@ const TAB_ANTIGUA: Record<string, GrupoFiltro> = {
   atendidas: 'en-atencion', 'mis-pendientes': 'en-atencion', cerradas: 'cierre',
 };
 
+/** Fecha local en formato yyyy-mm-dd (para los campos de fecha). */
+const isoLocal = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+const rangoMes = () => {
+  const hoy = new Date();
+  return { desde: isoLocal(new Date(hoy.getFullYear(), hoy.getMonth(), 1)), hasta: isoLocal(new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0)) };
+};
+const rangoAnio = () => {
+  const y = new Date().getFullYear();
+  return { desde: `${y}-01-01`, hasta: `${y}-12-31` };
+};
+
 export function SolicitudesPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -94,6 +107,8 @@ export function SolicitudesPage() {
   const [activeTab, setActiveTab] = useState<GrupoFiltro>(tabParam);
   const [search, setSearch] = useState('');
   const [aDerivar, setADerivar] = useState<Solicitud | null>(null);
+  // Rango de fechas: por defecto, el mes actual
+  const [rango, setRango] = useState<{ desde: string; hasta: string }>(rangoMes);
 
   // Derivar (antes en la Bandeja de área): solo el responsable del área destino o el superadmin
   const puedeDerivarSol = (sol: Solicitud) =>
@@ -153,10 +168,17 @@ export function SolicitudesPage() {
       ...bandejaArea,
       ...misPendientes,
     ];
+    const desde = rango.desde ? new Date(`${rango.desde}T00:00:00`).getTime() : -Infinity;
+    const hasta = rango.hasta ? new Date(`${rango.hasta}T23:59:59.999`).getTime() : Infinity;
     return Array.from(
       new Map(combined.map((solicitud) => [solicitud.id, solicitud])).values(),
-    ).sort((a, b) => new Date(b.fechaSolicitud).getTime() - new Date(a.fechaSolicitud).getTime());
-  }, [todasSolicitudes, misSolicitudes, bandejaArea, misPendientes]);
+    )
+      .filter((s) => {
+        const t = new Date(s.fechaSolicitud).getTime();
+        return t >= desde && t <= hasta;
+      })
+      .sort((a, b) => new Date(b.fechaSolicitud).getTime() - new Date(a.fechaSolicitud).getTime());
+  }, [todasSolicitudes, misSolicitudes, bandejaArea, misPendientes, rango]);
 
   const porGrupo = useMemo(() => {
     const grupos: Record<GrupoFiltro, Solicitud[]> = {
@@ -218,20 +240,6 @@ export function SolicitudesPage() {
     }
   };
 
-  const getPrioridadBadge = (prioridad: string) => {
-    switch (prioridad) {
-      case 'URGENTE':
-        return <span className="text-xs font-bold text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded">Urgente</span>;
-      case 'ALTA':
-        return <span className="text-xs font-semibold text-amber-600 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">Alta</span>;
-      case 'BAJA':
-        return <span className="text-xs text-slate-500 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded">Baja</span>;
-      case 'MEDIA':
-      default:
-        return <span className="text-xs font-medium text-blue-600 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded">Media</span>;
-    }
-  };
-
   const isLoadingCurrent =
     poolSolicitudes.length === 0 &&
     (isLoadingMis || isLoadingPendientes || isLoadingArea || isLoadingTodas);
@@ -272,6 +280,40 @@ export function SolicitudesPage() {
               Nueva solicitud
             </Button></>}
           />
+
+          {/* Filtro de fechas (por defecto, el mes actual) */}
+          <div className="flex flex-wrap items-end gap-3 rounded-[12px] border bg-white p-3 shadow-[0_1px_2px_rgba(16,24,40,.04)]">
+            <label className="grid gap-1 text-[11px] font-semibold text-muted-foreground">
+              Desde
+              <Input type="date" value={rango.desde} max={rango.hasta || undefined}
+                onChange={(e) => setRango((r) => ({ ...r, desde: e.target.value }))} className="h-8 w-40 text-xs" />
+            </label>
+            <label className="grid gap-1 text-[11px] font-semibold text-muted-foreground">
+              Hasta
+              <Input type="date" value={rango.hasta} min={rango.desde || undefined}
+                onChange={(e) => setRango((r) => ({ ...r, hasta: e.target.value }))} className="h-8 w-40 text-xs" />
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {([
+                ['Este mes', rangoMes()],
+                ['Este año', rangoAnio()],
+                ['Todo', { desde: '', hasta: '' }],
+              ] as const).map(([etiqueta, r]) => {
+                const activo = rango.desde === r.desde && rango.hasta === r.hasta;
+                return (
+                  <Button key={etiqueta} type="button" size="sm" variant={activo ? 'default' : 'outline'} className="h-8 text-xs"
+                    onClick={() => setRango({ desde: r.desde, hasta: r.hasta })}>
+                    {etiqueta}
+                  </Button>
+                );
+              })}
+            </div>
+            <span className="ml-auto text-[11px] text-muted-foreground">
+              {rango.desde || rango.hasta
+                ? `Mostrando del ${rango.desde ? rango.desde.split('-').reverse().join('/') : 'inicio'} al ${rango.hasta ? rango.hasta.split('-').reverse().join('/') : 'hoy'}`
+                : 'Mostrando todas las fechas'}
+            </span>
+          </div>
 
           {/* Estados: tarjetas que también filtran */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -324,12 +366,11 @@ export function SolicitudesPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-[130px]">Código</TableHead>
+                    <TableHead className="whitespace-nowrap">Fecha y hora</TableHead>
                     <TableHead>Asunto y procedimiento</TableHead>
                     <TableHead>Área destino</TableHead>
                     <TableHead>Solicitante</TableHead>
                     <TableHead>Responsable actual</TableHead>
-                    <TableHead className="w-[80px]">Prioridad</TableHead>
                     <TableHead>Estado</TableHead>
                     <TableHead className="text-right">Acción</TableHead>
                   </TableRow>
@@ -337,7 +378,7 @@ export function SolicitudesPage() {
                 <TableBody>
                   {isLoadingCurrent ? (
                     <TableRow>
-                      <TableCell colSpan={8} className="h-32 text-center">
+                      <TableCell colSpan={7} className="h-32 text-center">
                         <div className="flex flex-col items-center justify-center gap-2">
                           <Loader2 className="h-6 w-6 animate-spin text-brand-red" />
                           <span className="text-xs text-muted-foreground">Cargando solicitudes...</span>
@@ -346,17 +387,16 @@ export function SolicitudesPage() {
                     </TableRow>
                   ) : filteredList.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={8} className="h-32 text-center text-muted-foreground text-sm">
+                      <TableCell colSpan={7} className="h-32 text-center text-muted-foreground text-sm">
                         No se encontraron solicitudes en esta bandeja.
                       </TableCell>
                     </TableRow>
                   ) : (
                     filteredList.map((sol) => (
                       <TableRow key={sol.id} className="hover:bg-muted/40 cursor-pointer" onClick={() => navigate(`/inicio/solicitudes/${sol.id}`)}>
-                        <TableCell>
-                          <code className="text-xs font-mono font-bold text-brand-red bg-red-50 px-2 py-0.5 rounded border border-red-200">
-                            {sol.codigo}
-                          </code>
+                        <TableCell className="whitespace-nowrap text-xs">
+                          <span className="block font-medium text-foreground">{new Date(sol.fechaSolicitud).toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
+                          <span className="text-muted-foreground">{new Date(sol.fechaSolicitud).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}</span>
                         </TableCell>
                         <TableCell>
                           <div className="font-semibold text-foreground text-sm truncate max-w-[280px]">
@@ -386,7 +426,6 @@ export function SolicitudesPage() {
                               : 'Sin asignar'}
                           </div>
                         </TableCell>
-                        <TableCell>{getPrioridadBadge(sol.prioridad)}</TableCell>
                         <TableCell>{getEstadoBadge(sol.estado)}</TableCell>
                         <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                           {puedeDerivarSol(sol) && (

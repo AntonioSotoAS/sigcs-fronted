@@ -784,9 +784,6 @@ export function SolicitudesDetallePage() {
                       {solicitud.codigo}
                     </code>
                     {getEstadoBadge(solicitud.estado)}
-                    <Badge variant="outline" className="font-semibold text-xs">
-                      Prioridad {solicitud.prioridad}
-                    </Badge>
                   </div>
                   <h1 className="text-xl md:text-2xl font-bold text-foreground mt-2">
                     {solicitud.asunto}

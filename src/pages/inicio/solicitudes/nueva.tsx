@@ -18,6 +18,7 @@ import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Loader2,
@@ -33,10 +34,6 @@ import { skipToken } from '@reduxjs/toolkit/query';
 import {
   useGetAreasGestionQuery,
 } from '@/modules/area/api/areaApi';
-import {
-  useGetProcedimientosQuery,
-  type PaginatedProcedimientosResponse,
-} from '@/modules/procedimiento/api/procedimientoApi';
 import {
   useGetMisUnidadesGestionQuery,
 } from '@/modules/unidad-gestion/api/unidadGestionApi';
@@ -89,7 +86,6 @@ export function SolicitudesNuevaPage() {
 
   const selectedUnidadId =
     gestionId === null ? '' : String(gestionId);
-  const [selectedProcesoOrigenId, setSelectedProcesoOrigenId] = useState<string>('');
   const [selectedAreaSolicitanteId, setSelectedAreaSolicitanteId] = useState<string>(
     currentUser?.area?.id ? String(currentUser.area.id) : ''
   );
@@ -108,42 +104,9 @@ export function SolicitudesNuevaPage() {
   const jefeArea = areaSolicitanteSel?.responsable ?? null;
   const esJefe = isSuperAdmin || (!!currentUser?.id && jefeArea?.id === currentUser.id);
   const nombreJefe = jefeArea ? `${jefeArea.nombres ?? ''} ${jefeArea.apellidoPaterno ?? ''}`.trim() : '';
-  const [prioridad, setPrioridad] = useState<string>('MEDIA');
   const [asunto, setAsunto] = useState<string>('');
+  const [descripcion, setDescripcion] = useState<string>('');
 
-    const [paginaOrigen, setPaginaOrigen] = useState(1);
-
-    const puedeLeerProcedimientos =
-      tienePermiso('procedimientos.leer');
-
-    const {
-      currentData: respuestaOrigen,
-      isFetching: cargandoOrigen,
-      isError: errorOrigen,
-    } = useGetProcedimientosQuery(
-      gestionId !== null &&
-        selectedAreaSolicitanteId !== '' &&
-        puedeLeerProcedimientos
-        ? {
-          unidadGestionId: gestionId,
-          soloPrincipales: true,
-          areaId: Number(selectedAreaSolicitanteId),
-          page: paginaOrigen,
-          limit: 20,
-        }
-        : skipToken,
-    );
-
-    const datosOrigen:
-      PaginatedProcedimientosResponse | undefined =
-      respuestaOrigen;
-
-  const procesosOrigenDisponibles =
-    (datosOrigen?.items ?? []).filter(
-      (procedimiento) =>
-        procedimiento.activo &&
-        String(procedimiento.area?.id) === selectedAreaSolicitanteId,
-    );
 
   const areasDestinoApoyo = areas.filter(
     (area) => area.tipoGestion === 'APOYO',
@@ -237,31 +200,15 @@ export function SolicitudesNuevaPage() {
       return;
     }
 
-    if (
-      selectedProcesoOrigenId &&
-      (
-        cargandoOrigen ||
-        errorOrigen ||
-        !procesosOrigenDisponibles.some(
-          (procedimiento) =>
-            String(procedimiento.id) === selectedProcesoOrigenId,
-        )
-      )
-    ) {
-      toast.error('El procedimiento de origen no es válido.');
-      return;
-    }
-
     try {
       const created = await createSolicitud({
         unidadGestionId: gestionId,
-        procesoOrigenId: selectedProcesoOrigenId ? parseInt(selectedProcesoOrigenId, 10) : undefined,
         areaSolicitanteId: parseInt(selectedAreaSolicitanteId, 10),
         areaDestinoId: parseInt(selectedAreaDestinoId, 10),
         procedimientoDestinoId: esJefe ? Number(procedimientoId) : undefined,
         servicioId: servicioSel ? servicioSel.id : undefined,
         asunto: asuntoVal,
-        prioridad,
+        descripcion: descripcion.trim() || undefined,
       }).unwrap();
 
       if (created.estado === 'PENDIENTE_APROBACION' && esJefe) {
@@ -322,12 +269,12 @@ export function SolicitudesNuevaPage() {
                       1. Contexto de Origen (Dónde surge la necesidad)
                     </CardTitle>
                     <CardDescription className="text-xs mt-0.5">
-                      La Unidad de Gestión y el proceso judicial de referencia sirven como antecedente institucional.
+                      La unidad de gestión y el área desde donde haces el pedido.
                     </CardDescription>
                   </div>
                 </div>
               </CardHeader>
-              <CardContent className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+              <CardContent className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
                 <Field>
                   <FieldLabel htmlFor="unidadGestionId">Unidad de Gestión *</FieldLabel>
                   <Input
@@ -345,8 +292,6 @@ export function SolicitudesNuevaPage() {
                     value={selectedAreaSolicitanteId}
                     onChange={(value) => {
                       setSelectedAreaSolicitanteId(value);
-                      setSelectedProcesoOrigenId('');
-                      setPaginaOrigen(1);
                     }}
                     opciones={areasSolicitantesDisponibles.map((a) => ({ value: String(a.id), label: a.nombre, icono: <Building2 /> }))}
                     placeholder="Selecciona el área"
@@ -354,65 +299,6 @@ export function SolicitudesNuevaPage() {
                   />
                 </Field>
 
-                <Field>
-                  <FieldLabel htmlFor="procesoOrigenId">Proceso Origen (Referencia)</FieldLabel>
-                  <SelectBuscable
-                    id="procesoOrigenId"
-                    value={selectedProcesoOrigenId}
-                    onChange={setSelectedProcesoOrigenId}
-                    limpiable
-                    disabled={!selectedAreaSolicitanteId || !puedeLeerProcedimientos || errorOrigen}
-                    cargando={cargandoOrigen}
-                    opciones={procesosOrigenDisponibles.map((p: any) => ({ value: String(p.id), label: p.nombre, etiqueta: p.codigo, descripcion: p.version ? `Versión ${p.version}` : undefined }))}
-                    placeholder={selectedAreaSolicitanteId ? 'Opcional: procedimiento de origen' : 'Primero elige el área solicitante'}
-                    placeholderBusqueda="Buscar por código o nombre…"
-                  />
-
-                  {errorOrigen && (
-                    <p className="text-sm text-red-600">
-                      No se pudieron cargar los procedimientos de origen.
-                    </p>
-                  )}
-
-                  {selectedAreaSolicitanteId && puedeLeerProcedimientos && (
-                    <div className="mt-2 flex items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={paginaOrigen <= 1 || cargandoOrigen}
-                        onClick={() => {
-                          setSelectedProcesoOrigenId('');
-                          setPaginaOrigen((pagina) => pagina - 1);
-                        }}
-                      >
-                        Anterior
-                      </Button>
-
-                      <span className="text-xs">
-                        Página {paginaOrigen}
-                      </span>
-
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={
-                          cargandoOrigen ||
-                          errorOrigen ||
-                          !datosOrigen ||
-                          paginaOrigen >= datosOrigen.totalPages
-                        }
-                        onClick={() => {
-                          setSelectedProcesoOrigenId('');
-                          setPaginaOrigen((pagina) => pagina + 1);
-                        }}
-                      >
-                        Siguiente
-                      </Button>
-                    </div>
-                  )}
-                </Field>
               </CardContent>
             </Card>
 
@@ -526,8 +412,8 @@ export function SolicitudesNuevaPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-4 space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                  <Field className="md:col-span-3">
+                <div className="grid grid-cols-1 gap-4">
+                  <Field>
                     <FieldLabel htmlFor="asunto">Asunto del Requerimiento *</FieldLabel>
                     <Input
                       id="asunto"
@@ -541,26 +427,25 @@ export function SolicitudesNuevaPage() {
                   </Field>
 
                   <Field>
-                    <FieldLabel htmlFor="prioridad">Prioridad</FieldLabel>
-                    <SelectBuscable
-                      id="prioridad"
-                      value={prioridad}
-                      onChange={(v) => setPrioridad(v || 'MEDIA')}
-                      opciones={[
-                        { value: 'BAJA', label: 'Baja', icono: <span className="block size-2.5 rounded-full bg-[#9CA3AF]" /> },
-                        { value: 'MEDIA', label: 'Media', icono: <span className="block size-2.5 rounded-full bg-[#2563EB]" /> },
-                        { value: 'ALTA', label: 'Alta', icono: <span className="block size-2.5 rounded-full bg-[#D97706]" /> },
-                        { value: 'URGENTE', label: 'Urgente', icono: <span className="block size-2.5 rounded-full bg-[#DC2626]" /> },
-                      ]}
+                    <FieldLabel htmlFor="descripcion">Descripción (opcional)</FieldLabel>
+                    <Textarea
+                      id="descripcion"
+                      name="descripcion"
+                      value={descripcion}
+                      onChange={(e) => setDescripcion(e.target.value)}
+                      placeholder="Agrega detalles que ayuden a atender tu pedido: ubicación, equipo, desde cuándo ocurre…"
+                      rows={3}
+                      maxLength={2000}
                     />
                   </Field>
+
                 </div>
 
                 {/* Banner de confirmación de flujo institucional */}
                 <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-2.5">
                   <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
                   <p className="text-xs text-muted-foreground">
-                    La solicitud seguirá el procedimiento seleccionado y conservará su historial de atención, evidencias y conformidad. Firma PJ todavía está pendiente de integración.
+                    La solicitud seguirá el procedimiento seleccionado y conservará su historial de atención, evidencias, firmas con Firma PJ y conformidad.
                   </p>
                 </div>
               </CardContent>

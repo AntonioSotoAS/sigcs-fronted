@@ -199,7 +199,7 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
                         <span className="font-extrabold text-brand-red tracking-tight text-xs">SIGCS</span>
                       </div>
                       <div className="text-[10px] font-mono text-zinc-500 text-right leading-tight">
-                        <span className="font-bold text-zinc-800">{procedimiento.codigo}</span> • v{procedimiento.version || '1.0'}
+                        <span className="font-bold text-zinc-800">Versión {procedimiento.version || '1.0'}</span>
                       </div>
                     </div>
 
@@ -314,7 +314,7 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
         ) : (
           /* MODO LIBRO (FLIPBOOK) — el PDF se descarga igual */
           pdfUrl ? (
-            <FlipbookPdf pdfUrl={pdfUrl} titulo={`${procedimiento.codigo} · ${procedimiento.nombre}`} onDescargar={handleDownloadPdf} />
+            <FlipbookPdf pdfUrl={pdfUrl} titulo={procedimiento.nombre} onDescargar={handleDownloadPdf} />
           ) : (
             <div className="w-full h-[650px] rounded-xl overflow-hidden border shadow-lg bg-zinc-100">
               <div className="w-full h-full flex flex-col items-center justify-center text-center p-8 text-zinc-500">
@@ -366,11 +366,6 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
           Información del Procedimiento
         </h4>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-1 text-xs">
-          <div>
-            <span className="text-[10px] text-muted-foreground uppercase font-bold block">Código</span>
-            <span className="block break-all font-extrabold text-red-600 text-sm font-mono">{procedimiento.codigo}</span>
-          </div>
-
           <div>
             <span className="text-[10px] text-muted-foreground uppercase font-bold block">Versión</span>
             <span className="font-bold text-foreground font-mono">v{procedimiento.version || '1.0'}</span>
