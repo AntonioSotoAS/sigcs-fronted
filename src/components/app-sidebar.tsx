@@ -133,14 +133,22 @@ export function AppSidebar({
       const seccion = vista.seccion || 'Principal';
       const items = porSeccion.get(seccion) ?? [];
 
-      items.push({
-        title: unida ? 'Solicitudes' : vista.nombre,
-        url,
-        icon: renderLucideIcon(
-          vista.icono,
-          'h-4 w-4 shrink-0',
-        ),
-      });
+      if (url === URL_SOLICITUDES) {
+        // «Solicitudes» se divide en dos módulos: lo que envío y lo que recibe mi área.
+        items.push(
+          { title: 'Solicitudes enviadas', url: '/inicio/solicitudes/enviadas', icon: renderLucideIcon('ClipboardList', 'h-4 w-4 shrink-0') },
+          { title: 'Solicitudes recibidas', url: '/inicio/solicitudes/recibidas', icon: renderLucideIcon('Inbox', 'h-4 w-4 shrink-0') },
+        );
+      } else {
+        items.push({
+          title: vista.nombre,
+          url,
+          icon: renderLucideIcon(
+            vista.icono,
+            'h-4 w-4 shrink-0',
+          ),
+        });
+      }
 
       porSeccion.set(seccion, items);
     }

@@ -183,7 +183,9 @@ function App() {
 </Route>
 
             {/* Solicitudes y Requerimientos de Apoyo */}
-            <Route path="/inicio/solicitudes" element={<SolicitudesPage />} />
+            <Route path="/inicio/solicitudes" element={<Navigate to="/inicio/solicitudes/enviadas" replace />} />
+            <Route path="/inicio/solicitudes/enviadas" element={<SolicitudesPage key="enviadas" modo="enviadas" />} />
+            <Route path="/inicio/solicitudes/recibidas" element={<SolicitudesPage key="recibidas" modo="recibidas" />} />
             <Route
               element={
                 <RequirePermisos permisos={['solicitudes.crear']} />
@@ -196,8 +198,8 @@ function App() {
             </Route>
             <Route path="/inicio/solicitudes/:id" element={<SolicitudesDetallePage />} />
             {/* «Pendientes» se unió al módulo Solicitudes */}
-            <Route path="/inicio/solicitudes/pendientes" element={<Navigate to="/inicio/solicitudes" replace />} />
-            <Route path="/inicio/solicitudes/bandeja-area" element={<Navigate to="/inicio/solicitudes?tab=pendiente-derivar" replace />} />
+            <Route path="/inicio/solicitudes/pendientes" element={<Navigate to="/inicio/solicitudes/recibidas" replace />} />
+            <Route path="/inicio/solicitudes/bandeja-area" element={<Navigate to="/inicio/solicitudes/recibidas?tab=pendiente-derivar" replace />} />
 
             {/* Flujo Principal Jurisdiccional Segunda Sala Civil (ODBC SIJ) */}
 <Route element={<RequireVista url="/inicio/expedientes-sij" />}>

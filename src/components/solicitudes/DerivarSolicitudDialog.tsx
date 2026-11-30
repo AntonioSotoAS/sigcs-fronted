@@ -7,6 +7,7 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { useDerivarSolicitudMutation, useGetCandidatosDerivacionQuery } from "@/modules/solicitud/api/solicitudApi"
+import { useGetAsignacionesAtencionQuery } from "@/modules/servicio-apoyo/servicioApoyoApi"
 import type { Solicitud } from "@/modules/solicitud/types"
 
 /**
@@ -21,6 +22,11 @@ export function DerivarSolicitudDialog({ solicitud, onClose }: { solicitud: Soli
   const [comentario, setComentario] = useState("")
 
   const sugerido = candidatos.find((c) => c.sugerido)
+  // Responsable configurado para el procedimiento (Configuración › Servicios de apoyo)
+  const { data: asignaciones = [] } = useGetAsignacionesAtencionQuery()
+  const configurado = asignaciones
+    .find((g) => g.area.id === solicitud.areaDestino?.id)
+    ?.procedimientos.find((p) => p.codigo === solicitud.procedimientoDestino?.codigo)?.responsable ?? null
   const valor = elegido || (sugerido ? String(sugerido.id) : "")
   const seleccionado = candidatos.find((c) => String(c.id) === valor)
 
@@ -50,10 +56,10 @@ export function DerivarSolicitudDialog({ solicitud, onClose }: { solicitud: Soli
             </p>
           </div>
           <Field>
-            <FieldLabel>Ingeniero / servidor que atenderá *</FieldLabel>
+            <FieldLabel>Responsable que atenderá *</FieldLabel>
             <Select value={valor} onValueChange={(v) => setElegido(v || "")} disabled={cargando || isError}>
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Selecciona un ingeniero">
+                <SelectValue placeholder="Selecciona al responsable">
                   {seleccionado ? `${seleccionado.nombres} ${seleccionado.apellidoPaterno}` : undefined}
                 </SelectValue>
               </SelectTrigger>
@@ -68,11 +74,14 @@ export function DerivarSolicitudDialog({ solicitud, onClose }: { solicitud: Soli
             {cargando ? <p className="mt-1 text-xs text-muted-foreground">Consultando personal…</p>
               : isError ? <p className="mt-1 text-xs">No se pudo consultar el personal. <button type="button" className="underline" onClick={() => void refetch()}>Reintentar</button></p>
                 : candidatos.length === 0 ? <p className="mt-1 text-xs text-muted-foreground">No hay personal del área con permisos para atender.</p>
-                  : sugerido && seleccionado?.id === sugerido.id ? <p className="mt-1 text-xs text-emerald-700">Autocompletado: es el responsable de este procedimiento. Puedes cambiarlo.</p> : null}
+                  : sugerido && seleccionado?.id === sugerido.id ? <p className="mt-1 text-xs text-emerald-700">Autocompletado: es el responsable de este procedimiento. Puedes elegir a otra persona.</p>
+                    : sugerido ? <p className="mt-1 text-xs text-muted-foreground">El responsable del procedimiento es {sugerido.nombres} {sugerido.apellidoPaterno}; elegiste a otra persona.</p>
+                      : configurado ? <p className="mt-1 text-xs text-amber-700">El responsable del procedimiento ({configurado.nombres} {configurado.apellidoPaterno ?? ""}) no tiene permisos de atención en esta gestión, por eso no se autoseleccionó.</p>
+                        : <p className="mt-1 text-xs text-muted-foreground">Este procedimiento no tiene responsable asignado. Puedes configurarlo en Configuración › Servicios de apoyo.</p>}
           </Field>
           <Field>
             <FieldLabel>Instrucciones (opcional)</FieldLabel>
-            <Textarea rows={3} placeholder="Instrucciones para el ingeniero…" value={comentario} onChange={(e) => setComentario(e.target.value)} />
+            <Textarea rows={3} placeholder="Instrucciones para quien atenderá…" value={comentario} onChange={(e) => setComentario(e.target.value)} />
           </Field>
         </div>
         <DialogFooter>

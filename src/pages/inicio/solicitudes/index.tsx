@@ -51,9 +51,12 @@ import { DerivarSolicitudDialog } from '@/components/solicitudes/DerivarSolicitu
 
 type GrupoFiltro = 'todas' | 'pendiente-derivar' | 'derivado' | 'en-atencion' | 'cierre';
 
-/** Los estados internos del flujo se agrupan en 4 para simplificar la vista. */
+/**
+ * 4 estados para simplificar la vista. El detalle de cada paso (por aprobar, derivado al área,
+ * derivado al responsable…) se sigue viendo en la etiqueta de la columna Estado.
+ */
 const ESTADOS_GRUPO: Record<Exclude<GrupoFiltro, 'todas'>, string[]> = {
-  'pendiente-derivar': ['REGISTRADA', 'PENDIENTE_APROBACION', 'OBSERVADA_ORIGEN', 'DEVUELTA', 'PENDIENTE_DERIVACION'],
+  'pendiente-derivar': ['PENDIENTE_APROBACION', 'OBSERVADA_ORIGEN', 'DEVUELTA', 'REGISTRADA', 'PENDIENTE_DERIVACION'],
   derivado: ['ASIGNADA'],
   'en-atencion': ['EN_PROCESO', 'EN_ATENCION', 'EN_REVISION', 'OBSERVADA'],
   cierre: ['CERRADA', 'CONFORME', 'RECHAZADA'],
@@ -63,16 +66,23 @@ const grupoDeEstado = (estado: string): Exclude<GrupoFiltro, 'todas'> | null =>
   (Object.keys(ESTADOS_GRUPO) as Exclude<GrupoFiltro, 'todas'>[]).find((g) => ESTADOS_GRUPO[g].includes(estado)) ?? null;
 
 const GRUPOS: { id: GrupoFiltro; etiqueta: string; ayuda: string; icono: typeof ClipboardList; texto: string; anillo: string }[] = [
-  { id: 'todas', etiqueta: 'Todas', ayuda: 'Todas las que puedes ver', icono: ClipboardList, texto: 'text-slate-700', anillo: 'ring-slate-300' },
-  { id: 'pendiente-derivar', etiqueta: 'Pendiente de derivar', ayuda: 'Por aprobar o por derivar', icono: Clock, texto: 'text-amber-700', anillo: 'ring-amber-300' },
-  { id: 'derivado', etiqueta: 'Derivado', ayuda: 'Asignadas a un ingeniero', icono: ArrowRight, texto: 'text-purple-700', anillo: 'ring-purple-300' },
+  { id: 'todas', etiqueta: 'Todas', ayuda: 'Todas las de este módulo', icono: ClipboardList, texto: 'text-slate-700', anillo: 'ring-slate-300' },
+  { id: 'pendiente-derivar', etiqueta: 'Pendiente de derivar', ayuda: 'Por aprobar o por asignar', icono: Clock, texto: 'text-amber-700', anillo: 'ring-amber-300' },
+  { id: 'derivado', etiqueta: 'Derivado', ayuda: 'Asignadas al responsable', icono: ArrowRight, texto: 'text-purple-700', anillo: 'ring-purple-300' },
   { id: 'en-atencion', etiqueta: 'En atención', ayuda: 'Atendiéndose o por conformidad', icono: CheckCircle2, texto: 'text-blue-700', anillo: 'ring-blue-300' },
   { id: 'cierre', etiqueta: 'Cierre', ayuda: 'Cerradas o rechazadas', icono: Archive, texto: 'text-emerald-700', anillo: 'ring-emerald-300' },
 ];
 
 const TAB_ANTIGUA: Record<string, GrupoFiltro> = {
-  'pendientes-area': 'pendiente-derivar', 'bandeja-area': 'pendiente-derivar', derivadas: 'derivado',
-  atendidas: 'en-atencion', 'mis-pendientes': 'en-atencion', cerradas: 'cierre',
+  'por-aprobar': 'pendiente-derivar', 'derivado-area': 'pendiente-derivar', 'pendientes-area': 'pendiente-derivar',
+  'bandeja-area': 'pendiente-derivar', derivadas: 'derivado', atendidas: 'en-atencion', 'mis-pendientes': 'en-atencion', cerradas: 'cierre',
+};
+
+export type ModoSolicitudes = 'enviadas' | 'recibidas';
+
+const TEXTOS_MODO: Record<ModoSolicitudes, { titulo: string; descripcion: string }> = {
+  enviadas: { titulo: 'Solicitudes enviadas', descripcion: 'Lo que tú o tu área pidieron a las áreas de apoyo.' },
+  recibidas: { titulo: 'Solicitudes recibidas', descripcion: 'Lo que llega a tu área para derivar y atender.' },
 };
 
 /** Fecha local en formato yyyy-mm-dd (para los campos de fecha). */
@@ -88,7 +98,7 @@ const rangoAnio = () => {
   return { desde: `${y}-01-01`, hasta: `${y}-12-31` };
 };
 
-export function SolicitudesPage() {
+export function SolicitudesPage({ modo = 'enviadas' }: { modo?: ModoSolicitudes }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const tabRaw = searchParams.get('tab') ?? 'todas';
@@ -112,6 +122,7 @@ export function SolicitudesPage() {
 
   // Derivar (antes en la Bandeja de área): solo el responsable del área destino o el superadmin
   const puedeDerivarSol = (sol: Solicitud) =>
+    modo === 'recibidas' &&
     tienePermiso('solicitudes.derivar') &&
     sol.unidadGestion?.id === gestionId &&
     ['REGISTRADA', 'PENDIENTE_DERIVACION'].includes(sol.estado) &&
@@ -180,22 +191,38 @@ export function SolicitudesPage() {
       .sort((a, b) => new Date(b.fechaSolicitud).getTime() - new Date(a.fechaSolicitud).getTime());
   }, [todasSolicitudes, misSolicitudes, bandejaArea, misPendientes, rango]);
 
+  // Enviadas: las pidió el usuario o su área. Recibidas: llegan a su área, o las tiene / atendió él.
+  const [verTodaLaGestion, setVerTodaLaGestion] = useState(false);
+  const solicitudesModulo = useMemo(() => {
+    if (puedeLeerTodas && verTodaLaGestion) return poolSolicitudes;
+    const yo = currentUser?.id;
+    return poolSolicitudes.filter((s) => {
+      if (modo === 'enviadas') {
+        return s.solicitante?.id === yo || s.jefeSolicitante?.id === yo ||
+          (userAreaId !== undefined && s.areaSolicitante?.id === userAreaId);
+      }
+      const atendio = s.etapas?.find((e) => e.tipoPaso === 'EJECUCION')?.responsable?.id;
+      return (userAreaId !== undefined && s.areaDestino?.id === userAreaId) ||
+        s.asignadoA?.id === yo || atendio === yo || s.areaDestino?.responsable?.id === yo;
+    });
+  }, [poolSolicitudes, modo, currentUser?.id, userAreaId, puedeLeerTodas, verTodaLaGestion]);
+
   const porGrupo = useMemo(() => {
     const grupos: Record<GrupoFiltro, Solicitud[]> = {
-      todas: poolSolicitudes,
+      todas: solicitudesModulo,
       'pendiente-derivar': [],
       derivado: [],
       'en-atencion': [],
       cierre: [],
     };
-    for (const s of poolSolicitudes) {
+    for (const s of solicitudesModulo) {
       const g = grupoDeEstado(s.estado);
       if (g) grupos[g].push(s);
     }
     return grupos;
   }, [poolSolicitudes]);
 
-  const currentList = porGrupo[activeTab] ?? poolSolicitudes;
+  const currentList = porGrupo[activeTab] ?? solicitudesModulo;
 
   const filteredList = useMemo(() => {
     const q = search.toLowerCase().trim();
@@ -223,9 +250,9 @@ export function SolicitudesPage() {
         return <Badge variant="destructive">Rechazada</Badge>;
       case 'PENDIENTE_DERIVACION':
       case 'REGISTRADA':
-        return <Badge className="bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-100">Por Derivar</Badge>;
+        return <Badge className="bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-100">Derivado al área · por asignar</Badge>;
       case 'ASIGNADA':
-        return <Badge className="bg-purple-100 text-purple-800 border-purple-300 hover:bg-purple-100">Derivado</Badge>;
+        return <Badge className="bg-purple-100 text-purple-800 border-purple-300 hover:bg-purple-100">Derivado al responsable</Badge>;
       case 'EN_ATENCION':
         return <Badge className="bg-blue-100 text-blue-800 border-blue-300 hover:bg-blue-100">En atención</Badge>;
       case 'EN_REVISION':
@@ -259,7 +286,7 @@ export function SolicitudesPage() {
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden md:block" />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>Solicitudes</BreadcrumbPage>
+                  <BreadcrumbPage>{TEXTOS_MODO[modo].titulo}</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
@@ -270,15 +297,22 @@ export function SolicitudesPage() {
           {/* Header */}
           <PageHeader
             icon={<ClipboardListIcon />}
-            title="Solicitudes"
-            description="Trazabilidad completa: radicación, derivación, atención, evidencias y conformidad."
-            actions={<><Button
-              onClick={() => navigate('/inicio/solicitudes/nueva')}
-              className="gap-2"
-            >
-              <PlusIcon className="h-4 w-4" />
-              Nueva solicitud
-            </Button></>}
+            title={TEXTOS_MODO[modo].titulo}
+            description={TEXTOS_MODO[modo].descripcion}
+            actions={<>
+              {puedeLeerTodas && (
+                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-muted-foreground">
+                  <input type="checkbox" className="accent-[var(--brand-red,#a71100)]" checked={verTodaLaGestion} onChange={(e) => setVerTodaLaGestion(e.target.checked)} />
+                  Ver toda la gestión
+                </label>
+              )}
+              {modo === 'enviadas' && (
+                <Button onClick={() => navigate('/inicio/solicitudes/nueva')} className="gap-2">
+                  <PlusIcon className="h-4 w-4" />
+                  Nueva solicitud
+                </Button>
+              )}
+            </>}
           />
 
           {/* Filtro de fechas (por defecto, el mes actual) */}
@@ -370,7 +404,7 @@ export function SolicitudesPage() {
                     <TableHead>Asunto y procedimiento</TableHead>
                     <TableHead>Área destino</TableHead>
                     <TableHead>Solicitante</TableHead>
-                    <TableHead>Responsable actual</TableHead>
+                    <TableHead>Responsable</TableHead>
                     <TableHead>Estado</TableHead>
                     <TableHead className="text-right">Acción</TableHead>
                   </TableRow>
@@ -420,11 +454,22 @@ export function SolicitudesPage() {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <div className="text-xs font-medium text-foreground">
-                            {sol.asignadoA
-                              ? `${sol.asignadoA.nombres} ${sol.asignadoA.apellidoPaterno}`
-                              : 'Sin asignar'}
-                          </div>
+                          {(() => {
+                            // Cerrada: quien la atendió (etapa de atención). Abierta: quien la tiene ahora.
+                            const atendio = sol.etapas?.find((e) => e.tipoPaso === 'EJECUCION')?.responsable;
+                            const cerrada = ['CERRADA', 'CONFORME'].includes(sol.estado);
+                            const persona = cerrada ? (atendio ?? sol.asignadoA) : sol.asignadoA;
+                            return (
+                              <>
+                                <div className="text-xs font-medium text-foreground">
+                                  {persona ? `${persona.nombres} ${persona.apellidoPaterno ?? ''}` : sol.estado === 'RECHAZADA' ? '—' : 'Sin asignar'}
+                                </div>
+                                <div className="text-[11px] text-muted-foreground">
+                                  {cerrada ? 'Atendió' : persona ? 'Responsable actual' : ''}
+                                </div>
+                              </>
+                            );
+                          })()}
                         </TableCell>
                         <TableCell>{getEstadoBadge(sol.estado)}</TableCell>
                         <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>

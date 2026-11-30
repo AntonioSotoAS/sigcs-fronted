@@ -767,7 +767,7 @@ export function SolicitudesDetallePage() {
               </BreadcrumbList>
             </Breadcrumb>
           </div>
-          <Button variant="outline" size="sm" onClick={() => navigate('/inicio/solicitudes')} className="gap-1.5 text-xs">
+          <Button variant="outline" size="sm" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/inicio/solicitudes'))} className="gap-1.5 text-xs">
             <ArrowLeft className="h-3.5 w-3.5" />
             Bandeja
           </Button>
