@@ -37,7 +37,7 @@ import { DocumentosEditarPage } from "@/pages/inicio/documentos/editar"
 import { TiposDocumentoPage } from "@/pages/inicio/tipos-documento/index"
 import { AuditoriaLoginPage } from "@/pages/inicio/auditoria-login/index"
 
-import { SolicitudesPage } from "@/pages/inicio/solicitudes/index"
+import { SolicitudesPage, SolicitudesInicio } from "@/pages/inicio/solicitudes/index"
 import { SolicitudesNuevaPage } from "@/pages/inicio/solicitudes/nueva"
 import { SolicitudesDetallePage } from "@/pages/inicio/solicitudes/detalle"
 import { ExpedientesSijPage } from "@/pages/inicio/expedientes-sij"
@@ -183,8 +183,9 @@ function App() {
 </Route>
 
             {/* Solicitudes y Requerimientos de Apoyo */}
-            <Route path="/inicio/solicitudes" element={<Navigate to="/inicio/solicitudes/enviadas" replace />} />
-            <Route path="/inicio/solicitudes/enviadas" element={<SolicitudesPage key="enviadas" modo="enviadas" />} />
+            <Route path="/inicio/solicitudes" element={<SolicitudesInicio />} />
+            <Route path="/inicio/solicitudes/enviadas" element={<Navigate to="/inicio/solicitudes/requerimientos" replace />} />
+            <Route path="/inicio/solicitudes/requerimientos" element={<SolicitudesPage key="enviadas" modo="enviadas" />} />
             <Route path="/inicio/solicitudes/recibidas" element={<SolicitudesPage key="recibidas" modo="recibidas" />} />
             <Route
               element={

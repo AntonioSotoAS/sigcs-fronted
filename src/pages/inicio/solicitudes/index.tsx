@@ -2,7 +2,7 @@ import { ClipboardListIcon } from "lucide-react"
 import { PageHeader } from "@/components/ui/page-header"
 import { AppTopbar } from "@/components/app-topbar"
 import { useState, useMemo } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { SidebarProvider, SidebarTrigger, SidebarInset } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/app-sidebar';
 import {
@@ -48,6 +48,7 @@ import { skipToken } from '@reduxjs/toolkit/query';
 import { usePermisosGestion } from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
 import { esSuperadmin } from '@/modules/auth/utils/es-superadmin';
 import { DerivarSolicitudDialog } from '@/components/solicitudes/DerivarSolicitudDialog';
+import { useAreaApoyo } from '@/modules/area/hooks/useAreaApoyo';
 
 type GrupoFiltro = 'todas' | 'pendiente-derivar' | 'derivado' | 'en-atencion' | 'cierre';
 
@@ -80,9 +81,16 @@ const TAB_ANTIGUA: Record<string, GrupoFiltro> = {
 
 export type ModoSolicitudes = 'enviadas' | 'recibidas';
 
+/** /inicio/solicitudes: las áreas de apoyo van a Recibidas; las demás a Requerimientos. */
+export function SolicitudesInicio() {
+  const { esApoyo, cargando } = useAreaApoyo();
+  if (cargando) return null;
+  return <Navigate to={esApoyo ? '/inicio/solicitudes/recibidas' : '/inicio/solicitudes/requerimientos'} replace />;
+}
+
 const TEXTOS_MODO: Record<ModoSolicitudes, { titulo: string; descripcion: string }> = {
-  enviadas: { titulo: 'Solicitudes enviadas', descripcion: 'Lo que tú o tu área pidieron a las áreas de apoyo.' },
-  recibidas: { titulo: 'Solicitudes recibidas', descripcion: 'Lo que llega a tu área para derivar y atender.' },
+  enviadas: { titulo: 'Requerimientos', descripcion: 'Solicitudes de tu área a las áreas de apoyo (Informática, Logística, Gestión Humana…).' },
+  recibidas: { titulo: 'Solicitudes recibidas', descripcion: 'Requerimientos que llegan a tu área de apoyo para derivar al responsable y atender.' },
 };
 
 /** Fecha local en formato yyyy-mm-dd (para los campos de fecha). */

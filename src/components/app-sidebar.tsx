@@ -18,6 +18,7 @@ import { UnidadGestionSwitcher } from './unidad-gestion-switcher';
 import { useAppSelector } from '@/store/hooks';
 import { renderLucideIcon } from '@/lib/icon-helper';
 import { esSuperadmin } from '@/modules/auth/utils/es-superadmin';
+import { useAreaApoyo } from '@/modules/area/hooks/useAreaApoyo';
 
 import {
   useGetVistasNavegacionQuery,
@@ -68,6 +69,7 @@ export function AppSidebar({
 
   const gestionId = obtenerGestionId();
   const isSuperAdmin = esSuperadmin(user);
+  const { esApoyo } = useAreaApoyo();
 
   const omitirConsulta =
     !token || (gestionId === null && !isSuperAdmin);
@@ -134,11 +136,11 @@ export function AppSidebar({
       const items = porSeccion.get(seccion) ?? [];
 
       if (url === URL_SOLICITUDES) {
-        // «Solicitudes» se divide en dos módulos: lo que envío y lo que recibe mi área.
-        items.push(
-          { title: 'Solicitudes enviadas', url: '/inicio/solicitudes/enviadas', icon: renderLucideIcon('ClipboardList', 'h-4 w-4 shrink-0') },
-          { title: 'Solicitudes recibidas', url: '/inicio/solicitudes/recibidas', icon: renderLucideIcon('Inbox', 'h-4 w-4 shrink-0') },
-        );
+        // Áreas que no son de apoyo: «Requerimientos». Áreas de apoyo: «Solicitudes recibidas».
+        if (isSuperAdmin || !esApoyo)
+          items.push({ title: 'Requerimientos', url: '/inicio/solicitudes/requerimientos', icon: renderLucideIcon('ClipboardList', 'h-4 w-4 shrink-0') });
+        if (isSuperAdmin || esApoyo)
+          items.push({ title: 'Solicitudes recibidas', url: '/inicio/solicitudes/recibidas', icon: renderLucideIcon('Inbox', 'h-4 w-4 shrink-0') });
       } else {
         items.push({
           title: vista.nombre,
@@ -159,7 +161,7 @@ export function AppSidebar({
         items,
       }),
     );
-  }, [vistas]);
+  }, [vistas, isSuperAdmin, esApoyo]);
 
   const mensaje = 'px-5 py-3 text-sm text-white/60 group-data-[collapsible=icon]:hidden';
 
