@@ -1,6 +1,5 @@
-import { Link } from "react-router-dom"
 import { useState } from "react"
-import { Building2Icon, ArrowLeftRightIcon } from "lucide-react"
+import { Building2Icon } from "lucide-react"
 import { type UnidadGestion } from "@/modules/unidad-gestion/types"
 import { sentenceCase } from "@/lib/texto"
 
@@ -37,18 +36,10 @@ export function UnidadGestionSwitcher() {
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[0.8rem] font-semibold text-white" title={activeUnidad?.nombre}>
-            {activeUnidad?.nombre ? sentenceCase(activeUnidad.nombre) : "Sin unidad activa"}
+            {activeUnidad?.nombre ? sentenceCase(activeUnidad.nombre) : "Segunda Sala Civil"}
           </p>
           <p className="truncate font-mono text-[0.68rem] text-white/50">{activeUnidad?.codigo || "—"}</p>
         </div>
-        <Link
-          to="/seleccionar-unidad"
-          aria-label="Cambiar unidad de gestión"
-          title="Cambiar unidad de gestión"
-          className="grid size-7 shrink-0 place-items-center rounded-[8px] text-white/60 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-brand-gold/60 focus-visible:outline-none"
-        >
-          <ArrowLeftRightIcon className="size-3.5" />
-        </Link>
       </div>
     </div>
   )

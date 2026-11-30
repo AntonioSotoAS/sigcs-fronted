@@ -1,0 +1,279 @@
+/**
+ * Documentación de la Segunda Sala Civil que se muestra en Inicio.
+ * Para agregar un documento: copia el PDF en public/segunda-sala/<seccion>/
+ * y agrega una entrada aquí. El orden de este arreglo es el orden del menú.
+ */
+export interface DocSala {
+  id: string
+  titulo: string
+  descripcion?: string
+  /** PDF servido desde /public */
+  pdf?: string
+  /** Página interna (sin PDF) */
+  tipo?: "presentacion" | "panel"
+}
+
+export interface SeccionSala {
+  id: string
+  titulo: string
+  documentos: DocSala[]
+}
+
+export const DOCUMENTACION_SALA: SeccionSala[] = [
+  {
+    id: "inicio",
+    titulo: "Inicio",
+    documentos: [
+      { id: "presentacion", titulo: "Presentación", tipo: "presentacion" },
+      { id: "panel", titulo: "Panel de indicadores", tipo: "panel", descripcion: "Resumen de solicitudes, procedimientos y tareas." },
+    ],
+  },
+  {
+    id: "contexto",
+    titulo: "1. Contexto",
+    documentos: [
+      {
+        id: "contexto-organizacion",
+        titulo: "Contexto de la organización",
+        descripcion: "Cuestiones internas y externas que afectan al sistema de gestión de calidad de la Segunda Sala Civil.",
+        pdf: "/segunda-sala/contexto/contexto.pdf",
+      },
+      {
+        id: "matriz-foda",
+        titulo: "Matriz FODA",
+        descripcion: "Fortalezas, oportunidades, debilidades y amenazas de la organización — CSJ del Santa.",
+        pdf: "/segunda-sala/contexto/matriz-foda.pdf",
+      },
+    ],
+  },
+  {
+    id: "partes-interesadas",
+    titulo: "2. Partes interesadas",
+    documentos: [
+      {
+        id: "partes-interesadas",
+        titulo: "Partes interesadas",
+        descripcion: "Partes interesadas pertinentes al SGC y sus necesidades y expectativas.",
+        pdf: "/segunda-sala/partes-interesadas/partes-interesadas.pdf",
+      },
+      {
+        id: "lista-partes-interesadas",
+        titulo: "Lista de partes interesadas",
+        descripcion: "Matriz de partes interesadas del SGC — CSJ del Santa.",
+        pdf: "/segunda-sala/partes-interesadas/lista-partes-interesadas.pdf",
+      },
+    ],
+  },
+  {
+    id: "manual-calidad",
+    titulo: "3. Manual de calidad",
+    documentos: [
+      {
+        id: "manual-gestion-calidad",
+        titulo: "Manual de gestión de la calidad",
+        descripcion: "Manual del sistema de gestión de la calidad — versión 01.",
+        pdf: "/segunda-sala/manual-calidad/manual-gestion-calidad-v01.pdf",
+      },
+    ],
+  },
+  {
+    id: "mapa-procesos",
+    titulo: "4. Mapa de procesos",
+    documentos: [
+      {
+        id: "mapa-de-procesos",
+        titulo: "Mapa de procesos",
+        descripcion: "Procesos estratégicos, misionales y de apoyo del SGC y cómo se relacionan.",
+        pdf: "/segunda-sala/mapa-procesos/mapa-de-procesos.pdf",
+      },
+    ],
+  },
+  {
+    id: "politica-calidad",
+    titulo: "5. Política de calidad",
+    documentos: [
+      {
+        id: "politica-de-calidad",
+        titulo: "Política de calidad",
+        descripcion: "Compromiso de la organización con la calidad del servicio y la mejora continua.",
+        pdf: "/segunda-sala/politica-calidad/politica-de-calidad.pdf",
+      },
+    ],
+  },
+  {
+    id: "riesgos",
+    titulo: "6. Riesgos y oportunidades",
+    documentos: [
+      {
+        id: "riesgos-sig",
+        titulo: "SIG y Alta Dirección",
+        descripcion: "Matriz de riesgos y oportunidades — SIG y Alta Dirección.",
+        pdf: "/segunda-sala/riesgos/sig-alta-direccion.pdf",
+      },
+      {
+        id: "riesgos-gestion",
+        titulo: "Gestión",
+        descripcion: "Matriz de riesgos y oportunidades — Gestión.",
+        pdf: "/segunda-sala/riesgos/gestion.pdf",
+      },
+      {
+        id: "riesgos-operativo",
+        titulo: "Operativo",
+        descripcion: "Matriz de riesgos y oportunidades — Operativo.",
+        pdf: "/segunda-sala/riesgos/operativo.pdf",
+      },
+      {
+        id: "riesgos-logistica",
+        titulo: "Logística",
+        descripcion: "Matriz de riesgos y oportunidades — Logística.",
+        pdf: "/segunda-sala/riesgos/logistica.pdf",
+      },
+      {
+        id: "riesgos-rrhh",
+        titulo: "Recursos Humanos",
+        descripcion: "Matriz de riesgos y oportunidades — Recursos Humanos.",
+        pdf: "/segunda-sala/riesgos/recursos-humanos.pdf",
+      },
+      {
+        id: "riesgos-formato",
+        titulo: "Formato P-SGC-10-F01",
+        descripcion: "Formato en blanco de la matriz de riesgos y oportunidades (P-SGC-10-F01).",
+        pdf: "/segunda-sala/riesgos/formato-p-sgc-10-f01.pdf",
+      },
+    ],
+  },
+  {
+    id: "objetivos",
+    titulo: "7. Objetivos de calidad",
+    documentos: [
+      {
+        id: "plan-objetivos-gestion",
+        titulo: "Plan de calidad de objetivos de gestión",
+        descripcion: "Objetivos de calidad, metas, indicadores y responsables — versión 02.",
+        pdf: "/segunda-sala/objetivos/plan-objetivos-gestion-v02.pdf",
+      },
+    ],
+  },
+  {
+    id: "recursos-ti",
+    titulo: "8. Recursos TI",
+    documentos: [
+      {
+        id: "ti-mantenimiento-equipos",
+        titulo: "Mantenimiento de equipos informáticos",
+        descripcion: "Procedimiento de mantenimiento preventivo y correctivo de equipos informáticos.",
+        pdf: "/segunda-sala/recursos-ti/mantenimiento-equipos.pdf",
+      },
+      {
+        id: "ti-requerimiento-asignacion",
+        titulo: "Requerimiento y asignación de equipos informáticos",
+        descripcion: "Procedimiento para requerir, asignar o reasignar equipos informáticos.",
+        pdf: "/segunda-sala/recursos-ti/requerimiento-asignacion-equipos.pdf",
+      },
+    ],
+  },
+  {
+    id: "control-documentos",
+    titulo: "9. Control de documentos",
+    documentos: [
+      {
+        id: "instructivo-elaboracion-documentos",
+        titulo: "Instructivo de elaboración de documentos",
+        descripcion: "Cómo elaborar, codificar y dar formato a los documentos del SGC.",
+        pdf: "/segunda-sala/control-documentos/instructivo-elaboracion-documentos.pdf",
+      },
+      {
+        id: "control-de-documentos",
+        titulo: "Procedimiento de control de documentos",
+        descripcion: "Elaboración, revisión, aprobación, distribución y actualización de los documentos del SGC.",
+        pdf: "/segunda-sala/control-documentos/control-de-documentos.pdf",
+      },
+      {
+        id: "control-de-registros",
+        titulo: "Procedimiento de control de registros",
+        descripcion: "Identificación, almacenamiento, protección, conservación y disposición de los registros.",
+        pdf: "/segunda-sala/control-documentos/control-de-registros.pdf",
+      },
+    ],
+  },
+  {
+    id: "control-operacional",
+    titulo: "10. Control operacional",
+    documentos: [
+      {
+        id: "l-gpjsc-01",
+        titulo: "L-GPJSC-01 · Calificación, evaluación y resolución de expedientes en apelación",
+        descripcion: "Lineamientos para calificar, evaluar y resolver los expedientes elevados en apelación.",
+        pdf: "/segunda-sala/control-operacional/l-gpjsc-01.pdf",
+      },
+      {
+        id: "l-gpjsc-02",
+        titulo: "L-GPJSC-02 · Notificación y remisión de documentos",
+        descripcion: "Lineamientos de notificación y remisión de documentos de la Sala.",
+        pdf: "/segunda-sala/control-operacional/l-gpjsc-02.pdf",
+      },
+      {
+        id: "l-gpjsc-03",
+        titulo: "L-GPJSC-03 · Atención de escritos y oficios",
+        descripcion: "Lineamientos para la atención de escritos y oficios.",
+        pdf: "/segunda-sala/control-operacional/l-gpjsc-03.pdf",
+      },
+      {
+        id: "l-gpjsc-04",
+        titulo: "L-GPJSC-04 · Vista de la causa",
+        descripcion: "Lineamientos de vista de la causa de los expedientes elevados en apelación.",
+        pdf: "/segunda-sala/control-operacional/l-gpjsc-04.pdf",
+      },
+      {
+        id: "pa-gpjsc-01",
+        titulo: "PA-GPJSC-01 · Gestión de procesos de medidas de protección",
+        descripcion: "Pautas de gestión de procesos judiciales de medidas de protección en violencia familiar.",
+        pdf: "/segunda-sala/control-operacional/pa-gpjsc-01.pdf",
+      },
+    ],
+  },
+  {
+    id: "requisitos",
+    titulo: "11. Requisitos (quejas)",
+    documentos: [
+      {
+        id: "atencion-de-quejas",
+        titulo: "Procedimiento de atención de quejas",
+        descripcion: "Recepción, registro, atención y respuesta de las quejas de los usuarios.",
+        pdf: "/segunda-sala/requisitos/atencion-de-quejas.pdf",
+      },
+    ],
+  },
+  {
+    id: "productos-externos",
+    titulo: "12. Productos suministrados externamente (Logística)",
+    documentos: [
+      {
+        id: "procedimiento-de-compra",
+        titulo: "Procedimiento de compra",
+        descripcion: "Control de los productos y servicios suministrados externamente (Logística).",
+        pdf: "/segunda-sala/productos-externos/procedimiento-de-compra.pdf",
+      },
+    ],
+  },
+  {
+    id: "servicio-no-conforme",
+    titulo: "13. Servicio no conforme",
+    documentos: [
+      {
+        id: "procedimiento-servicio-no-conforme",
+        titulo: "Procedimiento de control del producto / servicio no conforme",
+        descripcion: "Identificación, registro y tratamiento de los servicios no conformes.",
+        pdf: "/segunda-sala/servicio-no-conforme/procedimiento-servicio-no-conforme.pdf",
+      },
+      {
+        id: "formato-servicio-no-conforme",
+        titulo: "Formato de servicio no conforme",
+        descripcion: "Formato para registrar un servicio no conforme.",
+        pdf: "/segunda-sala/servicio-no-conforme/formato-servicio-no-conforme.pdf",
+      },
+    ],
+  },
+]
+
+export const DOC_INICIAL = "presentacion"

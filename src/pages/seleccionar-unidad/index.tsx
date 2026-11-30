@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { useGetMisUnidadesGestionQuery } from "@/modules/unidad-gestion/api/unidadGestionApi"
 import { type UnidadGestion } from "@/modules/unidad-gestion/types"
@@ -55,6 +55,19 @@ export default function SeleccionarUnidadPage() {
     toast.success(`Unidad activa: ${autorizada.nombre}`)
     navigate('/inicio', { replace: true })
   }
+
+  // El sistema trabaja solo con la Segunda Sala Civil: se ingresa directo, sin elegir unidad.
+  const unidadSala =
+    unidades.find((u) => u.activo && u.codigo === 'UG-SALA-02') ??
+    unidades.find((u) => u.activo)
+  const ingresoAutomatico = useRef(false)
+  useEffect(() => {
+    if (ingresoAutomatico.current || isFetching || isError || !unidadSala) return
+    ingresoAutomatico.current = true
+    localStorage.setItem('active_unidad_gestion', JSON.stringify(unidadSala))
+    dispatch(baseApi.util.resetApiState())
+    navigate('/inicio', { replace: true })
+  }, [unidadSala, isFetching, isError, dispatch, navigate])
 
   const handleContinueWithoutUnidad = () => {
     if (!isSuperAdmin) {

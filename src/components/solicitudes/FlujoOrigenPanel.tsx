@@ -178,7 +178,7 @@ export function FlujoOrigenPanel({ solicitud }: { solicitud: Solicitud }) {
         <div className="flex items-start gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-red-50 text-brand-red"><ClipboardCheckIcon className="h-5 w-5" /></span>
           <div>
-            <h3 className="text-[0.95rem] font-bold text-brand-ink">{propia ? "Completa y envía tu solicitud" : "Revisión del jefe de área"}</h3>
+            <h3 className="text-[0.95rem] font-bold text-brand-ink">{propia ? "Completa y envía tu solicitud" : "Revisión del (Jefe/Coordinador/Administrador)"}</h3>
             <p className="text-xs text-brand-slate">
               {propia
                 ? `Elige el procedimiento, llena sus formatos y envíala a ${solicitud.areaDestino.nombre}.`

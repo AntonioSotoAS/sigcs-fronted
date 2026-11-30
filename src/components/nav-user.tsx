@@ -13,7 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { ChevronDownIcon, LogOutIcon, RefreshCwIcon, DownloadIcon } from "lucide-react"
+import { ChevronDownIcon, LogOutIcon, DownloadIcon } from "lucide-react"
 import { sentenceCase } from "@/lib/texto"
 import { useAppDispatch, useAppSelector } from "@/store/hooks"
 import { logout } from "@/modules/auth/store/authSlice"
@@ -75,11 +75,6 @@ export function NavUser({
 
   const activeUser = freshUser || cachedUser
 
-  const isSuperAdmin = (() => {
-    const rolNombre = activeUser?.rol?.nombre?.toUpperCase() || "";
-    return rolNombre === "SUPERADMIN";
-  })();
-
   const getFullFileUrl = (path?: string) => {
     if (!path) return ""
     if (path.startsWith("http://") || path.startsWith("https://")) return path
@@ -113,11 +108,6 @@ export function NavUser({
       return (parts[0][0] + parts[1][0]).toUpperCase()
     }
     return str.slice(0, 2).toUpperCase() || "US"
-  }
-
-  const handleCambiarUnidad = () => {
-    localStorage.removeItem("active_unidad_gestion")
-    navigate("/seleccionar-unidad")
   }
 
   const handleLogout = () => {
@@ -170,12 +160,6 @@ export function NavUser({
           <DropdownMenuItem onClick={handleInstallPWA} className="cursor-pointer">
             <DownloadIcon className="mr-2 h-4 w-4" />
             Instalar aplicación
-          </DropdownMenuItem>
-        )}
-        {isSuperAdmin && (
-          <DropdownMenuItem onClick={handleCambiarUnidad} className="cursor-pointer">
-            <RefreshCwIcon className="mr-2 h-4 w-4" />
-            Cambiar unidad de gestión
           </DropdownMenuItem>
         )}
         <DropdownMenuItem
