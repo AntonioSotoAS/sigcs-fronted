@@ -4,6 +4,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-d
 import { LoginPage } from "@/pages/auth/login"
 import SeleccionarUnidadPage from "@/pages/seleccionar-unidad/index"
 import { Dashboard } from "@/pages/inicio/index"
+import { OrganigramaPage } from "@/pages/inicio/organigrama"
 import { CronogramasPage } from "@/pages/inicio/cronogramas/index"
 import { TareasPage } from "@/pages/inicio/tareas/index"
 import { UsuariosPage } from "@/pages/inicio/usuarios/index"
@@ -60,6 +61,7 @@ function App() {
 
           <Route element={<RequireUnidadGestion />}>
             <Route path="/inicio" element={<Dashboard />} />
+            <Route path="/inicio/organigrama" element={<OrganigramaPage />} />
 <Route element={<RequirePermisos permisos={['procedimientos.leer']} />}>
             <Route path="/inicio/estructura-areas" element={<EstructuraAreasPage />} />
 </Route>
