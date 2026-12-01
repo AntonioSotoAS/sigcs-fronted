@@ -20,6 +20,9 @@ export interface CreateUsuarioDto {
   apellidoPaterno: string;
   apellidoMaterno: string;
   fotoUrl?: string;
+  escalafon?: string;
+  dependencia?: string;
+  cargo?: string;
   password?: string;
   rolId: number;
   areaId?: number | null;
@@ -35,6 +38,9 @@ export interface UpdateUsuarioDto {
   apellidoPaterno?: string;
   apellidoMaterno?: string;
   fotoUrl?: string;
+  escalafon?: string;
+  dependencia?: string;
+  cargo?: string;
   password?: string;
   rolId?: number;
   areaId?: number | null;

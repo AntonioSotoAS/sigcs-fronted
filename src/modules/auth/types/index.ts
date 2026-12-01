@@ -19,6 +19,10 @@ export interface Usuario {
   apellidoPaterno: string;
   apellidoMaterno: string;
   fotoUrl?: string;
+  /** Datos laborales (se usan para autocompletar los formatos) */
+  escalafon?: string | null;
+  dependencia?: string | null;
+  cargo?: string | null;
   rol: Rol;
   area?: Area;
   activo: boolean;

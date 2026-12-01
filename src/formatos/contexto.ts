@@ -33,6 +33,9 @@ export function useContextoFormato(
             dni: usuario.dni,
             correo: usuario.correoInstitucional,
             area: usuario.area?.nombre,
+            escalafon: usuario.escalafon ?? undefined,
+            dependencia: usuario.dependencia ?? undefined,
+            cargo: usuario.cargo ?? undefined,
           }
         : undefined,
       solicitud: solicitud

@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Separator } from "@/components/ui/separator"
-import { PencilIcon, User, Mail, Phone, ShieldCheck, Building2, CreditCard, Calendar } from "lucide-react"
+import { PencilIcon, User, Mail, Phone, Briefcase, ShieldCheck, Building2, CreditCard, Calendar } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import type { Usuario } from "@/modules/usuario/types"
 
@@ -105,6 +105,15 @@ export function UsuarioDetalleModal({ open, onOpenChange, usuario }: UsuarioDeta
               <div>
                 <p className="text-xs text-muted-foreground font-medium">Teléfono / Contacto</p>
                 <p className="font-medium text-foreground">{usuario.telefono || "No especificado"}</p>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3 p-3 border rounded-lg bg-card">
+              <Briefcase className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
+              <div className="grid gap-1">
+                <p className="text-xs text-muted-foreground font-medium">Cargo · Dependencia · Escalafón</p>
+                <p className="font-medium text-foreground">{usuario.cargo || "Sin cargo"}</p>
+                <p className="text-xs text-muted-foreground">{usuario.dependencia || "Sin dependencia"} · Escalafón {usuario.escalafon || "—"}</p>
               </div>
             </div>
 

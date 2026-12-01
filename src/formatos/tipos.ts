@@ -28,6 +28,9 @@ export interface ContextoFormato {
     dni?: string
     correo?: string
     area?: string
+    escalafon?: string
+    dependencia?: string
+    cargo?: string
   }
   solicitud?: {
     id?: number

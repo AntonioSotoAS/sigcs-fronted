@@ -59,6 +59,9 @@ export function CreateUsuarioForm({ className, ...props }: React.ComponentProps<
     const apellidoMaterno = (formData.get("apellidoMaterno") as string || "").toUpperCase().trim();
     const correoInstitucional = formData.get("correoInstitucional") as string;
     const telefono = formData.get("telefono") as string;
+    const escalafon = ((formData.get("escalafon") as string) || "").trim();
+    const dependencia = ((formData.get("dependencia") as string) || "").trim();
+    const cargo = ((formData.get("cargo") as string) || "").trim();
     const password = formData.get("password") as string;
 
     if (!dni || dni.length !== 8) {
@@ -89,6 +92,9 @@ export function CreateUsuarioForm({ className, ...props }: React.ComponentProps<
         apellidoMaterno,
         correoInstitucional,
         telefono,
+        escalafon: escalafon || undefined,
+        dependencia: dependencia || undefined,
+        cargo: cargo || undefined,
         password,
         fotoUrl: uploadedFotoUrl || undefined,
         rolId: parseInt(rolId, 10),
@@ -150,6 +156,21 @@ export function CreateUsuarioForm({ className, ...props }: React.ComponentProps<
               <Field>
                 <FieldLabel htmlFor="telefono">Teléfono</FieldLabel>
                 <Input id="telefono" name="telefono" placeholder="Número de contacto" disabled={isLoading} />
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor="cargo">Cargo</FieldLabel>
+                <Input id="cargo" name="cargo" maxLength={150} placeholder="Ej. Asistente judicial" disabled={isLoading} />
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor="dependencia">Dependencia</FieldLabel>
+                <Input id="dependencia" name="dependencia" maxLength={150} placeholder="Oficina o dependencia donde labora" disabled={isLoading} />
+              </Field>
+
+              <Field>
+                <FieldLabel htmlFor="escalafon">Escalafón</FieldLabel>
+                <Input id="escalafon" name="escalafon" maxLength={50} placeholder="Código de escalafón" disabled={isLoading} />
               </Field>
 
               <Field>
