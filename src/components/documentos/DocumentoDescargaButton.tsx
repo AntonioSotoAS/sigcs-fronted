@@ -31,5 +31,5 @@ export function DocumentoDescargaButton({ documentoId, indice, nombre }: {
             toast.error('No se pudo descargar el archivo. Comprueba tus permisos y la disponibilidad del documento.');
         }
     };
-    return <Button type="button" variant="outline" size="sm" disabled={isLoading || !contexto.puede('documentos.leer')} onClick={() => void ejecutar()} title={`Descargar ${nombre}`} className="gap-1.5">{isLoading ? <Loader2 className="h-4 w-4 animate-spin"/> : <Download className="h-4 w-4"/>}Descargar</Button>;
+    return <Button type="button" variant="outline" size="sm" disabled={isLoading || !contexto.puede('documentos.leer')} onClick={() => void ejecutar()} title={`Descargar ${nombre}`} className="gap-1.5">{isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}Descargar</Button>;
 }

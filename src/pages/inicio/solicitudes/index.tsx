@@ -142,7 +142,7 @@ export function SolicitudesPage({ modo = 'enviadas' }: { modo?: ModoSolicitudes 
     isFetching: isLoadingMis,
   } = useGetMisSolicitudesQuery(
     gestionId !== null &&
-    tienePermiso('solicitudes.leer_propias')
+      tienePermiso('solicitudes.leer_propias')
       ? gestionId
       : skipToken,
   );
@@ -152,7 +152,7 @@ export function SolicitudesPage({ modo = 'enviadas' }: { modo?: ModoSolicitudes 
     isFetching: isLoadingPendientes,
   } = useGetMisPendientesQuery(
     gestionId !== null &&
-    tienePermiso('solicitudes.leer_pendientes')
+      tienePermiso('solicitudes.leer_pendientes')
       ? gestionId
       : skipToken,
   );
@@ -162,12 +162,12 @@ export function SolicitudesPage({ modo = 'enviadas' }: { modo?: ModoSolicitudes 
     isFetching: isLoadingArea,
   } = useGetBandejaAreaQuery(
     gestionId !== null &&
-    userAreaId !== undefined &&
-    tienePermiso('solicitudes.leer_bandeja')
+      userAreaId !== undefined &&
+      tienePermiso('solicitudes.leer_bandeja')
       ? {
-          unidadGestionId: gestionId,
-          areaId: userAreaId,
-        }
+        unidadGestionId: gestionId,
+        areaId: userAreaId,
+      }
       : skipToken,
   );
 
@@ -249,7 +249,7 @@ export function SolicitudesPage({ modo = 'enviadas' }: { modo?: ModoSolicitudes 
   const getEstadoBadge = (estado: string) => {
     switch (estado) {
       case 'PENDIENTE_APROBACION':
-        return <Badge className="bg-sky-100 text-sky-800 border-sky-300 hover:bg-sky-100">Por aprobar (jefe)</Badge>;
+        return <Badge className="bg-sky-100 text-sky-800 border-sky-300 hover:bg-sky-100">Por aprobar</Badge>;
       case 'OBSERVADA_ORIGEN':
         return <Badge className="bg-orange-100 text-orange-800 border-orange-300 hover:bg-orange-100">Observada por el jefe</Badge>;
       case 'DEVUELTA':
@@ -258,7 +258,7 @@ export function SolicitudesPage({ modo = 'enviadas' }: { modo?: ModoSolicitudes 
         return <Badge variant="destructive">Rechazada</Badge>;
       case 'PENDIENTE_DERIVACION':
       case 'REGISTRADA':
-        return <Badge className="bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-100">Derivado al área · por asignar</Badge>;
+        return <Badge className="bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-100">Derivado para atención</Badge>;
       case 'ASIGNADA':
         return <Badge className="bg-purple-100 text-purple-800 border-purple-300 hover:bg-purple-100">Derivado al responsable</Badge>;
       case 'EN_ATENCION':
