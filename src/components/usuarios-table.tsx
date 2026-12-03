@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import {
   Table,
   TableBody,
@@ -9,7 +9,11 @@ import {
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { MoreHorizontalIcon, PencilIcon, Trash2Icon, EyeIcon, Loader2, KeyRoundIcon } from "lucide-react"
+import { MoreHorizontalIcon, PencilIcon, Trash2Icon, EyeIcon, Loader2, KeyRoundIcon, SearchIcon, XIcon } from "lucide-react"
+import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { useGetAreasQuery } from "@/modules/area/api/areaApi"
+import { useGetRolesQuery } from "@/modules/rol/api/rolApi"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useGetUsuariosQuery, useDeleteUsuarioMutation, useResetPasswordUsuarioMutation } from "@/modules/usuario/api/usuarioApi"
 import { useNavigate } from "react-router-dom"
@@ -17,11 +21,43 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import toast from "react-hot-toast"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { UsuarioDetalleModal } from "@/components/usuario-detalle-modal"
-import type { Usuario } from "@/modules/usuario/types"
+import type { Usuario, FiltrosUsuarios } from "@/modules/usuario/types"
+import { useFotoUsuario } from "@/modules/usuario/useFotoUsuario"
+
+function FotoAvatar({ user }: { user: Usuario }) {
+  const src = useFotoUsuario(user.id, user.fotoUrl)
+  return src ? <AvatarImage src={src} alt="" className="object-cover" /> : null
+}
 
 export function UsuariosTable() {
   const navigate = useNavigate();
-  const { data: usuarios = [], isLoading, isError } = useGetUsuariosQuery();
+  const [busqueda, setBusqueda] = useState("");
+  const [busquedaDebounced, setBusquedaDebounced] = useState("");
+  const [areaFiltro, setAreaFiltro] = useState("todas");
+  const [rolFiltro, setRolFiltro] = useState("todos");
+  const [estadoFiltro, setEstadoFiltro] = useState("todos");
+
+  useEffect(() => {
+    const t = setTimeout(() => setBusquedaDebounced(busqueda), 300);
+    return () => clearTimeout(t);
+  }, [busqueda]);
+
+  const filtros = useMemo<FiltrosUsuarios>(() => ({
+    q: busquedaDebounced || undefined,
+    areaId: areaFiltro === "todas" ? undefined : areaFiltro === "sin" ? 0 : Number(areaFiltro),
+    rolId: rolFiltro === "todos" ? undefined : Number(rolFiltro),
+    activo: estadoFiltro === "todos" ? undefined : estadoFiltro === "activo",
+  }), [busquedaDebounced, areaFiltro, rolFiltro, estadoFiltro]);
+
+  const hayFiltros = !!busqueda || areaFiltro !== "todas" || rolFiltro !== "todos" || estadoFiltro !== "todos";
+  const limpiarFiltros = () => {
+    setBusqueda(""); setBusquedaDebounced(""); setAreaFiltro("todas"); setRolFiltro("todos"); setEstadoFiltro("todos");
+  };
+
+  const { data: usuarios = [], isLoading, isFetching, isError } = useGetUsuariosQuery(filtros);
+  const { data: areas = [] } = useGetAreasQuery();
+  const { data: roles = [] } = useGetRolesQuery();
+  const areasOrdenadas = useMemo(() => [...areas].sort((a, b) => a.nombre.localeCompare(b.nombre)), [areas]);
   const [deleteUsuario, { isLoading: isDeleting }] = useDeleteUsuarioMutation();
   const [resetPassword, { isLoading: isResetting }] = useResetPasswordUsuarioMutation();
 
@@ -83,23 +119,110 @@ export function UsuariosTable() {
     }
   }
 
+  const barraFiltros = (
+    <div className="flex flex-col gap-3 md:flex-row md:items-center">
+      <div className="relative flex-1 md:max-w-md">
+        <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          value={busqueda}
+          onChange={(e) => setBusqueda(e.target.value)}
+          placeholder="Buscar por nombre, DNI, username, correo o cargo..."
+          className="pl-9 pr-9 bg-card"
+        />
+        {busqueda && (
+          <button
+            type="button"
+            onClick={() => setBusqueda("")}
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+            aria-label="Limpiar búsqueda"
+          >
+            <XIcon className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+
+      <Select value={areaFiltro} onValueChange={(v) => v != null && setAreaFiltro(v)}>
+        <SelectTrigger className="w-full md:w-56 bg-card">
+          <SelectValue>
+            {areaFiltro === "todas" ? "Todas las áreas" : areaFiltro === "sin" ? "Sin área" : areas.find(a => String(a.id) === areaFiltro)?.nombre ?? "Área"}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="todas">Todas las áreas</SelectItem>
+          <SelectItem value="sin">Sin área</SelectItem>
+          {areasOrdenadas.map((a) => (
+            <SelectItem key={a.id} value={String(a.id)}>{a.nombre}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      <Select value={rolFiltro} onValueChange={(v) => v != null && setRolFiltro(v)}>
+        <SelectTrigger className="w-full md:w-40 bg-card">
+          <SelectValue>
+            {rolFiltro === "todos" ? "Todos los roles" : roles.find(r => String(r.id) === rolFiltro)?.nombre ?? "Rol"}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="todos">Todos los roles</SelectItem>
+          {roles.map((r) => (
+            <SelectItem key={r.id} value={String(r.id)}>{r.nombre}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      <Select value={estadoFiltro} onValueChange={(v) => v != null && setEstadoFiltro(v)}>
+        <SelectTrigger className="w-full md:w-36 bg-card">
+          <SelectValue>
+            {estadoFiltro === "todos" ? "Todos" : estadoFiltro === "activo" ? "Activos" : "Inactivos"}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="todos">Todos</SelectItem>
+          <SelectItem value="activo">Activos</SelectItem>
+          <SelectItem value="inactivo">Inactivos</SelectItem>
+        </SelectContent>
+      </Select>
+
+      <div className="flex items-center gap-2 md:ml-auto">
+        {isFetching && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+        <span className="text-sm text-muted-foreground whitespace-nowrap">
+          {usuarios.length} usuario{usuarios.length === 1 ? "" : "s"}
+        </span>
+        {hayFiltros && (
+          <Button variant="ghost" size="sm" onClick={limpiarFiltros} className="gap-1">
+            <XIcon className="h-4 w-4" />
+            Limpiar
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center h-64 border rounded-md bg-card">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div className="flex flex-col gap-4">
+        {barraFiltros}
+        <div className="flex justify-center items-center h-64 border rounded-md bg-card">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
       </div>
     );
   }
 
   if (isError) {
     return (
-      <div className="flex justify-center items-center h-64 border rounded-md bg-card">
-        <p className="text-destructive">Error al cargar usuarios. Intenta nuevamente.</p>
+      <div className="flex flex-col gap-4">
+        {barraFiltros}
+        <div className="flex justify-center items-center h-64 border rounded-md bg-card">
+          <p className="text-destructive">Error al cargar usuarios. Intenta nuevamente.</p>
+        </div>
       </div>
     );
   }
 
   return (
+    <div className="flex flex-col gap-4">
+    {barraFiltros}
     <div className="rounded-md border bg-card">
       <Table>
         <TableHeader>
@@ -119,7 +242,7 @@ export function UsuariosTable() {
           {usuarios.length === 0 ? (
             <TableRow>
               <TableCell colSpan={9} className="h-24 text-center">
-                No hay usuarios disponibles.
+                {hayFiltros ? "Ningún usuario coincide con los filtros." : "No hay usuarios disponibles."}
               </TableCell>
             </TableRow>
           ) : (
@@ -133,7 +256,7 @@ export function UsuariosTable() {
                       className="h-8 w-8 border cursor-pointer hover:ring-2 hover:ring-brand-red/50 transition-all"
                       onClick={() => handleOpenDetail(user)}
                     >
-                      
+                      <FotoAvatar user={user} />
                       <AvatarFallback className="bg-red-50 text-brand-red font-semibold text-xs">
                         {getInitials(user.nombres, user.apellidoPaterno)}
                       </AvatarFallback>
@@ -217,6 +340,7 @@ export function UsuariosTable() {
         isDangerous={true}
         isLoading={isDeleting}
       />
+    </div>
     </div>
   )
 }

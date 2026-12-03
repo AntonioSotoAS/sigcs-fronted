@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import type React from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Checkbox } from "@/components/ui/checkbox";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useGetRolesQuery } from "@/modules/rol/api/rolApi";
-import { useGetUsuarioQuery, useUpdateUsuarioMutation } from "@/modules/usuario/api/usuarioApi";
+import { useGetUsuarioQuery, useUpdateUsuarioMutation, useSubirFotoUsuarioMutation, useEliminarFotoUsuarioMutation } from "@/modules/usuario/api/usuarioApi";
+import { useFotoUsuario } from "@/modules/usuario/useFotoUsuario";
 import { AreaCombobox } from "@/components/area-combobox";
 import { useNavigate, useParams } from "react-router-dom";
 import { Camera, Loader2, Trash2, User } from "lucide-react";
@@ -30,16 +31,18 @@ export function EditUsuarioForm({ usuarioId: propUsuarioId, className, ...props 
 
   const { data: roles = [], isLoading: isLoadingRoles } = useGetRolesQuery();
   const [updateUsuario, { isLoading: isUpdating }] = useUpdateUsuarioMutation();
-  const isUploadingMedia = false;
+  const [subirFoto, { isLoading: isUploadingMedia }] = useSubirFotoUsuarioMutation();
+  const [eliminarFoto, { isLoading: isDeletingFoto }] = useEliminarFotoUsuarioMutation();
+  const fotoInputRef = useRef<HTMLInputElement>(null);
 
   const [rolId, setRolId] = useState<string>("");
   const [areaId, setAreaId] = useState<number | undefined>();
   const [activo, setActivo] = useState(true);
 
   // Foto state
-  const [fotoFile, setFotoFile] = useState<File | null>(null);
   const [fotoPreview, setFotoPreview] = useState<string | null>(null);
   const [fotoUrl, setFotoUrl] = useState<string | null>(null);
+  const fotoServidor = useFotoUsuario(usuario?.id, fotoUrl);
 
   useEffect(() => {
     if (usuario) {
@@ -50,32 +53,42 @@ export function EditUsuarioForm({ usuarioId: propUsuarioId, className, ...props 
     }
   }, [usuario]);
 
-  const isLoading = isUpdating || isUploadingMedia;
+  const isLoading = isUpdating || isUploadingMedia || isDeletingFoto;
 
-  const getFullFileUrl = (path: string) => {
-    if (!path) return "";
-    if (path.startsWith("http://") || path.startsWith("https://")) return path;
-    const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
-    const cleanPath = path.startsWith("/") ? path : `/${path}`;
-    return `${baseUrl}${cleanPath}`;
-  };
-
-  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      setFotoFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setFotoPreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !usuario) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      toast.error("La foto debe ser JPG, PNG o WEBP");
+      return;
+    }
+    if (file.size > 3 * 1024 * 1024) {
+      toast.error("La foto no puede superar los 3 MB");
+      return;
+    }
+    const preview = URL.createObjectURL(file);
+    setFotoPreview(preview);
+    try {
+      const r = await subirFoto({ id: usuario.id, file }).unwrap();
+      setFotoUrl(r.fotoUrl);
+      toast.success("Foto actualizada");
+    } catch (error: any) {
+      setFotoPreview(null);
+      toast.error(error?.data?.message || "No se pudo subir la foto");
     }
   };
 
-  const handleRemovePhoto = () => {
-    setFotoFile(null);
-    setFotoPreview(null);
-    setFotoUrl(null);
+  const handleRemovePhoto = async () => {
+    if (!usuario) return;
+    try {
+      await eliminarFoto(usuario.id).unwrap();
+      setFotoPreview(null);
+      setFotoUrl(null);
+      toast.success("Foto eliminada");
+    } catch (error: any) {
+      toast.error(error?.data?.message || "No se pudo eliminar la foto");
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -105,10 +118,6 @@ export function EditUsuarioForm({ usuarioId: propUsuarioId, className, ...props 
     }
 
     try {
-      let finalFotoUrl = fotoUrl;
-
-
-
       await updateUsuario({
         id: usuario.id,
         data: {
@@ -122,7 +131,6 @@ export function EditUsuarioForm({ usuarioId: propUsuarioId, className, ...props 
           escalafon,
           dependencia,
           cargo,
-          fotoUrl: finalFotoUrl || undefined,
           rolId: rolId ? parseInt(rolId, 10) : undefined,
           areaId: areaId ?? null,
           activo,
@@ -155,7 +163,8 @@ export function EditUsuarioForm({ usuarioId: propUsuarioId, className, ...props 
     );
   }
 
-  const currentDisplayPhoto = fotoPreview || (fotoUrl ? getFullFileUrl(fotoUrl) : "");
+  const currentDisplayPhoto = fotoPreview || fotoServidor || "";
+  const iniciales = `${usuario.nombres?.[0] ?? ""}${usuario.apellidoPaterno?.[0] ?? ""}`.toUpperCase() || "US";
 
   return (
     <Card className={cn("w-full max-w-4xl mx-auto shadow-xs", className)} {...props}>
@@ -167,7 +176,38 @@ export function EditUsuarioForm({ usuarioId: propUsuarioId, className, ...props 
       </CardHeader>
       <CardContent>
         <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
-          <p className="text-sm text-muted-foreground">La carga de nuevas fotos requiere un endpoint propio de usuario. Los datos personales y roles se guardan normalmente.</p>
+          <div className="flex flex-col sm:flex-row items-center gap-4 rounded-xl border p-4">
+            <div className="relative">
+              <Avatar className="h-24 w-24 border-2 border-brand-red/30 shadow-sm">
+                {currentDisplayPhoto && <AvatarImage src={currentDisplayPhoto} alt="Foto de perfil" className="object-cover" />}
+                <AvatarFallback className="bg-red-100 text-brand-red font-bold text-2xl">
+                  {iniciales || <User className="h-8 w-8" />}
+                </AvatarFallback>
+              </Avatar>
+              {(isUploadingMedia || isDeletingFoto) && (
+                <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40">
+                  <Loader2 className="h-6 w-6 animate-spin text-white" />
+                </div>
+              )}
+            </div>
+            <div className="flex flex-col items-center sm:items-start gap-2">
+              <p className="text-sm font-medium">Foto de perfil</p>
+              <p className="text-xs text-muted-foreground">JPG, PNG o WEBP · máximo 3 MB. Se guarda al instante.</p>
+              <div className="flex gap-2">
+                <Button type="button" variant="outline" size="sm" className="gap-2" disabled={isLoading} onClick={() => fotoInputRef.current?.click()}>
+                  <Camera className="h-4 w-4" />
+                  {currentDisplayPhoto ? "Cambiar foto" : "Subir foto"}
+                </Button>
+                {(fotoUrl || fotoPreview) && (
+                  <Button type="button" variant="ghost" size="sm" className="gap-2 text-destructive hover:text-destructive" disabled={isLoading} onClick={handleRemovePhoto}>
+                    <Trash2 className="h-4 w-4" />
+                    Quitar
+                  </Button>
+                )}
+              </div>
+              <input ref={fotoInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handlePhotoChange} />
+            </div>
+          </div>
           <FieldGroup>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field>

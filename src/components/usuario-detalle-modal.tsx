@@ -2,6 +2,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { useFotoUsuario } from "@/modules/usuario/useFotoUsuario"
 import { Separator } from "@/components/ui/separator"
 import { PencilIcon, User, Mail, Phone, Briefcase, ShieldCheck, Building2, CreditCard, Calendar } from "lucide-react"
 import { useNavigate } from "react-router-dom"
@@ -15,6 +16,7 @@ interface UsuarioDetalleModalProps {
 
 export function UsuarioDetalleModal({ open, onOpenChange, usuario }: UsuarioDetalleModalProps) {
   const navigate = useNavigate()
+  const fotoSrc = useFotoUsuario(usuario?.id, usuario?.fotoUrl)
 
   if (!usuario) return null
 
@@ -60,7 +62,7 @@ export function UsuarioDetalleModal({ open, onOpenChange, usuario }: UsuarioDeta
           {/* TARJETA SUPERIOR DE PERFIL */}
           <div className="flex flex-col sm:flex-row items-center gap-4 p-4 border rounded-xl bg-gradient-to-br from-red-50/50 via-background to-muted/20">
             <Avatar className="h-20 w-20 border-2 border-brand-red/30 shadow-md shrink-0">
-              
+              {fotoSrc && <AvatarImage src={fotoSrc} alt="" className="object-cover" />}
               <AvatarFallback className="bg-red-100 text-brand-red font-bold text-lg">
                 {getInitials(usuario.nombres, usuario.apellidoPaterno)}
               </AvatarFallback>

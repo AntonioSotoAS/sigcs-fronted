@@ -15,10 +15,13 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { UsuariosTable } from "@/components/usuarios-table"
 import { useNavigate } from "react-router-dom"
-import { PlusIcon } from "lucide-react"
+import { PlusIcon, FileSpreadsheetIcon } from "lucide-react"
+import { useState } from "react"
+import { ImportarUsuariosDialog } from "@/components/importar-usuarios-dialog"
 
 export function UsuariosPage() {
   const navigate = useNavigate();
+  const [importarOpen, setImportarOpen] = useState(false);
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -50,12 +53,16 @@ export function UsuariosPage() {
             icon={<UsersIcon />}
             title="Usuarios"
             description="Cuentas de acceso, datos personales y área asignada."
-            actions={<><Button onClick={() => navigate('/inicio/usuarios/nuevo')} className="gap-2">
+            actions={<><Button variant="outline" onClick={() => setImportarOpen(true)} className="gap-2">
+              <FileSpreadsheetIcon className="h-4 w-4" />
+              Importar Excel
+            </Button><Button onClick={() => navigate('/inicio/usuarios/nuevo')} className="gap-2">
               <PlusIcon className="h-4 w-4" />
               Crear usuario
             </Button></>}
           />
           <UsuariosTable />
+          <ImportarUsuariosDialog open={importarOpen} onOpenChange={setImportarOpen} />
         </div>
       </SidebarInset>
     </SidebarProvider>

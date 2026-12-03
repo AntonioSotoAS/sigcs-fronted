@@ -46,3 +46,18 @@ export interface UpdateUsuarioDto {
   areaId?: number | null;
   activo?: boolean;
 }
+
+export interface ResultadoImportacionUsuarios {
+  totalFilas: number;
+  creados: number;
+  errores: { fila: number; dni?: string; motivo: string }[];
+  usuariosCreados: { fila: number; dni: string; username: string; nombre: string }[];
+}
+
+export interface FiltrosUsuarios {
+  q?: string;
+  /** 0 = sin área */
+  areaId?: number;
+  rolId?: number;
+  activo?: boolean;
+}

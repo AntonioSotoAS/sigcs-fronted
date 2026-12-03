@@ -1,10 +1,19 @@
 import { baseApi } from '@/store/api/baseApi';
-import type { Usuario, CreateUsuarioDto, UpdateUsuarioDto } from '../types';
+import type { Usuario, CreateUsuarioDto, UpdateUsuarioDto, ResultadoImportacionUsuarios, FiltrosUsuarios } from '../types';
 
 export const usuarioApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getUsuarios: builder.query<Usuario[], void>({
-      query: () => '/usuario',
+    getUsuarios: builder.query<Usuario[], FiltrosUsuarios | void>({
+      query: (filtros) => {
+        const params: Record<string, string> = {};
+        if (filtros) {
+          if (filtros.q?.trim()) params.q = filtros.q.trim();
+          if (filtros.areaId !== undefined) params.areaId = String(filtros.areaId);
+          if (filtros.rolId !== undefined) params.rolId = String(filtros.rolId);
+          if (filtros.activo !== undefined) params.activo = String(filtros.activo);
+        }
+        return { url: '/usuario', params };
+      },
       providesTags: ['Usuario'],
     }),
     getUsuario: builder.query<Usuario, number>({
@@ -41,6 +50,26 @@ export const usuarioApi = baseApi.injectEndpoints({
         body: data,
       }),
     }),
+    importarUsuarios: builder.mutation<ResultadoImportacionUsuarios, File>({
+      query: (file) => {
+        const body = new FormData();
+        body.append('file', file);
+        return { url: '/usuario/importacion', method: 'POST', body };
+      },
+      invalidatesTags: ['Usuario'],
+    }),
+    subirFotoUsuario: builder.mutation<{ fotoUrl: string }, { id: number; file: File }>({
+      query: ({ id, file }) => {
+        const body = new FormData();
+        body.append('foto', file);
+        return { url: `/usuario/${id}/foto`, method: 'POST', body };
+      },
+      invalidatesTags: (r, e, { id }) => ['Usuario', { type: 'Usuario', id }],
+    }),
+    eliminarFotoUsuario: builder.mutation<{ message: string }, number>({
+      query: (id) => ({ url: `/usuario/${id}/foto`, method: 'DELETE' }),
+      invalidatesTags: (r, e, id) => ['Usuario', { type: 'Usuario', id }],
+    }),
     deleteUsuario: builder.mutation<void, number>({
       query: (id) => ({
         url: `/usuario/${id}`,
@@ -59,4 +88,7 @@ export const {
   useResetPasswordUsuarioMutation,
   useCambiarPasswordMutation,
   useDeleteUsuarioMutation,
+  useImportarUsuariosMutation,
+  useSubirFotoUsuarioMutation,
+  useEliminarFotoUsuarioMutation,
 } = usuarioApi;
