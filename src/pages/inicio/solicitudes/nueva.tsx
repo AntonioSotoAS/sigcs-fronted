@@ -576,6 +576,21 @@ export function SolicitudesNuevaPage() {
 
                 </div>
 
+                {formatoOpcion && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-dashed border-brand-red/30 bg-red-50/40 p-3">
+                    <div className="flex items-center gap-2 text-sm text-brand-ink">
+                      <FileSignature className="h-4 w-4 shrink-0 text-brand-red" />
+                      <span>
+                        Se generará el <strong>{formatoOpcion.anexo ? `${formatoOpcion.anexo} · ` : ''}{formatoOpcion.nombre}</strong> con tus datos, listo para firmar.
+                      </span>
+                    </div>
+                    <Button type="button" variant="outline" className="gap-2" onClick={() => setVerPrevia(true)}>
+                      <EyeIcon className="h-4 w-4" />
+                      Ver documento a firmar
+                    </Button>
+                  </div>
+                )}
+
                 {/* Banner de confirmación de flujo institucional */}
                 <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-2.5">
                   <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
@@ -586,8 +601,8 @@ export function SolicitudesNuevaPage() {
               </CardContent>
             </Card>
 
-            {/* 4. Formato digital de la opción (se llena aquí y se firma al registrar) */}
-            {formatoOpcion && (
+            {/* Formato digital: se autocompleta y no se muestra; solo aparece si falta algún dato al enviar */}
+            {formatoOpcion && (formatoErrores || formatoValor !== undefined) && (
               <Card className="border shadow-xs">
                 <CardHeader className="bg-muted/30 py-3 px-4 border-b">
                   <CardTitle className="text-sm font-semibold flex items-center gap-2">
@@ -595,7 +610,7 @@ export function SolicitudesNuevaPage() {
                     {n(4)}. {formatoOpcion.anexo ? `${formatoOpcion.anexo} · ` : ''}{formatoOpcion.nombre}
                   </CardTitle>
                   <CardDescription className="text-xs mt-0.5">
-                    Llénalo ahora. Al enviar la solicitud quedará registrado y lo firmarás con Firma PJ.
+                    Falta completar algunos datos del formato. Corrígelos y vuelve a enviar.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="p-4">
