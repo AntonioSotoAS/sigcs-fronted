@@ -64,6 +64,8 @@ function Formulario({ valor, onChange, soloLectura, errores }: PropsFormulario<D
         {err(errores, "asunto") && <p className="text-xs text-destructive">{err(errores, "asunto")}</p>}
       </Seccion>
 
+      {/* Personal a atender: se autocompleta con los datos del usuario; solo aparece si falta algún dato */}
+      {(["apellidosNombres", "documentoIdentidad", "dependencia", "fecha"] as const).some((k) => err(errores, k)) && (
       <Seccion titulo="Personal a atender" descripcion="Datos de la persona para quien se solicita la atención. Se completan con tus datos; cámbialos si es otra persona.">
         <div className="grid gap-4 md:grid-cols-2">
           <Texto etiqueta="Apellidos y nombres *" valor={valor.apellidosNombres} soloLectura={soloLectura}
@@ -79,6 +81,7 @@ function Formulario({ valor, onChange, soloLectura, errores }: PropsFormulario<D
             error={err(errores, "fecha")} onChange={(v) => set({ fecha: v })} />
         </div>
       </Seccion>
+      )}
     </div>
   )
 }

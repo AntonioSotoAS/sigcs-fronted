@@ -1,5 +1,5 @@
 import { SelectBuscable } from '@/components/ui/select-buscable';
-import { ClipboardPlusIcon } from "lucide-react"
+import { ClipboardPlusIcon, EyeIcon } from "lucide-react"
 import { PageHeader } from "@/components/ui/page-header"
 import { AppTopbar } from "@/components/app-topbar"
 import { useState, useMemo, useRef } from 'react';
@@ -105,6 +105,8 @@ export function SolicitudesNuevaPage() {
     : areas.filter(
       (area) => area.id === currentUser?.area?.id,
     );
+  const mostrarOrigen = !currentUser?.area?.id;
+  const n = (num: number) => (mostrarOrigen ? num : num - 1);
   const [selectedAreaDestinoId, setSelectedAreaDestinoId] = useState<string>('');
   const [servicioId, setServicioId] = useState<string>('');
   const [opcionId, setOpcionId] = useState<string>('');
@@ -158,6 +160,7 @@ export function SolicitudesNuevaPage() {
   const { firmar, cancelar: cancelarFirma } = useFirmaPJ();
   const [firmando, setFirmando] = useState<{ registro: RegistroFormato; titulo: string } | null>(null);
   const [mensajeFirma, setMensajeFirma] = useState('');
+  const [verPrevia, setVerPrevia] = useState(false);
   const hojaFirma = useRef<HTMLDivElement>(null);
   const sesionFirma = useRef<string | null>(null);
   const firmaCancelada = useRef(false);
@@ -216,7 +219,10 @@ export function SolicitudesNuevaPage() {
     }
 
     const formData = new FormData(e.currentTarget);
-    const asuntoVal = (formData.get('asunto') as string)?.trim() || asunto;
+    const asuntoAuto = [opcionSel?.nombre ?? servicioSel?.nombre, selectedAreaDestinoNombre]
+      .filter(Boolean)
+      .join(' - ');
+    const asuntoVal = (opcionSel ? asuntoAuto : '') || (formData.get('asunto') as string)?.trim() || asunto.trim() || asuntoAuto;
 
     if (!selectedUnidadId || !selectedAreaSolicitanteId || !selectedAreaDestinoId) {
       toast.error('Por favor selecciona la Unidad y el Área Destino.');
@@ -369,8 +375,9 @@ export function SolicitudesNuevaPage() {
             description="Elige el área de apoyo y el procedimiento para registrar tu requerimiento."
           />
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* 1. Contexto de Origen */}
+          <form id="form-nueva-solicitud" onSubmit={handleSubmit} className="space-y-6">
+            {/* 1. Contexto de Origen (oculto: se usa el área del usuario) */}
+            {mostrarOrigen && (
             <Card className="border shadow-xs">
               <CardHeader className="bg-muted/30 py-3 px-4 border-b">
                 <div className="flex items-start justify-between">
@@ -412,13 +419,14 @@ export function SolicitudesNuevaPage() {
 
               </CardContent>
             </Card>
+            )}
 
             {/* 2. Área destino y servicio (trabajador) o procedimiento (jefe) */}
             <Card className="border shadow-xs">
               <CardHeader className="bg-muted/30 py-3 px-4 border-b">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
                   <GitBranch className="h-4 w-4 text-brand-red" />
-                  {esJefe ? '2. ¿A qué área y procedimiento va dirigida?' : '2. ¿Qué necesitas y de qué área?'}
+                  {n(2)}. {esJefe ? '¿A qué área y procedimiento va dirigida?' : '¿Qué necesitas y de qué área?'}
                 </CardTitle>
                 <CardDescription className="text-xs">
                   {esJefe
@@ -543,7 +551,7 @@ export function SolicitudesNuevaPage() {
               <CardHeader className="bg-muted/30 py-3 px-4 border-b">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
                   <Layers className="h-4 w-4 text-brand-red" />
-                  3. Detalle y motivo del requerimiento
+                  {n(3)}. Detalle y motivo del requerimiento
                 </CardTitle>
                 <CardDescription className="text-xs">
                   Describe puntualmente lo que requieres para que el área resuelva y cierre tu atención con total precisión.
@@ -551,18 +559,7 @@ export function SolicitudesNuevaPage() {
               </CardHeader>
               <CardContent className="p-4 space-y-4">
                 <div className="grid grid-cols-1 gap-4">
-                  <Field>
-                    <FieldLabel htmlFor="asunto">Asunto del Requerimiento *</FieldLabel>
-                    <Input
-                      id="asunto"
-                      name="asunto"
-                      value={asunto}
-                      onChange={(e) => setAsunto(e.target.value)}
-                      placeholder="ej. Requerimiento de 2 tóners negros para impresora de secretaría"
-                      maxLength={255}
-                      required
-                    />
-                  </Field>
+                  <input type="hidden" name="asunto" value={asunto} />
 
                   <Field>
                     <FieldLabel htmlFor="descripcion">Descripción (opcional)</FieldLabel>
@@ -595,7 +592,7 @@ export function SolicitudesNuevaPage() {
                 <CardHeader className="bg-muted/30 py-3 px-4 border-b">
                   <CardTitle className="text-sm font-semibold flex items-center gap-2">
                     <FileSignature className="h-4 w-4 text-brand-red" />
-                    4. {formatoOpcion.anexo ? `${formatoOpcion.anexo} · ` : ''}{formatoOpcion.nombre}
+                    {n(4)}. {formatoOpcion.anexo ? `${formatoOpcion.anexo} · ` : ''}{formatoOpcion.nombre}
                   </CardTitle>
                   <CardDescription className="text-xs mt-0.5">
                     Llénalo ahora. Al enviar la solicitud quedará registrado y lo firmarás con Firma PJ.
@@ -605,6 +602,12 @@ export function SolicitudesNuevaPage() {
                   <FormatoDinamico codigo={formatoOpcion.codigo} revision={formatoOpcion.revision} modo="formulario"
                     valor={formatoEfectivo} errores={formatoErrores} contexto={contextoFormato}
                     onChange={(v) => { setFormatoValor(v); if (formatoErrores) setFormatoErrores(undefined); }} />
+                  <div className="mt-4 flex justify-end">
+                    <Button type="button" variant="outline" className="gap-2" onClick={() => setVerPrevia(true)}>
+                      <EyeIcon className="h-4 w-4" />
+                      Ver documento a firmar
+                    </Button>
+                  </div>
                 </CardContent>
               </Card>
             )}
@@ -654,6 +657,29 @@ export function SolicitudesNuevaPage() {
                 firmaCancelada.current = true;
                 if (sesionFirma.current) void cancelarFirma(sesionFirma.current);
               }}>Cancelar firma</Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+        {/* Vista previa del documento que se firmará */}
+        <Dialog open={verPrevia && !!formatoOpcion} onOpenChange={setVerPrevia}>
+          <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-5xl">
+            <DialogHeader>
+              <DialogTitle>Vista previa del documento</DialogTitle>
+              <DialogDescription>
+                Así quedará el documento que firmarás con Firma PJ al enviar la solicitud.
+              </DialogDescription>
+            </DialogHeader>
+            {formatoOpcion && (
+              <DocumentoImprimible codigo={formatoOpcion.codigo} revision={formatoOpcion.revision}
+                valor={formatoEfectivo} contexto={contextoFormato} mostrarBoton={false} />
+            )}
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => setVerPrevia(false)}>Cerrar</Button>
+              <Button type="submit" form="form-nueva-solicitud" className="gap-2" disabled={isSubmitting || !!firmando}
+                onClick={() => setVerPrevia(false)}>
+                <FileSignature className="h-4 w-4" />
+                Firmar con Firma PJ
+              </Button>
             </div>
           </DialogContent>
         </Dialog>
