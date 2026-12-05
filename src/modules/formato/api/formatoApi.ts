@@ -135,6 +135,9 @@ export const formatoApi = baseApi.injectEndpoints({
       query: (procedimientoId) => `/procedimiento/${procedimientoId}/formatos-historicos`,
       providesTags: [{ type: "FormatoDigital", id: "HISTORICOS" }],
     }),
+    getPermisosHistorico: builder.query<{ puedeSubir: boolean; puedeRetirar: boolean }, number>({
+      query: (procedimientoId) => `/procedimiento/${procedimientoId}/formatos-historicos/permisos`,
+    }),
     subirHistorico: builder.mutation<FormatoHistorico, { procedimientoId: number; data: FormData }>({
       query: ({ procedimientoId, data }) => ({ url: `/procedimiento/${procedimientoId}/formatos-historicos`, method: "POST", body: data }),
       invalidatesTags: [{ type: "FormatoDigital", id: "HISTORICOS" }],
@@ -158,6 +161,7 @@ export const formatoApi = baseApi.injectEndpoints({
 
 export const {
   useGetHistoricosQuery,
+  useGetPermisosHistoricoQuery,
   useSubirHistoricoMutation,
   useRetirarHistoricoMutation,
   useIniciarFirmaMutation,

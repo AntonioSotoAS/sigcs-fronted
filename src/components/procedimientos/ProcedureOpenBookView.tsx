@@ -1,4 +1,7 @@
 import { RegistrosProcedimientoPanel } from '@/components/procedimientos/RegistrosProcedimientoPanel';
+import { FormatosHistoricosPanel } from '@/components/procedimientos/FormatosHistoricosPanel';
+import { useGetHistoricosQuery } from '@/modules/formato/api/formatoApi';
+import { Archive } from 'lucide-react';
 import { useGetSolicitudesProcedimientoQuery } from '@/modules/solicitud/api/solicitudApi';
 import { FlipbookPdf } from '@/components/procedimientos/FlipbookPdf';
 import { HistorialVersiones } from '@/components/procedimientos/VersionesProcedimiento';
@@ -44,7 +47,8 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
 }) => {
   const {descargar}=useArchivoAutorizado();
   const {pdfUrl,pdfError}=usePdfProcedimiento(procedimiento?.id, Boolean(procedimiento.pathPdf));
-  const [activeTab, setActiveTab] = useState<'procedimiento' | 'formatos' | 'registros' | 'historial'>('procedimiento');
+  const [activeTab, setActiveTab] = useState<'procedimiento' | 'formatos' | 'registros' | 'historicos' | 'historial'>('procedimiento');
+  const { data: historicos = [] } = useGetHistoricosQuery(procedimiento.id);
   // Cantidad de solicitudes cerradas con este procedimiento (si el usuario puede verlas)
   const { data: registrosCerrados } = useGetSolicitudesProcedimientoQuery({ procedimientoId: procedimiento.id, estado: 'CERRADAS' });
   const cantidadRegistros = registrosCerrados?.length;
@@ -161,6 +165,18 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
         >
           <FileText className="h-3.5 w-3.5" />
           <span>Registros{cantidadRegistros !== undefined ? ` (${cantidadRegistros})` : ''}</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('historicos')}
+          className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-2 ${
+            activeTab === 'historicos'
+              ? 'bg-red-600 text-white shadow-sm'
+              : 'text-muted-foreground hover:bg-muted/60'
+          }`}
+        >
+          <Archive className="h-3.5 w-3.5" />
+          <span>Históricos ({historicos.length})</span>
         </button>
 
         <button
@@ -355,6 +371,9 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
       ) : activeTab === 'registros' ? (
         /* PESTAÑA REGISTROS: solicitudes atendidas con este procedimiento */
         <RegistrosProcedimientoPanel procedimientoId={procedimiento.id} />
+      ) : activeTab === 'historicos' ? (
+        /* PESTAÑA HISTÓRICOS: PDF escaneados; suben el jefe del área y quien administra */
+        <FormatosHistoricosPanel procedimiento={procedimiento} puedeSubir={false} />
       ) : (
         /* PESTAÑA HISTORIAL DE VERSIONES */
         <HistorialVersiones procedimiento={procedimiento} />

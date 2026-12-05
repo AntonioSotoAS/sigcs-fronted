@@ -4,6 +4,7 @@ import { ArchiveIcon, DownloadIcon, EyeIcon, FileUpIcon, LoaderCircleIcon, PlusI
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { CheckCircle2Icon, CircleAlertIcon } from "lucide-react"
 import { SectionCard } from "@/components/ui/section-card"
 import { EmptyState } from "@/components/ui/empty-state"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
@@ -11,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import {
   useGetFormatosProcedimientoQuery,
   useGetHistoricosQuery,
+  useGetPermisosHistoricoQuery,
   useRetirarHistoricoMutation,
   useSubirHistoricoMutation,
   type FormatoHistorico,
@@ -28,6 +30,21 @@ const fecha = (iso: string) => {
 const tamano = (b: number) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`)
 const sinTildes = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
 
+/** Fecha del documento: se lee del final del nombre del archivo (… - DD-MM-AAAA.pdf). */
+const fechaDeNombre = (t: string) => {
+  const valida = (a: number, m: number, d: number) => {
+    const f = new Date(Date.UTC(a, m - 1, d))
+    return f.getUTCFullYear() === a && f.getUTCMonth() === m - 1 && f.getUTCDate() === d
+      ? `${a}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`
+      : null
+  }
+  // Se lee de atrás hacia adelante: la fecha va al final del nombre
+  const dma = [...t.matchAll(/(\d{1,2})[-_.](\d{1,2})[-_.](\d{4})/g)].map((m) => ({ i: m.index ?? 0, f: valida(Number(m[3]), Number(m[2]), Number(m[1])) }))
+  const amd = [...t.matchAll(/(\d{4})[-_.](\d{1,2})[-_.](\d{1,2})/g)].map((m) => ({ i: m.index ?? 0, f: valida(Number(m[1]), Number(m[2]), Number(m[3])) }))
+  const ultima = [...dma, ...amd].filter((x) => x.f).sort((a, b) => b.i - a.i)[0]
+  return ultima?.f ?? null
+}
+
 /**
  * Formatos llenados y firmados a mano antes del sistema, escaneados en PDF.
  * Un PDF puede traer varios anexos. Solo lectura: evidencia para auditoría.
@@ -41,6 +58,10 @@ export function FormatosHistoricosPanel({
   puedeSubir: boolean
 }) {
   const { data: historicos = [], isLoading } = useGetHistoricosQuery(procedimiento.id)
+  // Subir: quien administra procedimientos o el jefe del área. Retirar: solo quien administra.
+  const { data: permisos } = useGetPermisosHistoricoQuery(procedimiento.id)
+  const puedeRetirar = puedeSubir || !!permisos?.puedeRetirar
+  const puedeCargar = puedeSubir || !!permisos?.puedeSubir
   const [retirar, { isLoading: retirando }] = useRetirarHistoricoMutation()
   const { descargar } = useArchivoAutorizado()
   const [abierto, setAbierto] = useState(false)
@@ -78,9 +99,9 @@ export function FormatosHistoricosPanel({
       flush
       title={<span className="flex items-center gap-2"><ArchiveIcon className="h-4 w-4 text-brand-red" />Formatos históricos (escaneados)</span>}
       description="Anexos llenados y firmados a mano antes del sistema. Cada PDF puede contener varios anexos. Solo lectura, para consulta y auditoría."
-      action={puedeSubir ? (
+      action={puedeCargar ? (
         <Button size="sm" className="gap-1.5" onClick={() => setAbierto(true)}>
-          <PlusIcon className="h-4 w-4" /> Subir PDF histórico
+          <PlusIcon className="h-4 w-4" /> Subir PDF históricos
         </Button>
       ) : undefined}
     >
@@ -109,7 +130,7 @@ export function FormatosHistoricosPanel({
           <EmptyState
             icon={<ArchiveIcon />}
             title="Sin formatos históricos"
-            description={puedeSubir ? "Sube los PDF escaneados de los anexos que se llenaban a mano." : "Aún no se han subido PDF escaneados."}
+            description={puedeCargar ? "Sube los PDF escaneados de los anexos que se llenaban a mano." : "Aún no se han subido PDF escaneados."}
           />
         </div>
       ) : !visibles.length ? (
@@ -151,7 +172,7 @@ export function FormatosHistoricosPanel({
                 <Button variant="ghost" size="icon" aria-label="Descargar" onClick={() => descargar(`/formatos-historicos/${h.id}/pdf`, h.nombreArchivo)}>
                   <DownloadIcon className="h-4 w-4" />
                 </Button>
-                {puedeSubir && (
+                {puedeRetirar && (
                   <Button variant="ghost" size="icon" aria-label="Retirar" onClick={() => setPorRetirar(h)}>
                     <Trash2Icon className="h-4 w-4 text-destructive" />
                   </Button>
@@ -178,6 +199,8 @@ export function FormatosHistoricosPanel({
   )
 }
 
+type Item = { archivo: File; anexoId: number | null; fecha: string | null; estado: "listo" | "subiendo" | "ok" | "error"; errorServidor: string | null }
+
 function SubirHistoricoDialog({
   procedimiento,
   onClose,
@@ -186,65 +209,110 @@ function SubirHistoricoDialog({
   onClose: () => void
 }) {
   const { data: formatos = [], isLoading: cargandoFormatos } = useGetFormatosProcedimientoQuery({ procedimientoId: procedimiento.id })
-  const [subir, { isLoading: subiendo }] = useSubirHistoricoMutation()
+  const [subir] = useSubirHistoricoMutation()
   const inputRef = useRef<HTMLInputElement>(null)
-  const [archivo, setArchivo] = useState<File | null>(null)
+  const [items, setItems] = useState<Item[]>([])
   const [arrastrando, setArrastrando] = useState(false)
-  const [titulo, setTitulo] = useState("")
-  const [fechaDoc, setFechaDoc] = useState("")
-  const [fechaHasta, setFechaHasta] = useState("")
   const [observacion, setObservacion] = useState("")
-  const [marcados, setMarcados] = useState<number[]>([])
+  const [subiendo, setSubiendo] = useState(false)
+  // Anexo de la carga: se aplica a todos los PDF (cada uno se puede cambiar)
+  const [anexoCarga, setAnexoCarga] = useState<number | null>(null)
 
-  const elegir = (f: File | undefined | null) => {
-    if (!f) return
-    if (f.type !== "application/pdf" && !f.name.toLowerCase().endsWith(".pdf")) {
-      toast.error("Solo se aceptan archivos PDF.")
-      return
-    }
-    if (f.size > MAX_MB * 1024 * 1024) {
-      toast.error(`El PDF supera los ${MAX_MB} MB.`)
-      return
-    }
-    setArchivo(f)
-    if (!titulo.trim()) setTitulo(f.name.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").trim())
+  const etiquetaAnexo = (id: number | null) => {
+    const f = formatos.find((x) => x.id === id)
+    return f ? `${f.anexo ? `${f.anexo} · ` : ""}${f.codigo} — ${f.nombre}` : ""
+  }
+  const errorDe = (it: Item) => {
+    if (it.errorServidor) return it.errorServidor
+    if (!it.archivo.name.toLowerCase().endsWith(".pdf")) return "No es un PDF"
+    if (it.archivo.size > MAX_MB * 1024 * 1024) return `Supera ${MAX_MB} MB`
+    if (!it.anexoId) return "Elige el anexo"
+    if (!it.fecha) return "Indica la fecha"
+    return null
   }
 
-  const alternar = (id: number) => setMarcados((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]))
+  const agregar = (lista: FileList | null | undefined) => {
+    if (!lista?.length) return
+    const nuevos: Item[] = [...lista].map((archivo) => ({
+      archivo,
+      anexoId: anexoCarga,
+      fecha: fechaDeNombre(archivo.name.replace(/\.pdf$/i, "")),
+      estado: "listo",
+      errorServidor: null,
+    }))
+    setItems((prev) => [...prev.filter((p) => !nuevos.some((n) => n.archivo.name === p.archivo.name)), ...nuevos])
+  }
+  const cambiar = (nombre: string, c: Partial<Item>) =>
+    setItems((prev) => prev.map((p) => (p.archivo.name === nombre ? { ...p, ...c, errorServidor: null, estado: p.estado === "ok" ? "ok" : "listo" } : p)))
+  const quitar = (nombre: string) => setItems((prev) => prev.filter((p) => p.archivo.name !== nombre))
+  const elegirAnexoCarga = (id: number | null) => {
+    setAnexoCarga(id)
+    // Los PDF que aún no tienen anexo toman el de la carga
+    setItems((prev) => prev.map((p) => (p.estado !== "ok" && (!p.anexoId || p.anexoId === anexoCarga) ? { ...p, anexoId: id } : p)))
+  }
+
+  const pendientes = items.filter((i) => i.estado !== "ok")
+  const validos = pendientes.filter((i) => !errorDe(i))
 
   const guardar = async () => {
-    if (!archivo) return toast.error("Adjunta el PDF escaneado.")
-    if (!titulo.trim()) return toast.error("Indica un título.")
-    if (!fechaDoc) return toast.error("Indica la fecha del documento.")
-    if (fechaHasta && fechaHasta < fechaDoc) return toast.error("La fecha final no puede ser anterior a la inicial.")
-    if (!marcados.length) return toast.error("Marca qué anexos contiene el PDF.")
-    const data = new FormData()
-    data.append("file", archivo)
-    data.append("titulo", titulo.trim())
-    data.append("fechaDocumento", fechaDoc)
-    if (fechaHasta) data.append("fechaHasta", fechaHasta)
-    if (observacion.trim()) data.append("observacion", observacion.trim())
-    data.append("formatoIds", JSON.stringify(marcados))
-    try {
-      await subir({ procedimientoId: procedimiento.id, data }).unwrap()
-      toast.success("PDF histórico subido.")
-      onClose()
-    } catch (e) {
-      toast.error(mensajeError(e))
+    if (!validos.length) return toast.error("Elige el anexo y revisa las fechas.")
+    setSubiendo(true)
+    let ok = 0
+    for (const it of validos) {
+      setItems((prev) => prev.map((p) => (p.archivo === it.archivo ? { ...p, estado: "subiendo" } : p)))
+      const data = new FormData()
+      data.append("file", it.archivo)
+      data.append("formatoIds", JSON.stringify([it.anexoId]))
+      data.append("fechaDocumento", it.fecha ?? "")
+      if (observacion.trim()) data.append("observacion", observacion.trim())
+      try {
+        await subir({ procedimientoId: procedimiento.id, data }).unwrap()
+        ok++
+        setItems((prev) => prev.map((p) => (p.archivo === it.archivo ? { ...p, estado: "ok" } : p)))
+      } catch (e) {
+        setItems((prev) => prev.map((p) => (p.archivo === it.archivo ? { ...p, estado: "error", errorServidor: mensajeError(e) } : p)))
+      }
     }
+    setSubiendo(false)
+    if (ok) toast.success(ok === 1 ? "1 PDF histórico subido." : `${ok} PDF históricos subidos.`)
+    if (ok === validos.length && validos.length === pendientes.length) onClose()
   }
 
   return (
     <Dialog open onOpenChange={(o) => !o && !subiendo && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Subir PDF histórico</DialogTitle>
+          <DialogTitle>Subir PDF históricos</DialogTitle>
           <DialogDescription>
-            {procedimiento.codigo}{procedimiento.version ? ` · versión ${procedimiento.version}` : ""}. Escaneo de anexos llenados y firmados a mano.
+            {procedimiento.codigo}{procedimiento.version ? ` · versión ${procedimiento.version}` : ""}. Puedes subir uno o varios a la vez.
+            El anexo y la fecha se toman del nombre del archivo.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium" htmlFor="hist-anexo">¿A qué anexo pertenecen? *</label>
+            <select
+              id="hist-anexo"
+              value={anexoCarga ?? ""}
+              onChange={(e) => elegirAnexoCarga(e.target.value ? Number(e.target.value) : null)}
+              disabled={cargandoFormatos || subiendo}
+              className="h-10 w-full rounded-[10px] border border-input bg-white px-3 text-sm"
+            >
+              <option value="">{cargandoFormatos ? "Cargando anexos…" : "Elige el anexo"}</option>
+              {formatos.map((f) => <option key={f.id} value={f.id}>{etiquetaAnexo(f.id)}</option>)}
+            </select>
+            {!cargandoFormatos && !formatos.length && (
+              <p className="rounded-[10px] border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">
+                Este procedimiento aún no tiene anexos asociados. Pide a quien administra procedimientos que los agregue en «Formatos digitales».
+              </p>
+            )}
+            <p className="text-xs text-muted-foreground">
+              Solo aparecen los anexos de este procedimiento. Se aplica a todos los PDF de la carga; puedes cambiarlo en cada uno. La fecha se toma del final del nombre
+              (<span className="font-mono">… - DD-MM-AAAA.pdf</span>) y también puedes corregirla.
+            </p>
+          </div>
+
           <div
             role="button"
             tabIndex={0}
@@ -252,90 +320,81 @@ function SubirHistoricoDialog({
             onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && inputRef.current?.click()}
             onDragOver={(e) => { e.preventDefault(); setArrastrando(true) }}
             onDragLeave={() => setArrastrando(false)}
-            onDrop={(e) => { e.preventDefault(); setArrastrando(false); elegir(e.dataTransfer.files?.[0]) }}
+            onDrop={(e) => { e.preventDefault(); setArrastrando(false); agregar(e.dataTransfer.files) }}
             className={cn(
               "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[12px] border-2 border-dashed px-4 py-6 text-center transition-colors",
               arrastrando ? "border-brand-red bg-red-50/60" : "border-border bg-brand-surface hover:border-brand-red/50",
             )}
           >
-            <input ref={inputRef} type="file" accept="application/pdf,.pdf" className="hidden" onChange={(e) => { elegir(e.target.files?.[0]); e.target.value = "" }} />
-            {archivo ? (
-              <div className="flex items-center gap-2 text-sm">
-                <FileUpIcon className="h-5 w-5 text-brand-red" />
-                <span className="font-semibold text-brand-ink">{archivo.name}</span>
-                <span className="text-muted-foreground">({tamano(archivo.size)})</span>
-                <button type="button" aria-label="Quitar archivo" className="rounded p-0.5 hover:bg-muted" onClick={(e) => { e.stopPropagation(); setArchivo(null) }}>
-                  <XIcon className="h-4 w-4" />
-                </button>
-              </div>
-            ) : (
-              <>
-                <FileUpIcon className="h-7 w-7 text-brand-red" />
-                <p className="text-sm font-semibold text-brand-ink">Arrastra el PDF aquí o haz clic para elegirlo</p>
-                <p className="text-xs text-muted-foreground">Un solo PDF, hasta {MAX_MB} MB. Puede contener varios anexos.</p>
-              </>
-            )}
+            <input ref={inputRef} type="file" multiple accept="application/pdf,.pdf" className="hidden" onChange={(e) => { agregar(e.target.files); e.target.value = "" }} />
+            <FileUpIcon className="h-7 w-7 text-brand-red" />
+            <p className="text-sm font-semibold text-brand-ink">Arrastra los PDF aquí o haz clic para elegirlos</p>
+            <p className="text-xs text-muted-foreground">Uno o varios a la vez, hasta {MAX_MB} MB cada uno.</p>
           </div>
 
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium" htmlFor="hist-titulo">Título *</label>
-            <Input id="hist-titulo" value={titulo} maxLength={200} onChange={(e) => setTitulo(e.target.value)} placeholder="Ej. Atenciones de soporte – marzo 2025" />
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium" htmlFor="hist-fecha">Fecha del documento *</label>
-              <Input id="hist-fecha" type="date" value={fechaDoc} onChange={(e) => setFechaDoc(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium" htmlFor="hist-hasta">Hasta (si agrupa un periodo)</label>
-              <Input id="hist-hasta" type="date" value={fechaHasta} min={fechaDoc || undefined} onChange={(e) => setFechaHasta(e.target.value)} />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <p className="text-sm font-medium">¿Qué anexos contiene el PDF? *</p>
-            {cargandoFormatos ? (
-              <p className="text-xs text-muted-foreground">Cargando anexos…</p>
-            ) : !formatos.length ? (
-              <p className="rounded-[10px] border border-dashed border-border px-3 py-2.5 text-xs text-muted-foreground">
-                Esta versión no tiene formatos registrados. Agrégalos primero en "Formatos digitales".
-              </p>
-            ) : (
-              <div className="grid gap-2 sm:grid-cols-2">
-                {formatos.map((f) => {
-                  const activo = marcados.includes(f.id)
-                  return (
-                    <label
-                      key={f.id}
-                      className={cn(
-                        "flex cursor-pointer items-start gap-2.5 rounded-[10px] border px-3 py-2.5 text-sm transition-colors",
-                        activo ? "border-brand-red bg-red-50/60" : "border-border hover:bg-muted/40",
+          {items.length > 0 && (
+            <ul className="divide-y divide-border rounded-[12px] border border-border">
+              {items.map((it) => {
+                const error = errorDe(it)
+                const bloqueado = subiendo || it.estado === "ok" || it.estado === "subiendo"
+                return (
+                  <li key={it.archivo.name} className="space-y-2 px-3 py-2.5">
+                    <div className="flex items-start gap-3">
+                      {it.estado === "subiendo" ? <LoaderCircleIcon className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-brand-red" />
+                        : it.estado === "ok" ? <CheckCircle2Icon className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                        : error ? <CircleAlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+                        : <FileUpIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand-red" />}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-brand-ink">{it.archivo.name}</p>
+                        <p className={cn("text-xs", it.estado === "ok" ? "font-semibold text-emerald-700" : error ? "text-destructive" : "text-muted-foreground")}>
+                          {it.estado === "ok" ? "Subido" : error ?? tamano(it.archivo.size)}
+                        </p>
+                      </div>
+                      {!bloqueado && (
+                        <button type="button" aria-label="Quitar" className="rounded p-0.5 hover:bg-muted" onClick={() => quitar(it.archivo.name)}>
+                          <XIcon className="h-4 w-4" />
+                        </button>
                       )}
-                    >
-                      <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#B91C1C]" checked={activo} onChange={() => alternar(f.id)} />
-                      <span className="min-w-0">
-                        <span className="block font-semibold text-brand-ink">{f.anexo ? `${f.anexo} · ` : ""}<span className="font-mono text-xs">{f.codigo}</span></span>
-                        <span className="block text-xs text-muted-foreground">{f.nombre} · Rev. {f.revision}</span>
-                      </span>
-                    </label>
-                  )
-                })}
-              </div>
-            )}
-          </div>
+                    </div>
+                    {it.estado !== "ok" && (
+                      <div className="grid gap-2 pl-7 sm:grid-cols-[1fr_170px]">
+                        <select
+                          aria-label="Anexo"
+                          value={it.anexoId ?? ""}
+                          disabled={bloqueado}
+                          onChange={(e) => cambiar(it.archivo.name, { anexoId: e.target.value ? Number(e.target.value) : null })}
+                          className="h-9 rounded-[10px] border border-input bg-white px-2.5 text-xs"
+                        >
+                          <option value="">Elige el anexo</option>
+                          {formatos.map((f) => <option key={f.id} value={f.id}>{etiquetaAnexo(f.id)}</option>)}
+                        </select>
+                        <Input
+                          type="date"
+                          aria-label="Fecha del documento"
+                          value={it.fecha ?? ""}
+                          disabled={bloqueado}
+                          onChange={(e) => cambiar(it.archivo.name, { fecha: e.target.value || null })}
+                          className="h-9 text-xs"
+                        />
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
 
           <div className="space-y-1.5">
-            <label className="text-sm font-medium" htmlFor="hist-obs">Observación</label>
-            <Textarea id="hist-obs" rows={2} value={observacion} onChange={(e) => setObservacion(e.target.value)} placeholder="Ej. Incluye 12 atenciones; faltan las del 15/03 (extraviadas)." />
+            <label className="text-sm font-medium" htmlFor="hist-obs">Observación (opcional)</label>
+            <Textarea id="hist-obs" rows={2} value={observacion} onChange={(e) => setObservacion(e.target.value)} placeholder="Se aplica a todos los PDF de esta carga." />
           </div>
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={subiendo}>Cancelar</Button>
-          <Button onClick={guardar} disabled={subiendo} className="gap-1.5">
+          <Button variant="outline" onClick={onClose} disabled={subiendo}>{items.some((i) => i.estado === "ok") ? "Cerrar" : "Cancelar"}</Button>
+          <Button onClick={guardar} disabled={subiendo || !validos.length} className="gap-1.5">
             {subiendo ? <LoaderCircleIcon className="h-4 w-4 animate-spin" /> : <FileUpIcon className="h-4 w-4" />}
-            Subir PDF
+            {validos.length > 1 ? `Subir ${validos.length} PDF` : "Subir PDF"}
           </Button>
         </DialogFooter>
       </DialogContent>
