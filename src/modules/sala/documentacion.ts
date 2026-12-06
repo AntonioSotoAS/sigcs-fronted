@@ -33,6 +33,12 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
     titulo: "Contexto de la organización",
     documentos: [
       {
+        id: "diseno-sgc",
+        titulo: "Diseño del SGC",
+        descripcion: "Diseño del sistema de gestión de la calidad bajo la norma ISO 9001:2015: alcance y sedes de la CSJ del Santa.",
+        pdf: "/segunda-sala/contexto/diseno-del-sgc.pdf",
+      },
+      {
         id: "contexto-organizacion",
         titulo: "Contexto de la organización",
         descripcion: "Cuestiones internas y externas que afectan al sistema de gestión de calidad de la Segunda Sala Civil.",
