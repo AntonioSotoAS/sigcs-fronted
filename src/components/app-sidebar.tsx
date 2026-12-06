@@ -118,7 +118,9 @@ export function AppSidebar({
     // «Pendientes» y «Bandeja de área» se unieron a «Solicitudes»: se muestra una sola entrada.
     const URL_SOLICITUDES = '/inicio/solicitudes';
     const UNIDAS = ['/inicio/solicitudes/pendientes', '/inicio/solicitudes/bandeja-area'];
-    const vistos = new Set<string>(['/inicio', '/inicio/organigrama']);
+    // «Documentos» y «Tareas» por ahora solo los ve el superadmin.
+    const SOLO_SUPERADMIN = ['/inicio/documentos', '/inicio/tareas'];
+    const vistos = new Set<string>(['/inicio', '/inicio/organigrama', ...(isSuperAdmin ? [] : SOLO_SUPERADMIN)]);
 
     // «Inicio» (documentación de la Sala) lo tienen todos los perfiles, siempre primero.
     porSeccion.set('Principal', [{

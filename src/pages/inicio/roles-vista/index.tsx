@@ -9,6 +9,8 @@ import { usePermisosGestion } from '@/modules/acceso-gestion/hooks/use-permisos-
 import * as api from '@/modules/acceso-gestion/api/administracionGestionApi';
 import { errorMensaje } from '@/modules/archivos/archivoLogic';
 import toast from 'react-hot-toast';
+import { SelectBuscable } from '@/components/ui/select-buscable';
+import { useGetUsuariosQuery } from '@/modules/usuario/api/usuarioApi';
 function Seleccion({ title, opciones, inicial, onSave }: {
     title: string;
     opciones: api.OpcionAcceso[];
@@ -77,8 +79,17 @@ function Miembros({ gestionId, puedeRoles }: {
     const [desactivar] = api.useAdminDesactivarMiembroMutation();
     const [asignar] = api.useAdminRolesMiembroMutation();
     const [usuarioId, setUsuarioId] = useState('');
+    const [filtroMiembros, setFiltroMiembros] = useState('');
+    // Buscar al usuario por nombre, usuario o DNI (ya no por ID)
+    const { data: usuarios = [], isLoading: cargandoUsuarios } = useGetUsuariosQuery({ activo: true });
+    const opcionesUsuarios = usuarios.map((u) => ({
+        value: String(u.id),
+        label: `${u.nombres ?? ''} ${u.apellidoPaterno ?? ''} ${u.apellidoMaterno ?? ''}`.replace(/\s+/g, ' ').trim(),
+        descripcion: [u.username ? `@${u.username}` : '', u.dni ? `DNI ${u.dni}` : ''].filter(Boolean).join(' · '),
+    }));
+    const normalizar = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     async function add() { const id = Number(usuarioId); if (!Number.isSafeInteger(id) || id <= 0) {
-        toast.error('Indica un ID de usuario válido.');
+        toast.error('Elige un usuario.');
         return;
     } try {
         await agregar({ unidadGestionId: gestionId, usuarioId: id }).unwrap();
@@ -88,9 +99,9 @@ function Miembros({ gestionId, puedeRoles }: {
     catch (e) {
         toast.error(errorMensaje(e));
     } }
-    return <div className="space-y-4"><div className="flex flex-wrap gap-2"><Input aria-label="ID del usuario" className="w-52" placeholder="ID del usuario existente" type="number" min={1} value={usuarioId} onChange={e => setUsuarioId(e.target.value)}/><Button disabled={adding} onClick={() => void add()}>Agregar / reactivar miembro</Button></div>
+    return <div className="space-y-4"><div className="flex flex-wrap gap-2"><div className="w-full max-w-md"><SelectBuscable id="buscar-usuario" value={usuarioId} onChange={setUsuarioId} opciones={opcionesUsuarios} cargando={cargandoUsuarios} placeholder="Busca por nombre, usuario o DNI" placeholderBusqueda="Nombre, usuario o DNI…" buscadorDesde={0}/></div><Button disabled={adding} onClick={() => void add()}>Agregar / reactivar miembro</Button></div>
  <p className="text-sm text-muted-foreground">La cuenta debe existir. La membresía vincula al usuario con esta gestión.</p>
- {miembros.isError ? <button onClick={() => void miembros.refetch()}>Error al consultar miembros. Reintentar</button> : !miembros.currentData ? <p>Cargando miembros…</p> : miembros.currentData.map(m => <div key={m.membresiaId} className="border rounded-xl p-4 space-y-3"><p className="font-semibold">{m.usuario.nombres} {m.usuario.apellidoPaterno} · ID {m.usuario.id} · {m.activo ? 'Miembro activo' : 'Inactivo'}</p><p className="text-sm">Roles: {m.roles.map(r => r.nombre).join(', ') || 'Sin roles'}</p>
+ {miembros.isError ? <button onClick={() => void miembros.refetch()}>Error al consultar miembros. Reintentar</button> : !miembros.currentData ? <p>Cargando miembros…</p> : <><Input aria-label="Filtrar miembros" className="max-w-md" placeholder="Filtrar miembros por nombre o usuario…" value={filtroMiembros} onChange={e => setFiltroMiembros(e.target.value)}/>{miembros.currentData.filter(m => !filtroMiembros.trim() || normalizar(`${m.usuario.nombres} ${m.usuario.apellidoPaterno} ${(m.usuario as { username?: string }).username ?? ''}`).includes(normalizar(filtroMiembros.trim()))).map(m => <div key={m.membresiaId} className="border rounded-xl p-4 space-y-3"><p className="font-semibold">{m.usuario.nombres} {m.usuario.apellidoPaterno} · ID {m.usuario.id} · {m.activo ? 'Miembro activo' : 'Inactivo'}</p><p className="text-sm">Roles: {m.roles.map(r => r.nombre).join(', ') || 'Sin roles'}</p>
  {m.activo && <Button variant="outline" onClick={async () => { if (!window.confirm('¿Desactivar la membresía de este usuario?'))
             return; try {
             await desactivar({ gestionId, usuarioId: m.usuario.id }).unwrap();
@@ -100,7 +111,7 @@ function Miembros({ gestionId, puedeRoles }: {
             toast.error(errorMensaje(e));
         } }}>Desactivar membresía</Button>}
  {m.activo && roles.currentData && <Seleccion key={JSON.stringify(m.roles)} title="Roles del miembro" opciones={roles.currentData} inicial={m.roles.map(r => r.id)} onSave={rolIds => asignar({ gestionId, usuarioId: m.usuario.id, rolIds }).unwrap()}/>}
- </div>)}{!puedeRoles && <p>Para seleccionar roles necesitas también acceso al catálogo de roles de esta gestión.</p>}
+ </div>)}</>}{!puedeRoles && <p>Para seleccionar roles necesitas también acceso al catálogo de roles de esta gestión.</p>}
  </div>;
 }
 export function RolesVistaPage() {
