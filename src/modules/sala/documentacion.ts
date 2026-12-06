@@ -213,10 +213,10 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
     titulo: "Control operacional",
     documentos: [
       {
-        id: "l-gpjsc-01",
-        titulo: "L-GPJSC-01 · Calificación, evaluación y resolución de expedientes en apelación",
-        descripcion: "Lineamientos para calificar, evaluar y resolver los expedientes elevados en apelación.",
-        pdf: "/segunda-sala/control-operacional/l-gpjsc-01.pdf",
+        id: "p-2sc-01",
+        titulo: "P-2SC-01 · Concentración de actos procesales, evaluación y resolución de expedientes en apelación",
+        descripcion: "Procedimiento de concentración de actos procesales, evaluación y resolución de los expedientes elevados en apelación.",
+        pdf: "/segunda-sala/control-operacional/p-2sc-01.pdf",
       },
       {
         id: "l-gpjsc-02",
@@ -231,10 +231,10 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
         pdf: "/segunda-sala/control-operacional/l-gpjsc-03.pdf",
       },
       {
-        id: "l-gpjsc-04",
-        titulo: "L-GPJSC-04 · Vista de la causa",
-        descripcion: "Lineamientos de vista de la causa de los expedientes elevados en apelación.",
-        pdf: "/segunda-sala/control-operacional/l-gpjsc-04.pdf",
+        id: "p-2sc-04",
+        titulo: "P-2SC-04 · Vista de la causa",
+        descripcion: "Procedimiento de vista de la causa de los expedientes elevados en apelación.",
+        pdf: "/segunda-sala/control-operacional/p-2sc-04.pdf",
       },
       {
         id: "pa-gpjsc-01",
