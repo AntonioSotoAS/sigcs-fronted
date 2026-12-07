@@ -199,7 +199,7 @@ export function FormatosHistoricosPanel({
   )
 }
 
-type Item = { archivo: File; anexoId: number | null; fecha: string | null; estado: "listo" | "subiendo" | "ok" | "error"; errorServidor: string | null }
+type Item = { archivo: File; anexoId: number | null; fecha: string | null; fechaDelNombre: boolean; estado: "listo" | "subiendo" | "ok" | "error"; errorServidor: string | null }
 
 function SubirHistoricoDialog({
   procedimiento,
@@ -217,6 +217,8 @@ function SubirHistoricoDialog({
   const [subiendo, setSubiendo] = useState(false)
   // Anexo de la carga: se aplica a todos los PDF (cada uno se puede cambiar)
   const [anexoCarga, setAnexoCarga] = useState<number | null>(null)
+  // Fecha de la carga: la toman los PDF cuyo nombre no trae fecha
+  const [fechaCarga, setFechaCarga] = useState("")
 
   const etiquetaAnexo = (id: number | null) => {
     const f = formatos.find((x) => x.id === id)
@@ -236,7 +238,10 @@ function SubirHistoricoDialog({
     const nuevos: Item[] = [...lista].map((archivo) => ({
       archivo,
       anexoId: anexoCarga,
-      fecha: fechaDeNombre(archivo.name.replace(/\.pdf$/i, "")),
+      ...(() => {
+        const delNombre = fechaDeNombre(archivo.name.replace(/\.pdf$/i, ""))
+        return { fecha: delNombre ?? (fechaCarga || null), fechaDelNombre: !!delNombre }
+      })(),
       estado: "listo",
       errorServidor: null,
     }))
@@ -245,6 +250,11 @@ function SubirHistoricoDialog({
   const cambiar = (nombre: string, c: Partial<Item>) =>
     setItems((prev) => prev.map((p) => (p.archivo.name === nombre ? { ...p, ...c, errorServidor: null, estado: p.estado === "ok" ? "ok" : "listo" } : p)))
   const quitar = (nombre: string) => setItems((prev) => prev.filter((p) => p.archivo.name !== nombre))
+  const elegirFechaCarga = (f: string) => {
+    // Los PDF sin fecha en el nombre (y aún sin cambiar a mano) toman la de la carga
+    setItems((prev) => prev.map((p) => (p.estado !== "ok" && !p.fechaDelNombre && (!p.fecha || p.fecha === fechaCarga) ? { ...p, fecha: f || null } : p)))
+    setFechaCarga(f)
+  }
   const elegirAnexoCarga = (id: number | null) => {
     setAnexoCarga(id)
     // Los PDF que aún no tienen anexo toman el de la carga
@@ -285,11 +295,12 @@ function SubirHistoricoDialog({
           <DialogTitle>Subir PDF históricos</DialogTitle>
           <DialogDescription>
             {procedimiento.codigo}{procedimiento.version ? ` · versión ${procedimiento.version}` : ""}. Puedes subir uno o varios a la vez.
-            El anexo y la fecha se toman del nombre del archivo.
+            Elige el anexo; la fecha se toma del nombre de cada archivo o de la fecha de la carga.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-[1fr_190px]">
           <div className="space-y-1.5">
             <label className="text-sm font-medium" htmlFor="hist-anexo">¿A qué anexo pertenecen? *</label>
             <select
@@ -302,6 +313,14 @@ function SubirHistoricoDialog({
               <option value="">{cargandoFormatos ? "Cargando anexos…" : "Elige el anexo"}</option>
               {formatos.map((f) => <option key={f.id} value={f.id}>{etiquetaAnexo(f.id)}</option>)}
             </select>
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium" htmlFor="hist-fecha-carga">Fecha para todos</label>
+            <Input id="hist-fecha-carga" type="date" value={fechaCarga} disabled={subiendo} className="h-10"
+              onChange={(e) => elegirFechaCarga(e.target.value)} />
+          </div>
+          </div>
+          <div className="space-y-1.5">
             {!cargandoFormatos && !formatos.length && (
               <p className="rounded-[10px] border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">
                 Este procedimiento aún no tiene anexos asociados. Pide a quien administra procedimientos que los agregue en «Formatos digitales».
@@ -309,7 +328,7 @@ function SubirHistoricoDialog({
             )}
             <p className="text-xs text-muted-foreground">
               Solo aparecen los anexos de este procedimiento. Se aplica a todos los PDF de la carga; puedes cambiarlo en cada uno. La fecha se toma del final del nombre
-              (<span className="font-mono">… - DD-MM-AAAA.pdf</span>) y también puedes corregirla.
+              (<span className="font-mono">… - DD-MM-AAAA.pdf</span>); si el nombre no la trae, se usa la «Fecha para todos». En cada PDF puedes corregirla.
             </p>
           </div>
 
@@ -373,7 +392,7 @@ function SubirHistoricoDialog({
                           aria-label="Fecha del documento"
                           value={it.fecha ?? ""}
                           disabled={bloqueado}
-                          onChange={(e) => cambiar(it.archivo.name, { fecha: e.target.value || null })}
+                          onChange={(e) => cambiar(it.archivo.name, { fecha: e.target.value || null, fechaDelNombre: true })}
                           className="h-9 text-xs"
                         />
                       </div>
