@@ -81,7 +81,7 @@ export function TodosHistoricosDialog({ historicos, procedimiento, open, onOpenC
     for (const h of historicos) {
       const a = h.anexos[0]
       const clave = a ? `${a.anexo ?? ""}|${a.codigo}` : "sin"
-      if (!m.has(clave)) m.set(clave, { anexo: a?.anexo ?? "Sin anexo", codigo: a?.codigo ?? "", nombre: a?.nombre ?? "", items: [] })
+      if (!m.has(clave)) m.set(clave, { anexo: a?.anexo ?? "Anexo general", codigo: a?.codigo ?? "", nombre: a?.nombre ?? (a ? "" : "Otros documentos del procedimiento"), items: [] })
       m.get(clave)!.items.push(h)
     }
     const lista = [...m.values()]

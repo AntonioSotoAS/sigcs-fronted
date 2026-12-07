@@ -31,6 +31,9 @@ const fecha = (iso: string) => {
 const tamano = (b: number) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`)
 const sinTildes = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
 
+/** Valor del selector para documentos generales (sin anexo específico). */
+const GENERAL = 0
+
 /** Fecha del documento: se lee del final del nombre del archivo (… - DD-MM-AAAA.pdf). */
 const fechaDeNombre = (t: string) => {
   const valida = (a: number, m: number, d: number) => {
@@ -78,7 +81,8 @@ export function FormatosHistoricosPanel({
   }, [historicos])
 
   const visibles = historicos.filter((h) => {
-    if (anexoFiltro && !h.anexos.some((a) => a.codigo === anexoFiltro)) return false
+    if (anexoFiltro === "__general" && h.anexos.length) return false
+    if (anexoFiltro && anexoFiltro !== "__general" && !h.anexos.some((a) => a.codigo === anexoFiltro)) return false
     if (!filtro.trim()) return true
     const q = sinTildes(filtro.trim())
     return sinTildes(`${h.titulo} ${h.observacion ?? ""} ${h.nombreArchivo}`).includes(q)
@@ -130,6 +134,7 @@ export function FormatosHistoricosPanel({
           >
             <option value="">Todos los anexos</option>
             {anexosDisponibles.map(([codigo, etiqueta]) => <option key={codigo} value={codigo}>{etiqueta}</option>)}
+            {historicos.some((h) => !h.anexos.length) && <option value="__general">Anexo general</option>}
           </select>
         </div>
       )}
@@ -167,6 +172,9 @@ export function FormatosHistoricosPanel({
                   {h.subidoPor && <> · Subido por {h.subidoPor.nombres} {h.subidoPor.apellidoPaterno} el {fecha(h.createdAt)}</>}
                 </p>
                 <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {!h.anexos.length && (
+                    <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">Anexo general</span>
+                  )}
                   {h.anexos.map((a) => (
                     <span key={`${a.codigo}-${a.revision}`} title={a.nombre} className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-red-50 px-1.5 py-0.5 text-[11px] font-medium text-brand-red-dark">
                       {a.anexo ? <strong>{a.anexo}</strong> : null}
@@ -235,6 +243,7 @@ function SubirHistoricoDialog({
   const [fechaCarga, setFechaCarga] = useState("")
 
   const etiquetaAnexo = (id: number | null) => {
+    if (id === GENERAL) return "Anexo general · otros documentos del procedimiento"
     const f = formatos.find((x) => x.id === id)
     return f ? `${f.anexo ? `${f.anexo} · ` : ""}${f.codigo} — ${f.nombre}` : ""
   }
@@ -242,7 +251,7 @@ function SubirHistoricoDialog({
     if (it.errorServidor) return it.errorServidor
     if (!it.archivo.name.toLowerCase().endsWith(".pdf")) return "No es un PDF"
     if (it.archivo.size > MAX_MB * 1024 * 1024) return `Supera ${MAX_MB} MB`
-    if (!it.anexoId) return "Elige el anexo"
+    if (it.anexoId === null) return "Elige el anexo"
     if (!it.fecha) return "Indica la fecha"
     return null
   }
@@ -272,7 +281,7 @@ function SubirHistoricoDialog({
   const elegirAnexoCarga = (id: number | null) => {
     setAnexoCarga(id)
     // Los PDF que aún no tienen anexo toman el de la carga
-    setItems((prev) => prev.map((p) => (p.estado !== "ok" && (!p.anexoId || p.anexoId === anexoCarga) ? { ...p, anexoId: id } : p)))
+    setItems((prev) => prev.map((p) => (p.estado !== "ok" && (p.anexoId === null || p.anexoId === anexoCarga) ? { ...p, anexoId: id } : p)))
   }
 
   const pendientes = items.filter((i) => i.estado !== "ok")
@@ -286,7 +295,8 @@ function SubirHistoricoDialog({
       setItems((prev) => prev.map((p) => (p.archivo === it.archivo ? { ...p, estado: "subiendo" } : p)))
       const data = new FormData()
       data.append("file", it.archivo)
-      data.append("formatoIds", JSON.stringify([it.anexoId]))
+      if (it.anexoId === GENERAL) data.append("general", "true")
+      data.append("formatoIds", JSON.stringify(it.anexoId === GENERAL ? [] : [it.anexoId]))
       data.append("fechaDocumento", it.fecha ?? "")
       if (observacion.trim()) data.append("observacion", observacion.trim())
       try {
@@ -326,6 +336,7 @@ function SubirHistoricoDialog({
             >
               <option value="">{cargandoFormatos ? "Cargando anexos…" : "Elige el anexo"}</option>
               {formatos.map((f) => <option key={f.id} value={f.id}>{etiquetaAnexo(f.id)}</option>)}
+              <option value={GENERAL}>{etiquetaAnexo(GENERAL)}</option>
             </select>
           </div>
           <div className="space-y-1.5">
@@ -400,6 +411,7 @@ function SubirHistoricoDialog({
                         >
                           <option value="">Elige el anexo</option>
                           {formatos.map((f) => <option key={f.id} value={f.id}>{etiquetaAnexo(f.id)}</option>)}
+                          <option value={GENERAL}>Anexo general</option>
                         </select>
                         <Input
                           type="date"
