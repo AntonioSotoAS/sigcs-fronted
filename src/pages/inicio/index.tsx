@@ -32,9 +32,9 @@ function Presentacion({ abrir }: { abrir: (id: string) => void }) {
           Elige un tema para ver sus documentos.
         </p>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="gap-3 sm:columns-2 [&>section]:mb-3">
         {DOCUMENTACION_SALA.filter((s) => s.id !== "inicio").map((s) => (
-          <section key={s.id} className="flex flex-col rounded-[14px] border bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,.04)]">
+          <section key={s.id} className="flex break-inside-avoid flex-col rounded-[14px] border bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,.04)]">
             <h2 className="mb-2.5 text-[15px] font-bold leading-snug text-brand-ink">{s.titulo}</h2>
             <ul className="space-y-0.5">
               {s.documentos.map((d) => (
@@ -101,9 +101,9 @@ export function Dashboard() {
           </div>
         </AppTopbar>
 
-        <div className="flex flex-1 flex-col md:flex-row">
+        <div className="flex flex-1 flex-col md:h-[calc(100svh-4rem)] md:flex-row md:overflow-hidden">
           {/* Índice */}
-          <nav className="shrink-0 border-b bg-white/70 p-4 md:sticky md:top-0 md:h-[calc(100svh-4rem)] md:w-72 md:overflow-y-auto md:border-r md:border-b-0 md:p-5">
+          <nav className="shrink-0 border-b bg-white/70 p-4 md:h-full md:w-72 md:overflow-y-auto md:border-r md:border-b-0 md:p-5">
             <div className="mb-4 flex items-center gap-2">
               <span className="grid size-8 place-items-center rounded-[9px] bg-brand-red text-white"><ScaleIcon className="size-4" /></span>
               <div className="leading-tight">
@@ -137,7 +137,7 @@ export function Dashboard() {
           </nav>
 
           {/* Contenido */}
-          <main className="min-w-0 flex-1 p-4 md:p-8">
+          <main className="min-w-0 flex-1 p-4 md:h-full md:overflow-y-auto md:p-8">
             {actual.tipo === "presentacion" ? <Presentacion abrir={abrir} />
               : actual.tipo === "panel" ? <DashboardOverview />
                 : actual.pdf ? <VisorPdf doc={actual} /> : null}

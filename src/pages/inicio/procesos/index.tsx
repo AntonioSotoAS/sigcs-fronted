@@ -73,7 +73,7 @@ export function ProcesosPage() {
   const [selectedProceso, setSelectedProceso] = useState<Procedimiento | null>(null);
 
   // Consulta de procedimientos 100% REALES de la Base de Datos
-  const { currentData: dbData, isLoading: isLoadingProcesos, isFetching, isError, refetch } = useGetProcesosQuery(gestionId?{unidadGestionId:gestionId,soloPrincipales:true,page,limit:20,search:search.trim()||undefined,areaId:selectedArea==='ALL'?undefined:Number(selectedArea)}:skipToken);
+  const { currentData: dbData, isLoading: isLoadingProcesos, isFetching, isError, refetch } = useGetProcesosQuery(gestionId?{unidadGestionId:gestionId,soloPrincipales:true,page,limit:100,search:search.trim()||undefined,areaId:selectedArea==='ALL'?undefined:Number(selectedArea)}:skipToken);
   const dbProcesos: Procedimiento[] = useMemo(() => {
     if (!dbData) return [];
     return Array.isArray(dbData) ? dbData : (dbData.items || []);
@@ -325,7 +325,7 @@ export function ProcesosPage() {
           {/* ========================================================= */}
           {/* PASO 2: PORTADA DEL PROCEDIMIENTO (CARÁTULA 3D DEL ARCHIVADOR) */}
           {/* ========================================================= */}
-          {flowStep==='biblioteca'&&viewMode==='estantes'&&<div className="flex items-center gap-3"><Button variant="outline" disabled={page<=1||isFetching} onClick={()=>setPage(p=>p-1)}>Anterior</Button><span>Página {page} de {dbData?.totalPages||1}</span><Button variant="outline" disabled={page>=(dbData?.totalPages||1)||isFetching} onClick={()=>setPage(p=>p+1)}>Siguiente</Button></div>}
+          {flowStep==='biblioteca'&&viewMode==='estantes'&&(dbData?.totalPages||1)>1&&<div className="flex items-center gap-3"><Button variant="outline" disabled={page<=1||isFetching} onClick={()=>setPage(p=>p-1)}>Anterior</Button><span>Página {page} de {dbData?.totalPages||1}</span><Button variant="outline" disabled={page>=(dbData?.totalPages||1)||isFetching} onClick={()=>setPage(p=>p+1)}>Siguiente</Button></div>}
           {flowStep === 'portada' && selectedProceso && (
             <ProcedureCoverView
               procedimiento={selectedProceso}
