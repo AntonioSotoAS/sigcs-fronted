@@ -38,7 +38,7 @@ export const ORGANIGRAMAS: Record<string, { titulo: string; raiz: NodoOrganigram
                   id: "rrhh",
                   cargo: "Coordinación de Recursos Humanos",
                   personas: ["Amanda Rebaza Alvarado"],
-                  hijos: [{ id: "capacitaciones", cargo: "Responsable de Capacitaciones", personas: ["Susy Rebaza Alvarado"] }],
+                  hijos: [{ id: "capacitaciones", cargo: "Responsable de Capacitaciones", personas: ["Marcos Roberto Ynga Herrera"] }],
                 },
               ],
             },

@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react"
 import toast from "react-hot-toast"
-import { ArchiveIcon, DownloadIcon, EyeIcon, FileUpIcon, LoaderCircleIcon, PlusIcon, SearchIcon, Trash2Icon, XIcon } from "lucide-react"
+import { TodosHistoricosDialog } from "@/components/procedimientos/TodosHistoricosDialog"
+import { BookCopyIcon, ArchiveIcon, DownloadIcon, EyeIcon, FileUpIcon, LoaderCircleIcon, PlusIcon, SearchIcon, Trash2Icon, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -65,6 +66,7 @@ export function FormatosHistoricosPanel({
   const [retirar, { isLoading: retirando }] = useRetirarHistoricoMutation()
   const { descargar } = useArchivoAutorizado()
   const [abierto, setAbierto] = useState(false)
+  const [verTodos, setVerTodos] = useState(false)
   const [porRetirar, setPorRetirar] = useState<FormatoHistorico | null>(null)
   const [filtro, setFiltro] = useState("")
   const [anexoFiltro, setAnexoFiltro] = useState("")
@@ -99,10 +101,19 @@ export function FormatosHistoricosPanel({
       flush
       title={<span className="flex items-center gap-2"><ArchiveIcon className="h-4 w-4 text-brand-red" />Formatos históricos (escaneados)</span>}
       description="Anexos llenados y firmados a mano antes del sistema. Cada PDF puede contener varios anexos. Solo lectura, para consulta y auditoría."
-      action={puedeCargar ? (
-        <Button size="sm" className="gap-1.5" onClick={() => setAbierto(true)}>
-          <PlusIcon className="h-4 w-4" /> Subir PDF históricos
-        </Button>
+      action={(historicos.length > 0 || puedeCargar) ? (
+        <div className="flex flex-wrap gap-2">
+          {historicos.length > 0 && (
+            <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setVerTodos(true)}>
+              <BookCopyIcon className="h-4 w-4" /> Ver todos los PDF
+            </Button>
+          )}
+          {puedeCargar && (
+            <Button size="sm" className="gap-1.5" onClick={() => setAbierto(true)}>
+              <PlusIcon className="h-4 w-4" /> Subir PDF históricos
+            </Button>
+          )}
+        </div>
       ) : undefined}
     >
       {historicos.length > 0 && (
@@ -183,6 +194,9 @@ export function FormatosHistoricosPanel({
         </ul>
       )}
 
+      {verTodos && (
+        <TodosHistoricosDialog open historicos={visibles} procedimiento={procedimiento} onOpenChange={setVerTodos} />
+      )}
       {abierto && <SubirHistoricoDialog procedimiento={procedimiento} onClose={() => setAbierto(false)} />}
 
       <ConfirmDialog

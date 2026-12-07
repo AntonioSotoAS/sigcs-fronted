@@ -11,6 +11,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { MoreHorizontalIcon, PencilIcon, Trash2Icon, EyeIcon, Loader2, KeyRoundIcon, SearchIcon, XIcon, IdCardIcon, MailIcon } from "lucide-react"
 import { abrirCartillas } from "@/modules/usuario/cartillaAcceso"
+import { Checkbox } from "@/components/ui/checkbox"
+import { EnviarCartillasDialog } from "@/components/correo/EnviarCartillasDialog"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useGetAreasQuery } from "@/modules/area/api/areaApi"
@@ -58,6 +60,14 @@ export function UsuariosTable() {
 
   const { data: usuarios = [], isLoading, isFetching, isError } = useGetUsuariosQuery(filtros);
   const [enviarAcceso] = useEnviarAccesoCorreoMutation();
+  // Selección de usuarios para acciones en lote (cartillas)
+  const [seleccion, setSeleccion] = useState<Set<number>>(new Set());
+  const [enviarLoteOpen, setEnviarLoteOpen] = useState(false);
+  const seleccionados = usuarios.filter((u) => seleccion.has(u.id));
+  const todosMarcados = usuarios.length > 0 && seleccionados.length === usuarios.length;
+  const alternarUno = (id: number, marcado: boolean) =>
+    setSeleccion((prev) => { const n = new Set(prev); if (marcado) n.add(id); else n.delete(id); return n; });
+  const alternarTodos = (marcado: boolean) => setSeleccion(marcado ? new Set(usuarios.map((u) => u.id)) : new Set());
   const enviarAccesoPorCorreo = async (u: Usuario) => {
     const t = toast.loading(`Enviando acceso a ${u.correoInstitucional}…`);
     try {
@@ -242,10 +252,30 @@ export function UsuariosTable() {
   return (
     <div className="flex flex-col gap-4">
     {barraFiltros}
+    {seleccionados.length > 0 && (
+      <div className="flex flex-wrap items-center gap-2 rounded-[12px] border border-brand-red/25 bg-red-50/50 px-3 py-2">
+        <span className="text-sm font-semibold text-brand-ink">{seleccionados.length} seleccionado{seleccionados.length === 1 ? "" : "s"}</span>
+        <Button size="sm" className="gap-1.5" onClick={() => setEnviarLoteOpen(true)}>
+          <MailIcon className="h-4 w-4" />Enviar cartillas por correo
+        </Button>
+        <Button size="sm" variant="outline" className="gap-1.5"
+          onClick={() => { if (!abrirCartillas(seleccionados)) toast.error("Permite las ventanas emergentes para generar las cartillas.") }}>
+          <IdCardIcon className="h-4 w-4" />Cartillas PDF
+        </Button>
+        <Button size="sm" variant="ghost" className="ml-auto gap-1" onClick={() => setSeleccion(new Set())}>
+          <XIcon className="h-4 w-4" />Quitar selección
+        </Button>
+      </div>
+    )}
     <div className="rounded-md border bg-card">
       <Table>
         <TableHeader>
           <TableRow>
+            <TableHead className="w-10">
+              <Checkbox aria-label="Seleccionar todos" checked={todosMarcados}
+                indeterminate={seleccionados.length > 0 && !todosMarcados}
+                onCheckedChange={(v) => alternarTodos(!!v)} />
+            </TableHead>
             <TableHead className="w-12">Foto</TableHead>
             <TableHead>DNI</TableHead>
             <TableHead>Username</TableHead>
@@ -260,7 +290,7 @@ export function UsuariosTable() {
         <TableBody>
           {usuarios.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={9} className="h-24 text-center">
+              <TableCell colSpan={10} className="h-24 text-center">
                 {hayFiltros ? "Ningún usuario coincide con los filtros." : "No hay usuarios disponibles."}
               </TableCell>
             </TableRow>
@@ -269,7 +299,11 @@ export function UsuariosTable() {
               const usernameValue = user.username || (user.correoInstitucional ? user.correoInstitucional.split("@")[0] : "-")
 
               return (
-                <TableRow key={user.id} className="hover:bg-muted/40 transition-colors">
+                <TableRow key={user.id} className="hover:bg-muted/40 transition-colors" data-state={seleccion.has(user.id) ? "selected" : undefined}>
+                  <TableCell>
+                    <Checkbox aria-label={`Seleccionar a ${user.nombres}`} checked={seleccion.has(user.id)}
+                      onCheckedChange={(v) => alternarUno(user.id, !!v)} />
+                  </TableCell>
                   <TableCell>
                     <Avatar
                       className="h-8 w-8 border cursor-pointer hover:ring-2 hover:ring-brand-red/50 transition-all"
@@ -343,6 +377,8 @@ export function UsuariosTable() {
       </Table>
 
       {/* MODAL DETALLE USUARIO */}
+      <EnviarCartillasDialog usuarios={seleccionados} open={enviarLoteOpen} onOpenChange={setEnviarLoteOpen}
+        onTerminar={() => undefined} />
       <UsuarioDetalleModal
         open={isDetailOpen}
         onOpenChange={setIsDetailOpen}
