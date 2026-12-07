@@ -142,9 +142,15 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
     documentos: [
       {
         id: "plan-objetivos-gestion",
-        titulo: "Plan de calidad de objetivos de gestión",
-        descripcion: "Objetivos de calidad, metas, indicadores y responsables — versión 02.",
+        titulo: "PC-01 · Plan de calidad de objetivos de gestión",
+        descripcion: "Objetivos de calidad, metas, indicadores y responsables de las dependencias del SGC.",
         pdf: "/segunda-sala/objetivos/plan-objetivos-gestion-v02.pdf",
+      },
+      {
+        id: "plan-calidad-procesos-servicios",
+        titulo: "PC-02 · Plan de calidad de procesos y servicios",
+        descripcion: "Plan de calidad de los procesos y servicios de las dependencias que integran el SGC.",
+        pdf: "/segunda-sala/objetivos/plan-calidad-procesos-servicios.pdf",
       },
     ],
   },
