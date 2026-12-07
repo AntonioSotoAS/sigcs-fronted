@@ -9,7 +9,8 @@ import {
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { MoreHorizontalIcon, PencilIcon, Trash2Icon, EyeIcon, Loader2, KeyRoundIcon, SearchIcon, XIcon } from "lucide-react"
+import { MoreHorizontalIcon, PencilIcon, Trash2Icon, EyeIcon, Loader2, KeyRoundIcon, SearchIcon, XIcon, IdCardIcon } from "lucide-react"
+import { abrirCartillas } from "@/modules/usuario/cartillaAcceso"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useGetAreasQuery } from "@/modules/area/api/areaApi"
@@ -188,6 +189,13 @@ export function UsuariosTable() {
         <span className="text-sm text-muted-foreground whitespace-nowrap">
           {usuarios.length} usuario{usuarios.length === 1 ? "" : "s"}
         </span>
+        {usuarios.length > 0 && (
+          <Button variant="outline" size="sm" className="gap-1.5"
+            onClick={() => { if (!abrirCartillas(usuarios)) toast.error("Permite las ventanas emergentes para generar las cartillas.") }}>
+            <IdCardIcon className="h-4 w-4" />
+            Cartillas ({usuarios.length})
+          </Button>
+        )}
         {hayFiltros && (
           <Button variant="ghost" size="sm" onClick={limpiarFiltros} className="gap-1">
             <XIcon className="h-4 w-4" />
@@ -293,6 +301,10 @@ export function UsuariosTable() {
                         <DropdownMenuItem onClick={() => navigate(`/inicio/usuarios/editar/${user.id}`)}>
                           <PencilIcon className="mr-2 h-4 w-4" />
                           Editar
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => { if (!abrirCartillas([user])) toast.error("Permite las ventanas emergentes para generar la cartilla.") }}>
+                          <IdCardIcon className="mr-2 h-4 w-4 text-brand-red" />
+                          Cartilla de acceso (PDF)
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => setUsuarioToReset(user)}>
                           <KeyRoundIcon className="mr-2 h-4 w-4 text-amber-600" />
