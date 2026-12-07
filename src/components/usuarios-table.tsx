@@ -9,14 +9,15 @@ import {
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { MoreHorizontalIcon, PencilIcon, Trash2Icon, EyeIcon, Loader2, KeyRoundIcon, SearchIcon, XIcon, IdCardIcon } from "lucide-react"
+import { MoreHorizontalIcon, PencilIcon, Trash2Icon, EyeIcon, Loader2, KeyRoundIcon, SearchIcon, XIcon, IdCardIcon, MailIcon } from "lucide-react"
 import { abrirCartillas } from "@/modules/usuario/cartillaAcceso"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useGetAreasQuery } from "@/modules/area/api/areaApi"
 import { useGetRolesQuery } from "@/modules/rol/api/rolApi"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { useGetUsuariosQuery, useDeleteUsuarioMutation, useResetPasswordUsuarioMutation } from "@/modules/usuario/api/usuarioApi"
+import { useGetUsuariosQuery, useDeleteUsuarioMutation, useResetPasswordUsuarioMutation, useEnviarAccesoCorreoMutation } from "@/modules/usuario/api/usuarioApi"
+import { mensajeError } from "@/lib/notify"
 import { useNavigate } from "react-router-dom"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import toast from "react-hot-toast"
@@ -56,6 +57,16 @@ export function UsuariosTable() {
   };
 
   const { data: usuarios = [], isLoading, isFetching, isError } = useGetUsuariosQuery(filtros);
+  const [enviarAcceso] = useEnviarAccesoCorreoMutation();
+  const enviarAccesoPorCorreo = async (u: Usuario) => {
+    const t = toast.loading(`Enviando acceso a ${u.correoInstitucional}…`);
+    try {
+      const r = await enviarAcceso(u.id).unwrap();
+      toast.success(`Correo enviado a ${r.para}`, { id: t });
+    } catch (e) {
+      toast.error(mensajeError(e), { id: t });
+    }
+  };
   const { data: areas = [] } = useGetAreasQuery();
   const { data: roles = [] } = useGetRolesQuery();
   const areasOrdenadas = useMemo(() => [...areas].sort((a, b) => a.nombre.localeCompare(b.nombre)), [areas]);
@@ -305,6 +316,10 @@ export function UsuariosTable() {
                         <DropdownMenuItem onClick={() => { if (!abrirCartillas([user])) toast.error("Permite las ventanas emergentes para generar la cartilla.") }}>
                           <IdCardIcon className="mr-2 h-4 w-4 text-brand-red" />
                           Cartilla de acceso (PDF)
+                        </DropdownMenuItem>
+                        <DropdownMenuItem disabled={!user.correoInstitucional} onClick={() => void enviarAccesoPorCorreo(user)}>
+                          <MailIcon className="mr-2 h-4 w-4 text-blue-600" />
+                          Enviar acceso por correo
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => setUsuarioToReset(user)}>
                           <KeyRoundIcon className="mr-2 h-4 w-4 text-amber-600" />

@@ -36,6 +36,9 @@ export const usuarioApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['Usuario', 'VistaModulo'],
     }),
+    enviarAccesoCorreo: builder.mutation<{ ok: boolean; para: string }, number>({
+      query: (id) => ({ url: `/correo/acceso/${id}`, method: 'POST' }),
+    }),
     resetPasswordUsuario: builder.mutation<{ message: string }, number>({
       query: (id) => ({
         url: `/usuario/${id}/reset-password`,
@@ -86,6 +89,7 @@ export const {
   useCreateUsuarioMutation,
   useUpdateUsuarioMutation,
   useResetPasswordUsuarioMutation,
+  useEnviarAccesoCorreoMutation,
   useCambiarPasswordMutation,
   useDeleteUsuarioMutation,
   useImportarUsuariosMutation,

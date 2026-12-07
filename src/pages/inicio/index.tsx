@@ -32,11 +32,11 @@ function Presentacion({ abrir }: { abrir: (id: string) => void }) {
           Elige un tema para ver sus documentos.
         </p>
       </div>
-      <div className="gap-3 sm:columns-2 [&>section]:mb-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         {DOCUMENTACION_SALA.filter((s) => s.id !== "inicio").map((s) => (
-          <section key={s.id} className="flex break-inside-avoid flex-col rounded-[14px] border bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,.04)]">
-            <h2 className="mb-2.5 text-[15px] font-bold leading-snug text-brand-ink">{s.titulo}</h2>
-            <ul className="space-y-0.5">
+          <section key={s.id} className="flex h-64 flex-col rounded-[14px] border bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,.04)]">
+            <h2 className="mb-2.5 flex shrink-0 items-baseline justify-between gap-2 text-[15px] font-bold leading-snug text-brand-ink">{s.titulo}<span className="text-[11px] font-semibold text-muted-foreground">{s.documentos.length}</span></h2>
+            <ul className="-mr-2 min-h-0 flex-1 space-y-0.5 overflow-y-auto pr-2">
               {s.documentos.map((d) => (
                 <li key={d.id}>
                   <button type="button" onClick={() => abrir(d.id)} title={d.descripcion}

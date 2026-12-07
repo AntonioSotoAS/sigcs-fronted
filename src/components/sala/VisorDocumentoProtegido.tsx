@@ -1,15 +1,17 @@
-import { useEffect } from "react"
-import { BookOpenIcon, DownloadIcon, ShieldCheckIcon } from "lucide-react"
+import { useEffect, useState } from "react"
+import { BookOpenIcon, DownloadIcon, FileTextIcon, ShieldCheckIcon } from "lucide-react"
+import { PaginasPdf } from "@/components/sala/PaginasPdf"
 import { buttonVariants } from "@/components/ui/button"
 import { FlipbookPdf } from "@/components/procedimientos/FlipbookPdf"
 import { cn } from "@/lib/utils"
 
 /**
- * Visor de la documentación de la Sala: solo en modo libro (flipbook).
+ * Visor de la documentación de la Sala: modo libro (flipbook) o PDF (páginas como imágenes).
  * Para los demás perfiles no hay descarga ni impresión: bloquea clic derecho, arrastre, Ctrl+S y Ctrl+P.
  * `permitirDescarga` (superadmin / coordinador del SGC) muestra el botón Descargar.
  */
 export function VisorDocumentoProtegido({ url, titulo, permitirDescarga = false }: { url: string; titulo: string; permitirDescarga?: boolean }) {
+  const [modo, setModo] = useState<"libro" | "pdf">("libro")
   // Bloquea guardar / imprimir mientras se ve un documento (salvo quien puede descargar)
   useEffect(() => {
     if (permitirDescarga) return
@@ -28,7 +30,15 @@ export function VisorDocumentoProtegido({ url, titulo, permitirDescarga = false 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-xs font-semibold text-brand-red"><BookOpenIcon className="size-3.5" />Vista de libro</span>
+        <div className="inline-flex rounded-[10px] border bg-white p-0.5" role="tablist" aria-label="Modo de vista">
+          {([["libro", "Libro", BookOpenIcon], ["pdf", "PDF", FileTextIcon]] as const).map(([v, t, Icono]) => (
+            <button key={v} type="button" role="tab" aria-selected={modo === v} onClick={() => setModo(v)}
+              className={cn("flex items-center gap-1.5 rounded-[8px] px-3 py-1 text-xs font-semibold transition-colors",
+                modo === v ? "bg-brand-red text-white" : "text-muted-foreground hover:text-brand-ink")}>
+              <Icono className="size-3.5" />{t}
+            </button>
+          ))}
+        </div>
         {permitirDescarga ? (
           <a href={url} download={`${titulo}.pdf`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}>
             <DownloadIcon className="size-3.5" />Descargar PDF
@@ -43,7 +53,9 @@ export function VisorDocumentoProtegido({ url, titulo, permitirDescarga = false 
         onDragStart={(e) => { if (!permitirDescarga) e.preventDefault() }}
         onCopy={(e) => { if (!permitirDescarga) e.preventDefault() }}
         className="min-h-[70vh] flex-1 overflow-hidden rounded-[12px] border bg-zinc-900 select-none">
-        <FlipbookPdf key={url} pdfUrl={url} titulo={titulo} className="h-full min-h-[70vh]" />
+        {modo === "libro"
+          ? <FlipbookPdf key={url} pdfUrl={url} titulo={titulo} className="h-full min-h-[70vh]" />
+          : <div className="h-[75vh]"><PaginasPdf key={url} url={url} /></div>}
       </div>
     </div>
   )
