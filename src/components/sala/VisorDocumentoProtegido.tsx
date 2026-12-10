@@ -52,10 +52,10 @@ export function VisorDocumentoProtegido({ url, titulo, permitirDescarga = false 
         onContextMenu={(e) => { if (!permitirDescarga) e.preventDefault() }}
         onDragStart={(e) => { if (!permitirDescarga) e.preventDefault() }}
         onCopy={(e) => { if (!permitirDescarga) e.preventDefault() }}
-        className="min-h-[70vh] flex-1 overflow-hidden rounded-[12px] border bg-zinc-900 select-none">
+        className="relative min-h-[70vh] flex-1 overflow-hidden rounded-[12px] border bg-zinc-900 select-none">
         {modo === "libro"
           ? <FlipbookPdf key={url} pdfUrl={url} titulo={titulo} className="h-full min-h-[70vh]" />
-          : <div className="h-[75vh]"><PaginasPdf key={url} url={url} /></div>}
+          : <div className="absolute inset-0"><PaginasPdf key={url} url={url} /></div>}
       </div>
     </div>
   )
