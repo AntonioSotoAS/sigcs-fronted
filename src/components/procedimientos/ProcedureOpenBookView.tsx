@@ -1,7 +1,8 @@
 import { RegistrosProcedimientoPanel } from '@/components/procedimientos/RegistrosProcedimientoPanel';
 import { FormatosHistoricosPanel } from '@/components/procedimientos/FormatosHistoricosPanel';
-import { useGetHistoricosQuery } from '@/modules/formato/api/formatoApi';
-import { Archive } from 'lucide-react';
+import { PdfIndicadores } from '@/components/procedimientos/PdfIndicadores';
+import { useGetHistoricosQuery, useGetIndicadoresQuery } from '@/modules/formato/api/formatoApi';
+import { Archive, ChartColumn } from 'lucide-react';
 import { useGetSolicitudesProcedimientoQuery } from '@/modules/solicitud/api/solicitudApi';
 import { FlipbookPdf } from '@/components/procedimientos/FlipbookPdf';
 import { HistorialVersiones } from '@/components/procedimientos/VersionesProcedimiento';
@@ -47,8 +48,9 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
 }) => {
   const {descargar}=useArchivoAutorizado();
   const {pdfUrl,pdfError}=usePdfProcedimiento(procedimiento?.id, Boolean(procedimiento.pathPdf));
-  const [activeTab, setActiveTab] = useState<'procedimiento' | 'formatos' | 'registros' | 'historicos' | 'historial'>('procedimiento');
+  const [activeTab, setActiveTab] = useState<'procedimiento' | 'formatos' | 'registros' | 'indicadores' | 'historicos' | 'historial'>('procedimiento');
   const { data: historicos = [] } = useGetHistoricosQuery(procedimiento.id);
+  const { data: indicadores = [] } = useGetIndicadoresQuery(procedimiento.id);
   // Cantidad de solicitudes cerradas con este procedimiento (si el usuario puede verlas)
   const { data: registrosCerrados } = useGetSolicitudesProcedimientoQuery({ procedimientoId: procedimiento.id, estado: 'CERRADAS' });
   const cantidadRegistros = registrosCerrados?.length;
@@ -165,6 +167,18 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
         >
           <FileText className="h-3.5 w-3.5" />
           <span>Registros{cantidadRegistros !== undefined ? ` (${cantidadRegistros})` : ''}</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('indicadores')}
+          className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-2 ${
+            activeTab === 'indicadores'
+              ? 'bg-red-600 text-white shadow-sm'
+              : 'text-muted-foreground hover:bg-muted/60'
+          }`}
+        >
+          <ChartColumn className="h-3.5 w-3.5" />
+          <span>Indicadores ({indicadores.length})</span>
         </button>
 
         <button
@@ -371,6 +385,9 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
       ) : activeTab === 'registros' ? (
         /* PESTAÑA REGISTROS: solicitudes atendidas con este procedimiento */
         <RegistrosProcedimientoPanel procedimientoId={procedimiento.id} />
+      ) : activeTab === 'indicadores' ? (
+        /* PESTAÑA INDICADORES: PDF de indicadores (se suben desde Editar procedimiento) */
+        <div className="rounded-xl border bg-white p-4"><PdfIndicadores procedimiento={procedimiento} soloLectura /></div>
       ) : activeTab === 'historicos' ? (
         /* PESTAÑA HISTÓRICOS: PDF escaneados; suben el jefe del área y quien administra */
         <FormatosHistoricosPanel procedimiento={procedimiento} puedeSubir={false} />

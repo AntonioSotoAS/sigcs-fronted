@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils"
  * `permitirDescarga` (superadmin / coordinador del SGC) muestra el botón Descargar.
  */
 export function VisorDocumentoProtegido({ url, titulo, permitirDescarga = false }: { url: string; titulo: string; permitirDescarga?: boolean }) {
-  const [modo, setModo] = useState<"libro" | "pdf">("libro")
+  const [modo, setModo] = useState<"libro" | "pdf">("pdf")
   // Bloquea guardar / imprimir mientras se ve un documento (salvo quien puede descargar)
   useEffect(() => {
     if (permitirDescarga) return
@@ -31,7 +31,7 @@ export function VisorDocumentoProtegido({ url, titulo, permitirDescarga = false 
     <div className="flex h-full min-h-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="inline-flex rounded-[10px] border bg-white p-0.5" role="tablist" aria-label="Modo de vista">
-          {([["libro", "Libro", BookOpenIcon], ["pdf", "PDF", FileTextIcon]] as const).map(([v, t, Icono]) => (
+          {([["pdf", "PDF", FileTextIcon], ["libro", "Libro", BookOpenIcon]] as const).map(([v, t, Icono]) => (
             <button key={v} type="button" role="tab" aria-selected={modo === v} onClick={() => setModo(v)}
               className={cn("flex items-center gap-1.5 rounded-[8px] px-3 py-1 text-xs font-semibold transition-colors",
                 modo === v ? "bg-brand-red text-white" : "text-muted-foreground hover:text-brand-ink")}>

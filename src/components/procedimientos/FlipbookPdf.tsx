@@ -318,7 +318,7 @@ export function FlipbookPdf({ pdfUrl, titulo, onDescargar, className }: {
     <div key={`${lado}-${n}`} className="absolute inset-0 overflow-hidden bg-white" style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden", ...estilo }}>
       {n ? (
         imagenes[n]
-          ? <img src={imagenes[n]} alt={`Página ${n}`} draggable={false} className="h-full w-full select-none object-fill" />
+          ? <img src={imagenes[n]} alt={`Página ${n}`} draggable={false} className="h-full w-full select-none object-contain" />
           : <div className="grid h-full w-full place-items-center text-zinc-300"><LoaderCircleIcon className="h-6 w-6 animate-spin" /></div>
       ) : null}
       {n && (
@@ -513,7 +513,7 @@ export function FlipbookPdf({ pdfUrl, titulo, onDescargar, className }: {
                   <button key={n} type="button" onClick={() => { setVerMiniaturas(false); irA(n) }}
                     className={cn("group grid gap-1.5 text-xs", activa ? "text-white" : "text-white/70 hover:text-white")}>
                     <span className={cn("block overflow-hidden rounded bg-white ring-2 transition", activa ? "ring-brand-red" : "ring-transparent group-hover:ring-white/60")} style={{ aspectRatio: proporcion }}>
-                      {miniaturas[n] ? <img src={miniaturas[n]} alt={`Página ${n}`} className="h-full w-full object-fill" /> : <span className="grid h-full place-items-center text-zinc-300"><LoaderCircleIcon className="h-4 w-4 animate-spin" /></span>}
+                      {miniaturas[n] ? <img src={miniaturas[n]} alt={`Página ${n}`} className="h-full w-full object-contain" /> : <span className="grid h-full place-items-center text-zinc-300"><LoaderCircleIcon className="h-4 w-4 animate-spin" /></span>}
                     </span>
                     {n}
                   </button>

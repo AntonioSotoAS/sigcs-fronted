@@ -202,13 +202,13 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
     documentos: [
       {
         id: "procedimiento-seleccion",
-        titulo: "Procedimiento de selección",
-        descripcion: "Selección del personal según la competencia requerida para cada puesto.",
+        titulo: "P-RRH-01 · Selección y contratación de personal",
+        descripcion: "Selección y contratación de personal (D.L. 728 y D.L. 1057-CAS) según la competencia requerida para cada puesto.",
         pdf: "/segunda-sala/competencia/procedimiento-seleccion.pdf",
       },
       {
         id: "procedimiento-induccion-capacitacion",
-        titulo: "Procedimiento de inducción y capacitación",
+        titulo: "P-RRH-02 · Inducción y capacitación del personal",
         descripcion: "Inducción del personal nuevo y capacitación para mantener la competencia y la toma de conciencia.",
         pdf: "/segunda-sala/competencia/procedimiento-induccion-capacitacion.pdf",
       },

@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useEditorRegistrarPdfMutation, useEditorAgregarFormatosMutation, useEditorDescargarMutation } from '@/modules/procedimiento/editor/editorApi';
 import { mensajeError, validarArchivos, type EditorProcedimiento } from '@/modules/procedimiento/editor/editorLogic';
+import { PdfIndicadores } from '@/components/procedimientos/PdfIndicadores';
 
 export function EditorArchivosProcedimiento({ procedimiento, puedeGestionar, disabled }: { procedimiento: EditorProcedimiento; puedeGestionar: boolean; disabled?: boolean }) {
   const [pdf, setPdf] = useState<File | null>(null);
@@ -40,12 +41,13 @@ export function EditorArchivosProcedimiento({ procedimiento, puedeGestionar, dis
       finally { window.setTimeout(() => URL.revokeObjectURL(url), 1000); }
     } catch (error) { toast.error(mensajeError(error)); }
   };
-  return <Card><CardHeader><CardTitle className="text-base">PDF y formatos de esta versión</CardTitle></CardHeader><CardContent className="space-y-6">
+  return <Card><CardHeader><CardTitle className="text-base">PDF, indicadores y formatos de esta versión</CardTitle></CardHeader><CardContent className="space-y-6">
     <section className="space-y-3"><h3 className="font-semibold text-sm">PDF del procedimiento</h3>
       {procedimiento.pathPdf ? <div className="flex items-center justify-between gap-3 rounded-lg border p-3"><span className="text-sm">PDF registrado · versión {procedimiento.version}</span><Button type="button" variant="outline" disabled={descargaState.isLoading} onClick={() => void bajar(`${procedimiento.codigo}_${procedimiento.version}.pdf`)}>Descargar PDF</Button></div> : <p className="text-sm text-muted-foreground">Todavía no hay un PDF registrado.</p>}
       {puedeGestionar && !procedimiento.pathPdf && <><Input key={pdfRevision} type="file" aria-label="Seleccionar PDF de la versión" accept=".pdf" disabled={busy} onChange={(event) => void registrarPdf(event.target.files?.[0] ?? null)} />{pdfState.isLoading ? <p className="text-xs text-muted-foreground">Subiendo PDF…</p> : pdf ? <Button type="button" variant="outline" disabled={busy} onClick={() => void registrarPdf()}>Reintentar subida</Button> : <p className="text-xs text-muted-foreground">El PDF se sube al elegirlo. Máximo 10 MB.</p>}</>}
       <p className="text-xs text-muted-foreground">El PDF ya registrado no se sobrescribe desde esta pantalla.</p>
     </section>
+    <PdfIndicadores procedimiento={procedimiento} puedeSubir={puedeGestionar} />
     <section className="space-y-3 border-t pt-4"><h3 className="font-semibold text-sm">Formatos registrados ({procedimiento.pathFormatos?.length ?? 0})</h3>
       {(procedimiento.pathFormatos ?? []).map((ruta, indice) => <div key={indice} className="flex items-center justify-between gap-3 rounded-lg border p-3"><span className="truncate text-sm">{ruta.split('/').pop() || `Formato ${indice + 1}`}</span><Button type="button" variant="outline" disabled={descargaState.isLoading} onClick={() => void bajar(ruta.split('/').pop() || `formato-${indice + 1}`, indice)}>Descargar</Button></div>)}
       {puedeGestionar && <><Input key={formatosRevision} type="file" multiple aria-label="Seleccionar nuevos formatos" accept=".pdf,.docx,.xlsx" disabled={busy} onChange={(event) => setFormatos(Array.from(event.target.files ?? []))} /><p className="text-xs text-muted-foreground">PDF, DOCX o XLSX. Máximo 10 archivos por carga y 10 MB por archivo. Seleccionados: {formatos.length}.</p><Button type="button" disabled={busy || !formatos.length} onClick={() => void registrarFormatos()}>{formatosState.isLoading ? 'Agregando…' : 'Agregar formatos'}</Button></>}

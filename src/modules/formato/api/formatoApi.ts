@@ -75,6 +75,7 @@ export interface AsociarFormatoBody {
 /** PDF escaneado de formatos llenados a mano (antes del sistema). */
 export interface FormatoHistorico {
   id: number
+  tipo?: "FORMATO" | "INDICADOR"
   titulo: string
   fechaDocumento: string
   fechaHasta: string | null
@@ -144,7 +145,21 @@ export const formatoApi = baseApi.injectEndpoints({
     }),
     retirarHistorico: builder.mutation<void, number>({
       query: (id) => ({ url: `/formatos-historicos/${id}`, method: "DELETE" }),
-      invalidatesTags: [{ type: "FormatoDigital", id: "HISTORICOS" }],
+      invalidatesTags: [{ type: "FormatoDigital", id: "HISTORICOS" }, { type: "FormatoDigital", id: "INDICADORES" }],
+    }),
+    /** PDF de indicadores del procedimiento (todas sus versiones). */
+    getIndicadores: builder.query<FormatoHistorico[], number>({
+      query: (procedimientoId) => ({ url: `/procedimiento/${procedimientoId}/formatos-historicos`, params: { tipo: "INDICADOR" } }),
+      // Solo indicadores: nunca se mezclan con los formatos históricos
+      transformResponse: (r: FormatoHistorico[]) => r.filter((h) => h.tipo === "INDICADOR"),
+      providesTags: [{ type: "FormatoDigital", id: "INDICADORES" }],
+    }),
+    subirIndicador: builder.mutation<FormatoHistorico, { procedimientoId: number; data: FormData }>({
+      query: ({ procedimientoId, data }) => {
+        data.set("tipo", "INDICADOR")
+        return { url: `/procedimiento/${procedimientoId}/formatos-historicos`, method: "POST", body: data }
+      },
+      invalidatesTags: [{ type: "FormatoDigital", id: "INDICADORES" }],
     }),
     iniciarFirma: builder.mutation<SesionFirma, { registroId: number; data: FormData }>({
       query: ({ registroId, data }) => ({ url: `/formatos-digitales/registros/${registroId}/firmas`, method: "POST", body: data }),
@@ -164,6 +179,8 @@ export const {
   useGetPermisosHistoricoQuery,
   useSubirHistoricoMutation,
   useRetirarHistoricoMutation,
+  useGetIndicadoresQuery,
+  useSubirIndicadorMutation,
   useIniciarFirmaMutation,
   useLazyEstadoSesionFirmaQuery,
   useCancelarSesionFirmaMutation,
