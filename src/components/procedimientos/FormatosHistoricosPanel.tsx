@@ -4,6 +4,7 @@ import { TodosHistoricosDialog } from "@/components/procedimientos/TodosHistoric
 import { BookCopyIcon, ArchiveIcon, DownloadIcon, EyeIcon, FileUpIcon, LoaderCircleIcon, PlusIcon, SearchIcon, Trash2Icon, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { DatePicker } from "@/components/ui/date-picker"
 import { Textarea } from "@/components/ui/textarea"
 import { CheckCircle2Icon, CircleAlertIcon } from "lucide-react"
 import { SectionCard } from "@/components/ui/section-card"
@@ -21,6 +22,7 @@ import {
 import { useArchivoAutorizado } from "@/modules/archivos/useArchivoAutorizado"
 import { mensajeError } from "@/lib/notify"
 import { cn } from "@/lib/utils"
+import { SelectNativo } from "@/components/ui/select-nativo"
 
 const MAX_MB = 50
 
@@ -73,6 +75,9 @@ export function FormatosHistoricosPanel({
   const [porRetirar, setPorRetirar] = useState<FormatoHistorico | null>(null)
   const [filtro, setFiltro] = useState("")
   const [anexoFiltro, setAnexoFiltro] = useState("")
+  // Filtro por la fecha del documento (la del nombre del archivo), no por la de subida
+  const [desde, setDesde] = useState("")
+  const [hasta, setHasta] = useState("")
 
   const anexosDisponibles = useMemo(() => {
     const m = new Map<string, string>()
@@ -83,6 +88,10 @@ export function FormatosHistoricosPanel({
   const visibles = historicos.filter((h) => {
     if (anexoFiltro === "__general" && h.anexos.length) return false
     if (anexoFiltro && anexoFiltro !== "__general" && !h.anexos.some((a) => a.codigo === anexoFiltro)) return false
+    const ini = h.fechaDocumento.slice(0, 10)
+    const fin = (h.fechaHasta ?? h.fechaDocumento).slice(0, 10)
+    if (desde && fin < desde) return false
+    if (hasta && ini > hasta) return false
     if (!filtro.trim()) return true
     const q = sinTildes(filtro.trim())
     return sinTildes(`${h.titulo} ${h.observacion ?? ""} ${h.nombreArchivo}`).includes(q)
@@ -126,7 +135,7 @@ export function FormatosHistoricosPanel({
             <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input value={filtro} onChange={(e) => setFiltro(e.target.value)} placeholder="Buscar por título u observación…" className="h-9 pl-9 text-sm" />
           </div>
-          <select
+          <SelectNativo
             value={anexoFiltro}
             onChange={(e) => setAnexoFiltro(e.target.value)}
             className="h-9 rounded-[10px] border border-input bg-white px-2.5 text-sm"
@@ -135,7 +144,21 @@ export function FormatosHistoricosPanel({
             <option value="">Todos los anexos</option>
             {anexosDisponibles.map(([codigo, etiqueta]) => <option key={codigo} value={codigo}>{etiqueta}</option>)}
             {historicos.some((h) => !h.anexos.length) && <option value="__general">Anexo general</option>}
-          </select>
+          </SelectNativo>
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span>Fecha del</span>
+            <DatePicker value={desde} max={hasta || undefined} onChange={setDesde} placeholder="Desde" className="w-[150px]" aria-label="Fecha desde" />
+            <span>al</span>
+            <DatePicker value={hasta} min={desde || undefined} onChange={setHasta} placeholder="Hasta" className="w-[150px]" aria-label="Fecha hasta" />
+            {(desde || hasta) && (
+              <button type="button" aria-label="Quitar filtro de fecha" className="grid size-7 place-items-center rounded-md hover:bg-muted" onClick={() => { setDesde(""); setHasta("") }}>
+                <XIcon className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+          {(filtro || anexoFiltro || desde || hasta) && (
+            <span className="text-xs text-muted-foreground">{visibles.length} de {historicos.length}</span>
+          )}
         </div>
       )}
 
@@ -167,9 +190,11 @@ export function FormatosHistoricosPanel({
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {h.fechaHasta ? `Del ${fecha(h.fechaDocumento)} al ${fecha(h.fechaHasta)}` : fecha(h.fechaDocumento)}
+                  <span className="font-semibold text-brand-ink">
+                    Fecha: {h.fechaHasta && h.fechaHasta !== h.fechaDocumento ? `del ${fecha(h.fechaDocumento)} al ${fecha(h.fechaHasta)}` : fecha(h.fechaDocumento)}
+                  </span>
                   {" · "}{tamano(h.tamano)}
-                  {h.subidoPor && <> · Subido por {h.subidoPor.nombres} {h.subidoPor.apellidoPaterno} el {fecha(h.createdAt)}</>}
+                  {h.subidoPor && <> · Subido por {h.subidoPor.nombres} {h.subidoPor.apellidoPaterno}</>}
                 </p>
                 <div className="flex flex-wrap gap-1.5 pt-0.5">
                   {!h.anexos.length && (
@@ -327,7 +352,7 @@ function SubirHistoricoDialog({
           <div className="grid gap-3 sm:grid-cols-[1fr_190px]">
           <div className="space-y-1.5">
             <label className="text-sm font-medium" htmlFor="hist-anexo">¿A qué anexo pertenecen? *</label>
-            <select
+            <SelectNativo
               id="hist-anexo"
               value={anexoCarga ?? ""}
               onChange={(e) => elegirAnexoCarga(e.target.value ? Number(e.target.value) : null)}
@@ -337,12 +362,12 @@ function SubirHistoricoDialog({
               <option value="">{cargandoFormatos ? "Cargando anexos…" : "Elige el anexo"}</option>
               {formatos.map((f) => <option key={f.id} value={f.id}>{etiquetaAnexo(f.id)}</option>)}
               <option value={GENERAL}>{etiquetaAnexo(GENERAL)}</option>
-            </select>
+            </SelectNativo>
           </div>
           <div className="space-y-1.5">
             <label className="text-sm font-medium" htmlFor="hist-fecha-carga">Fecha para todos</label>
-            <Input id="hist-fecha-carga" type="date" value={fechaCarga} disabled={subiendo} className="h-10"
-              onChange={(e) => elegirFechaCarga(e.target.value)} />
+            <DatePicker value={fechaCarga} disabled={subiendo} className="[&_button]:h-10" aria-label="Fecha para todos"
+              onChange={(v) => elegirFechaCarga(v)} />
           </div>
           </div>
           <div className="space-y-1.5">
@@ -402,7 +427,7 @@ function SubirHistoricoDialog({
                     </div>
                     {it.estado !== "ok" && (
                       <div className="grid gap-2 pl-7 sm:grid-cols-[1fr_170px]">
-                        <select
+                        <SelectNativo
                           aria-label="Anexo"
                           value={it.anexoId ?? ""}
                           disabled={bloqueado}
@@ -412,14 +437,13 @@ function SubirHistoricoDialog({
                           <option value="">Elige el anexo</option>
                           {formatos.map((f) => <option key={f.id} value={f.id}>{etiquetaAnexo(f.id)}</option>)}
                           <option value={GENERAL}>Anexo general</option>
-                        </select>
-                        <Input
-                          type="date"
+                        </SelectNativo>
+                        <DatePicker
                           aria-label="Fecha del documento"
                           value={it.fecha ?? ""}
                           disabled={bloqueado}
-                          onChange={(e) => cambiar(it.archivo.name, { fecha: e.target.value || null, fechaDelNombre: true })}
-                          className="h-9 text-xs"
+                          placeholder="Fecha"
+                          onChange={(v) => cambiar(it.archivo.name, { fecha: v || null, fechaDelNombre: true })}
                         />
                       </div>
                     )}

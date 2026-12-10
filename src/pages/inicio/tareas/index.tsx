@@ -54,6 +54,7 @@ import {
 } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import toast from "react-hot-toast"
+import { SelectNativo } from "@/components/ui/select-nativo"
 
 export function TareasPage() {
   const navigate = useNavigate()
@@ -546,7 +547,7 @@ export function TareasPage() {
             <div className="p-3 border-t bg-muted/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2 text-muted-foreground">
                 <span>Registros por página:</span>
-                <select
+                <SelectNativo
                   value={limit}
                   onChange={(e) => {
                     setLimit(Number(e.target.value))
@@ -557,7 +558,7 @@ export function TareasPage() {
                   <option value={10}>10</option>
                   <option value={20}>20</option>
                   <option value={50}>50</option>
-                </select>
+                </SelectNativo>
                 <span className="ml-2 font-medium">Total: <strong>{total}</strong> tareas</span>
               </div>
 

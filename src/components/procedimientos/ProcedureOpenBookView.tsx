@@ -386,8 +386,8 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
         /* PESTAÑA REGISTROS: solicitudes atendidas con este procedimiento */
         <RegistrosProcedimientoPanel procedimientoId={procedimiento.id} />
       ) : activeTab === 'indicadores' ? (
-        /* PESTAÑA INDICADORES: PDF de indicadores (se suben desde Editar procedimiento) */
-        <div className="rounded-xl border bg-white p-4"><PdfIndicadores procedimiento={procedimiento} soloLectura /></div>
+        /* PESTAÑA INDICADORES: suben el jefe del área y quien administra procedimientos */
+        <div className="rounded-xl border bg-white p-4"><PdfIndicadores procedimiento={procedimiento} /></div>
       ) : activeTab === 'historicos' ? (
         /* PESTAÑA HISTÓRICOS: PDF escaneados; suben el jefe del área y quien administra */
         <FormatosHistoricosPanel procedimiento={procedimiento} puedeSubir={false} />

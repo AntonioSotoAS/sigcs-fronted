@@ -7,6 +7,7 @@ import { Campo, Seccion, Texto } from "../../base/campos"
 import { celda, celdaCabecera, err } from "../../base/util"
 import { CABECERA_P_SIS_01 } from "../comun"
 import { ACCIONES, PERFILES, SERVICIOS_SISTEMAS } from "./leyenda"
+import { SelectNativo } from "@/components/ui/select-nativo"
 
 /**
  * P-SIS-01 · Anexo 6 · Formulario de solicitud de cuentas de servicios y sistemas
@@ -75,10 +76,10 @@ function Selector({ etiqueta, valor, opciones, onChange, error, soloLectura }: {
 }) {
   return (
     <Campo etiqueta={etiqueta} error={error}>
-      <select className={selectClase} value={valor} disabled={soloLectura} onChange={(e) => onChange(e.target.value)}>
+      <SelectNativo className={selectClase} value={valor} disabled={soloLectura} onChange={(e) => onChange(e.target.value)}>
         <option value="">Elige…</option>
         {opciones.map((o) => <option key={o.cod} value={o.cod}>{o.cod} · {o.nombre}</option>)}
-      </select>
+      </SelectNativo>
     </Campo>
   )
 }

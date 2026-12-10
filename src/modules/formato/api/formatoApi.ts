@@ -147,6 +147,11 @@ export const formatoApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/formatos-historicos/${id}`, method: "DELETE" }),
       invalidatesTags: [{ type: "FormatoDigital", id: "HISTORICOS" }, { type: "FormatoDigital", id: "INDICADORES" }],
     }),
+    /** Corrige periodo y anexos de un PDF subido (indicador o histórico). */
+    actualizarHistorico: builder.mutation<FormatoHistorico, { id: number; data: { titulo?: string; fechaDocumento?: string; fechaHasta?: string | null; formatoIds?: string } }>({
+      query: ({ id, data }) => ({ url: `/formatos-historicos/${id}`, method: "PATCH", body: data }),
+      invalidatesTags: [{ type: "FormatoDigital", id: "HISTORICOS" }, { type: "FormatoDigital", id: "INDICADORES" }],
+    }),
     /** PDF de indicadores del procedimiento (todas sus versiones). */
     getIndicadores: builder.query<FormatoHistorico[], number>({
       query: (procedimientoId) => ({ url: `/procedimiento/${procedimientoId}/formatos-historicos`, params: { tipo: "INDICADOR" } }),
@@ -181,6 +186,7 @@ export const {
   useRetirarHistoricoMutation,
   useGetIndicadoresQuery,
   useSubirIndicadorMutation,
+  useActualizarHistoricoMutation,
   useIniciarFirmaMutation,
   useLazyEstadoSesionFirmaQuery,
   useCancelarSesionFirmaMutation,

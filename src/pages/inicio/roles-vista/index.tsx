@@ -11,6 +11,7 @@ import { errorMensaje } from '@/modules/archivos/archivoLogic';
 import toast from 'react-hot-toast';
 import { SelectBuscable } from '@/components/ui/select-buscable';
 import { useGetUsuariosQuery } from '@/modules/usuario/api/usuarioApi';
+import { SelectNativo } from "@/components/ui/select-nativo"
 function Seleccion({ title, opciones, inicial, onSave }: {
     title: string;
     opciones: api.OpcionAcceso[];
@@ -138,7 +139,7 @@ export function RolesVistaPage() {
         catch (err) {
             toast.error(errorMensaje(err));
         } }}><h2 className="font-semibold">Nuevo rol de esta gestión</h2><div className="grid md:grid-cols-3 gap-3"><Input required pattern="[A-Za-z][A-Za-z0-9_]*" maxLength={50} placeholder="Código: RESPONSABLE" value={codigo} onChange={e => setCodigo(e.target.value)}/><Input required maxLength={150} placeholder="Nombre" value={nombre} onChange={e => setNombre(e.target.value)}/><Input maxLength={2000} placeholder="Descripción" value={descripcion} onChange={e => setDescripcion(e.target.value)}/></div><Button disabled={isLoading || !nombre.trim()}>Crear rol</Button></form>
- {roles.isError ? <button onClick={() => void roles.refetch()}>No se pudieron consultar los roles. Reintentar</button> : <label className="block">Rol a configurar<select className="block w-full rounded border bg-background p-2" value={selected} onChange={e => setSelected(Number(e.target.value))}><option value={0}>Selecciona un rol</option>{roles.currentData?.map(r => <option key={r.id} value={r.id}>{r.nombre} ({r.codigo}){!r.activo ? ' · Inactivo' : ''}</option>)}</select></label>}
+ {roles.isError ? <button onClick={() => void roles.refetch()}>No se pudieron consultar los roles. Reintentar</button> : <label className="block">Rol a configurar<SelectNativo className="block w-full rounded border bg-background p-2" value={selected} onChange={e => setSelected(Number(e.target.value))}><option value={0}>Selecciona un rol</option>{roles.currentData?.map(r => <option key={r.id} value={r.id}>{r.nombre} ({r.codigo}){!r.activo ? ' · Inactivo' : ''}</option>)}</SelectNativo></label>}
  {rol && <ConfigurarRol key={`${gestionId}-${rol.id}`} gestionId={gestionId} rol={rol}/>}</>}
  </GestionLayout>;
 }

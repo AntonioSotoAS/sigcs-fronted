@@ -16,6 +16,7 @@ import {
 import { cargarFormato, existeFormato, formatosDisponibles } from "@/formatos/registro"
 import { QUIEN_LLENA, ETIQUETA_MOMENTO, type MomentoFormato } from "@/formatos/tipos"
 import { mensajeError } from "@/lib/notify"
+import { SelectNativo } from "@/components/ui/select-nativo"
 
 const MOMENTOS = Object.keys(ETIQUETA_MOMENTO) as MomentoFormato[]
 const selectClase = "h-[34px] rounded-[10px] border border-input bg-white px-2.5 text-sm"
@@ -154,10 +155,10 @@ export function FormatosDigitalesPanel({ procedimiento, puedeEditar }: { procedi
                 </label>
                 <label className="flex items-center gap-1.5 text-xs font-semibold text-brand-slate">
                   Lo llena
-                  <select className={selectClase} value={a.momento} disabled={!puedeEditar} aria-label="Quién lo llena"
+                  <SelectNativo className={selectClase} value={a.momento} disabled={!puedeEditar} aria-label="Quién lo llena"
                     onChange={(e) => void cambiarMomento(a, e.target.value as MomentoFormato)}>
                     {MOMENTOS.map((m) => <option key={m} value={m}>{QUIEN_LLENA[m]}</option>)}
-                  </select>
+                  </SelectNativo>
                 </label>
                 <div className="flex gap-1.5">
                   <Button type="button" size="sm" variant="outline" className="gap-1" disabled={!digital} onClick={() => navigate(rutaFormato(a))}>
@@ -178,10 +179,10 @@ export function FormatosDigitalesPanel({ procedimiento, puedeEditar }: { procedi
 
       {puedeEditar && (
         <div className="flex flex-wrap items-center gap-2 border-t border-border bg-[#F8F9FB] px-5 py-3">
-          <select className={`${selectClase} min-w-[260px] flex-1`} value={seleccion} onChange={(e) => setSeleccion(e.target.value)} aria-label="Formato a agregar">
+          <SelectNativo className={`${selectClase} min-w-[260px] flex-1`} value={seleccion} onChange={(e) => setSeleccion(e.target.value)} aria-label="Formato a agregar">
             <option value="">{disponibles.length ? "Elige un formato digitalizado…" : "No hay más formatos digitalizados"}</option>
             {disponibles.map((f) => <option key={`${f.codigo}@${f.revision}`} value={`${f.codigo}@${f.revision}`}>{f.codigo} · rev. {f.revision}</option>)}
-          </select>
+          </SelectNativo>
           <Button type="button" variant="outline" className="gap-1.5" disabled={!seleccion || asociando} onClick={() => void agregarSeleccion()}>
             <PlusIcon className="h-4 w-4" />Agregar
           </Button>

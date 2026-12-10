@@ -52,6 +52,7 @@ import {
   type ExpedienteSij,
 } from '@/modules/expedientes-sij/api/expedientesSijApi';
 import toast from 'react-hot-toast';
+import { DatePicker } from "@/components/ui/date-picker"
 
 interface ExpedientesSijTableProps {
   className?: string;
@@ -377,18 +378,22 @@ export function ExpedientesSijTable({
                 <Calendar className="h-3 w-3 text-blue-600" />
                 F. Ingreso:
               </span>
-              <Input
-                type="date"
+              <DatePicker
                 value={fechaInicio}
-                onChange={(e) => setFechaInicio(e.target.value)}
-                className="h-6.5 text-[11px] w-32"
+                max={fechaFin || undefined}
+                onChange={setFechaInicio}
+                placeholder="Desde"
+                aria-label="Fecha de ingreso desde"
+                className="w-36 [&_button]:h-7 [&_button]:text-[11px]"
               />
               <span className="text-[11px]">al</span>
-              <Input
-                type="date"
+              <DatePicker
                 value={fechaFin}
-                onChange={(e) => setFechaFin(e.target.value)}
-                className="h-6.5 text-[11px] w-32"
+                min={fechaInicio || undefined}
+                onChange={setFechaFin}
+                placeholder="Hasta"
+                aria-label="Fecha de ingreso hasta"
+                className="w-36 [&_button]:h-7 [&_button]:text-[11px]"
               />
             </div>
 

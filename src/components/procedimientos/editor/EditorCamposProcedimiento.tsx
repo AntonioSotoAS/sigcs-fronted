@@ -3,17 +3,18 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Field, FieldLabel } from '@/components/ui/field';
 import type { EditorArea, EditorCampos, EditorMiembro } from '@/modules/procedimiento/editor/editorLogic';
+import { SelectNativo } from "@/components/ui/select-nativo"
 
 const selectClass = 'h-9 w-full rounded-md border bg-background px-3 text-sm disabled:opacity-50';
 
 export function SelectorMiembro({ value, onChange, miembros, disabled, label = 'Responsable (opcional)' }: { value?: number; onChange: (id?: number) => void; miembros: EditorMiembro[]; disabled?: boolean; label?: string }) {
   const id = useId();
   const seleccionadoDisponible = miembros.some((miembro) => miembro.id === value);
-  return <Field><FieldLabel htmlFor={id}>{label}</FieldLabel><select id={id} className={selectClass} value={value === undefined ? '' : String(value)} disabled={disabled} onChange={(event) => onChange(event.target.value ? Number(event.target.value) : undefined)}>
+  return <Field><FieldLabel htmlFor={id}>{label}</FieldLabel><SelectNativo id={id} className={selectClass} value={value === undefined ? '' : String(value)} disabled={disabled} onChange={(event) => onChange(event.target.value ? Number(event.target.value) : undefined)}>
     <option value="">Sin responsable asignado</option>
     {value !== undefined && !seleccionadoDisponible && <option value={value}>Responsable anterior (#{value}): revisa su membresía</option>}
     {miembros.map((miembro) => <option key={miembro.id} value={miembro.id}>{miembro.nombres} {miembro.apellidoPaterno} {miembro.apellidoMaterno ?? ''}</option>)}
-  </select></Field>;
+  </SelectNativo></Field>;
 }
 
 export function EditorCamposProcedimiento({ value, onChange, areas, miembros, disabled }: { value: EditorCampos; onChange: (value: EditorCampos) => void; areas: EditorArea[]; miembros: EditorMiembro[]; disabled?: boolean }) {
@@ -22,11 +23,11 @@ export function EditorCamposProcedimiento({ value, onChange, areas, miembros, di
   return <div className="space-y-5">
     <Field><FieldLabel htmlFor={`${id}-nombre`}>Nombre del procedimiento *</FieldLabel><Input id={`${id}-nombre`} required maxLength={150} value={value.nombre} disabled={disabled} onChange={(event) => cambiar('nombre', event.target.value)} /></Field>
     <div className="grid gap-4 md:grid-cols-2">
-      <Field><FieldLabel htmlFor={`${id}-area`}>Área de la gestión *</FieldLabel><select id={`${id}-area`} className={selectClass} required value={value.areaId ?? ''} disabled={disabled} onChange={(event) => cambiar('areaId', event.target.value ? Number(event.target.value) : undefined)}>
+      <Field><FieldLabel htmlFor={`${id}-area`}>Área de la gestión *</FieldLabel><SelectNativo id={`${id}-area`} className={selectClass} required value={value.areaId ?? ''} disabled={disabled} onChange={(event) => cambiar('areaId', event.target.value ? Number(event.target.value) : undefined)}>
         <option value="">Selecciona un área</option>
         {value.areaId !== undefined && !areas.some((area) => area.id === value.areaId) && <option value={value.areaId}>Área anterior no disponible: selecciona otra</option>}
         {areas.map((area) => <option key={area.id} value={area.id}>{area.nombre}</option>)}
-      </select></Field>
+      </SelectNativo></Field>
       <SelectorMiembro value={value.responsableId} miembros={miembros} disabled={disabled} onChange={(dato) => cambiar('responsableId', dato)} />
     </div>
     <Field><FieldLabel htmlFor={`${id}-objetivo`}>Objetivo</FieldLabel><Textarea id={`${id}-objetivo`} value={value.objetivo} disabled={disabled} onChange={(event) => cambiar('objetivo', event.target.value)} /></Field>

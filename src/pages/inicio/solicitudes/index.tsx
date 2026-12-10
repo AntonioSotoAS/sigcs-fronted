@@ -49,6 +49,7 @@ import { usePermisosGestion } from '@/modules/acceso-gestion/hooks/use-permisos-
 import { esSuperadmin } from '@/modules/auth/utils/es-superadmin';
 import { DerivarSolicitudDialog } from '@/components/solicitudes/DerivarSolicitudDialog';
 import { useAreaApoyo } from '@/modules/area/hooks/useAreaApoyo';
+import { DatePicker } from "@/components/ui/date-picker"
 
 type GrupoFiltro = 'todas' | 'pendiente-derivar' | 'derivado' | 'en-atencion' | 'cierre';
 
@@ -327,13 +328,13 @@ export function SolicitudesPage({ modo = 'enviadas' }: { modo?: ModoSolicitudes 
           <div className="flex flex-wrap items-end gap-3 rounded-[12px] border bg-white p-3 shadow-[0_1px_2px_rgba(16,24,40,.04)]">
             <label className="grid gap-1 text-[11px] font-semibold text-muted-foreground">
               Desde
-              <Input type="date" value={rango.desde} max={rango.hasta || undefined}
-                onChange={(e) => setRango((r) => ({ ...r, desde: e.target.value }))} className="h-8 w-40 text-xs" />
+              <DatePicker value={rango.desde} max={rango.hasta || undefined} placeholder="Desde" aria-label="Desde"
+                onChange={(v) => setRango((r) => ({ ...r, desde: v }))} className="w-40 [&_button]:h-8 [&_button]:text-xs" />
             </label>
             <label className="grid gap-1 text-[11px] font-semibold text-muted-foreground">
               Hasta
-              <Input type="date" value={rango.hasta} min={rango.desde || undefined}
-                onChange={(e) => setRango((r) => ({ ...r, hasta: e.target.value }))} className="h-8 w-40 text-xs" />
+              <DatePicker value={rango.hasta} min={rango.desde || undefined} placeholder="Hasta" aria-label="Hasta"
+                onChange={(v) => setRango((r) => ({ ...r, hasta: v }))} className="w-40 [&_button]:h-8 [&_button]:text-xs" />
             </label>
             <div className="flex flex-wrap gap-1.5">
               {([

@@ -5,6 +5,7 @@ import { usePermisosGestion } from '@/modules/acceso-gestion/hooks/use-permisos-
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import type { Procedimiento } from '@/modules/procedimiento/types';
+import { SelectNativo } from "@/components/ui/select-nativo"
 interface Props {
     value?: number;
     onChange?: (value?: number) => void;
@@ -27,7 +28,7 @@ export function ProcedimientoCombobox({ value, onChange, disabled, className, pl
     if (elegido && !opciones.some(p => p.id === elegido.id) && (!areaId || elegido.area?.id === areaId))
         opciones.unshift(elegido);
     return <div className={className}><Input aria-label="Buscar procedimiento" disabled={disabled || !puede} placeholder="Buscar por código o nombre" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }}/>
- <select aria-label="Procedimiento" className="w-full border rounded bg-background p-2 mt-2 text-sm" disabled={disabled || !puede || q.isFetching} value={value || ''} onChange={e => onChange?.(Number(e.target.value) || undefined)}><option value="">{placeholder}</option>{opciones.map(p => <option key={p.id} value={p.id}>{p.codigo} · {p.nombre}</option>)}</select>
+ <SelectNativo aria-label="Procedimiento" className="w-full border rounded bg-background p-2 mt-2 text-sm" disabled={disabled || !puede || q.isFetching} value={value || ''} onChange={e => onChange?.(Number(e.target.value) || undefined)}><option value="">{placeholder}</option>{opciones.map(p => <option key={p.id} value={p.id}>{p.codigo} · {p.nombre}</option>)}</SelectNativo>
  {q.isError ? <button type="button" onClick={() => void q.refetch()}>Error al consultar. Reintentar</button> : <div className="flex gap-2 items-center text-xs mt-2"><Button type="button" variant="outline" size="sm" disabled={disabled || page <= 1 || q.isFetching} onClick={() => setPage(p => p - 1)}>Anterior</Button><span>{page} / {q.currentData?.totalPages || 1}</span><Button type="button" variant="outline" size="sm" disabled={disabled || page >= (q.currentData?.totalPages || 1) || q.isFetching} onClick={() => setPage(p => p + 1)}>Siguiente</Button></div>}
  {!puede && <p className="text-xs">Necesitas acceso de lectura a procedimientos.</p>}</div>;
 }
