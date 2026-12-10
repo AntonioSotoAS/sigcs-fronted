@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { DatePicker } from "@/components/ui/date-picker"
 import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { EvidenciasIndicadorDialog } from "@/components/procedimientos/EvidenciasIndicadorDialog"
+import { EstadoVisadoBadge } from "@/components/procedimientos/EstadoVisadoBadge"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import {
   useActualizarHistoricoMutation,
@@ -84,7 +85,16 @@ export function PdfIndicadores({ procedimiento, puedeSubir: puedeSubirProp = fal
           {indicadores.map((h) => (
             <li key={h.id} className="flex items-center justify-between gap-3 rounded-lg border p-3">
               <div className="min-w-0 space-y-1">
-                <p className="truncate text-sm font-medium">{h.titulo}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="truncate text-sm font-medium">{h.titulo}</p>
+                  <EstadoVisadoBadge h={h} detalle />
+                </div>
+                {h.estadoVisado === "OBSERVADO" && h.observacionVisado && (
+                  <p className="rounded-md border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-800">
+                    <strong>Observación del Coordinador del SGC:</strong> {h.observacionVisado}
+                    <span className="block text-[11px] text-red-700/80">Corrige el periodo o los anexos con el lápiz, o retíralo y vuelve a subirlo: volverá a quedar pendiente de visado.</span>
+                  </p>
+                )}
                 <p className="text-xs text-muted-foreground">
                   <span className={cn("font-semibold", h.fechaHasta ? "text-brand-ink" : "text-amber-700")}>
                     {h.fechaHasta ? periodo(h) : `${fecha(h.fechaDocumento)} · sin periodo`}

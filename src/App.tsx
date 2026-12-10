@@ -5,6 +5,8 @@ import { LoginPage } from "@/pages/auth/login"
 import SeleccionarUnidadPage from "@/pages/seleccionar-unidad/index"
 import { Dashboard } from "@/pages/inicio/index"
 import { OrganigramaPage } from "@/pages/inicio/organigrama"
+import { VisarIndicadoresPage } from "@/pages/inicio/visar-indicadores"
+import { VerificarVisadoPage } from "@/pages/verificar"
 import { CronogramasPage } from "@/pages/inicio/cronogramas/index"
 import { TareasPage } from "@/pages/inicio/tareas/index"
 import { UsuariosPage } from "@/pages/inicio/usuarios/index"
@@ -52,6 +54,9 @@ function App() {
   return (
     <Router>
       <Routes>
+        {/* Verificación pública de visados (sin iniciar sesión) */}
+        <Route path="/verificar" element={<VerificarVisadoPage />} />
+        <Route path="/verificar/:codigo" element={<VerificarVisadoPage />} />
         <Route element={<PublicRoute />}>
           <Route path="/" element={<LoginPage />} />
         </Route>
@@ -62,6 +67,7 @@ function App() {
           <Route element={<RequireUnidadGestion />}>
             <Route path="/inicio" element={<Dashboard />} />
             <Route path="/inicio/organigrama" element={<OrganigramaPage />} />
+            <Route path="/inicio/visar-indicadores" element={<VisarIndicadoresPage />} />
 <Route element={<RequirePermisos permisos={['procedimientos.leer']} />}>
             <Route path="/inicio/estructura-areas" element={<EstructuraAreasPage />} />
 </Route>

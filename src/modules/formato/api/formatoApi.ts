@@ -73,6 +73,8 @@ export interface AsociarFormatoBody {
 
 
 /** PDF escaneado de formatos llenados a mano (antes del sistema). */
+export type EstadoVisado = "PENDIENTE" | "VISADO" | "OBSERVADO"
+
 export interface FormatoHistorico {
   id: number
   tipo?: "FORMATO" | "INDICADOR"
@@ -85,8 +87,13 @@ export interface FormatoHistorico {
   tamano: number
   sha256: string
   createdAt: string
-  procedimiento: { id: number; codigo: string; version: string } | null
+  procedimiento: { id: number; codigo: string; nombre?: string; version: string } | null
   subidoPor: { id: number; nombres: string; apellidoPaterno: string } | null
+  /** Indicadores: visado del Coordinador del SGC */
+  estadoVisado?: EstadoVisado | null
+  visadoPor?: { id: number; nombre: string } | null
+  visadoAt?: string | null
+  observacionVisado?: string | null
 }
 
 export const formatoApi = baseApi.injectEndpoints({
@@ -147,10 +154,27 @@ export const formatoApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/formatos-historicos/${id}`, method: "DELETE" }),
       invalidatesTags: [{ type: "FormatoDigital", id: "HISTORICOS" }, { type: "FormatoDigital", id: "INDICADORES" }],
     }),
+    // ---- Visado de indicadores (Coordinador del SGC)
+    getPermisoVisado: builder.query<{ puedeVisar: boolean }, number>({
+      query: (gestionId) => ({ url: "/indicadores/visado/permiso", params: { gestionId } }),
+    }),
+    getBandejaVisado: builder.query<FormatoHistorico[], { gestionId: number; estado: EstadoVisado | "TODOS" }>({
+      query: ({ gestionId, estado }) => ({ url: "/indicadores/visado", params: { gestionId, estado } }),
+      providesTags: [{ type: "FormatoDigital", id: "VISADO" }],
+    }),
+    /** Visa y sella. pagina: 1 = primera; x, y: esquina superior izquierda del sello como fracción (0–1) de la página. */
+    visarIndicador: builder.mutation<FormatoHistorico, { id: number; pagina?: number; x?: number; y?: number }>({
+      query: ({ id, ...posicion }) => ({ url: `/formatos-historicos/${id}/visar`, method: "POST", body: posicion }),
+      invalidatesTags: [{ type: "FormatoDigital", id: "VISADO" }, { type: "FormatoDigital", id: "INDICADORES" }],
+    }),
+    observarIndicador: builder.mutation<FormatoHistorico, { id: number; observacion: string }>({
+      query: ({ id, observacion }) => ({ url: `/formatos-historicos/${id}/observar`, method: "POST", body: { observacion } }),
+      invalidatesTags: [{ type: "FormatoDigital", id: "VISADO" }, { type: "FormatoDigital", id: "INDICADORES" }],
+    }),
     /** Corrige periodo y anexos de un PDF subido (indicador o histórico). */
     actualizarHistorico: builder.mutation<FormatoHistorico, { id: number; data: { titulo?: string; fechaDocumento?: string; fechaHasta?: string | null; formatoIds?: string } }>({
       query: ({ id, data }) => ({ url: `/formatos-historicos/${id}`, method: "PATCH", body: data }),
-      invalidatesTags: [{ type: "FormatoDigital", id: "HISTORICOS" }, { type: "FormatoDigital", id: "INDICADORES" }],
+      invalidatesTags: [{ type: "FormatoDigital", id: "HISTORICOS" }, { type: "FormatoDigital", id: "INDICADORES" }, { type: "FormatoDigital", id: "VISADO" }],
     }),
     /** PDF de indicadores del procedimiento (todas sus versiones). */
     getIndicadores: builder.query<FormatoHistorico[], number>({
@@ -164,7 +188,7 @@ export const formatoApi = baseApi.injectEndpoints({
         data.set("tipo", "INDICADOR")
         return { url: `/procedimiento/${procedimientoId}/formatos-historicos`, method: "POST", body: data }
       },
-      invalidatesTags: [{ type: "FormatoDigital", id: "INDICADORES" }],
+      invalidatesTags: [{ type: "FormatoDigital", id: "INDICADORES" }, { type: "FormatoDigital", id: "VISADO" }],
     }),
     iniciarFirma: builder.mutation<SesionFirma, { registroId: number; data: FormData }>({
       query: ({ registroId, data }) => ({ url: `/formatos-digitales/registros/${registroId}/firmas`, method: "POST", body: data }),
@@ -187,6 +211,10 @@ export const {
   useGetIndicadoresQuery,
   useSubirIndicadorMutation,
   useActualizarHistoricoMutation,
+  useGetPermisoVisadoQuery,
+  useGetBandejaVisadoQuery,
+  useVisarIndicadorMutation,
+  useObservarIndicadorMutation,
   useIniciarFirmaMutation,
   useLazyEstadoSesionFirmaQuery,
   useCancelarSesionFirmaMutation,
