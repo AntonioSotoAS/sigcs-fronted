@@ -25,7 +25,6 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
     titulo: "Inicio",
     documentos: [
       { id: "presentacion", titulo: "Presentación", tipo: "presentacion" },
-      { id: "panel", titulo: "Panel de indicadores", tipo: "panel", descripcion: "Resumen de solicitudes, procedimientos y tareas." },
     ],
   },
   {

@@ -3,7 +3,6 @@ import {
   BookOpenIcon,
   ChevronRightIcon,
   FileTextIcon,
-  LayoutDashboardIcon,
   ScaleIcon,
 } from "lucide-react"
 import { AppTopbar } from "@/components/app-topbar"
@@ -11,7 +10,6 @@ import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/s
 import { AppSidebar } from "@/components/app-sidebar"
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb"
 import { Separator } from "@/components/ui/separator"
-import { DashboardOverview } from "@/components/dashboard-overview"
 import { VisorDocumentoProtegido } from "@/components/sala/VisorDocumentoProtegido"
 import { useAppSelector } from "@/store/hooks"
 import { esSuperadmin } from "@/modules/auth/utils/es-superadmin"
@@ -118,7 +116,7 @@ export function Dashboard() {
                   <ul className="space-y-0.5 border-l border-border pl-1">
                     {s.documentos.map((d) => {
                       const activo = d.id === actual.id
-                      const Icono = d.tipo === "panel" ? LayoutDashboardIcon : d.tipo === "presentacion" ? BookOpenIcon : FileTextIcon
+                      const Icono = d.tipo === "presentacion" ? BookOpenIcon : FileTextIcon
                       return (
                         <li key={d.id}>
                           <button type="button" onClick={() => abrir(d.id)}
@@ -139,8 +137,7 @@ export function Dashboard() {
           {/* Contenido */}
           <main className="min-w-0 flex-1 p-4 md:h-full md:overflow-y-auto md:p-8">
             {actual.tipo === "presentacion" ? <Presentacion abrir={abrir} />
-              : actual.tipo === "panel" ? <DashboardOverview />
-                : actual.pdf ? <VisorPdf doc={actual} /> : null}
+              : actual.pdf ? <VisorPdf doc={actual} /> : null}
           </main>
         </div>
       </SidebarInset>
