@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react"
-import { LoaderCircleIcon, ZoomInIcon, ZoomOutIcon } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { LoaderCircleIcon, MaximizeIcon, MinimizeIcon, ZoomInIcon, ZoomOutIcon } from "lucide-react"
 import { cargarPdfjs, dibujarPagina, type PdfDoc } from "@/components/procedimientos/FlipbookPdf"
 
 /**
@@ -11,6 +11,19 @@ export function PaginasPdf({ url }: { url: string }) {
   const [total, setTotal] = useState(0)
   const [error, setError] = useState(false)
   const [zoom, setZoom] = useState(100)
+  const raiz = useRef<HTMLDivElement>(null)
+  const [completa, setCompleta] = useState(false)
+
+  // Pantalla completa: sigue el estado real (también si se sale con Esc)
+  useEffect(() => {
+    const f = () => setCompleta(document.fullscreenElement === raiz.current)
+    document.addEventListener("fullscreenchange", f)
+    return () => document.removeEventListener("fullscreenchange", f)
+  }, [])
+  const alternarPantalla = () => {
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else void raiz.current?.requestFullscreen?.()
+  }
 
   useEffect(() => {
     let vivo = true
@@ -40,7 +53,7 @@ export function PaginasPdf({ url }: { url: string }) {
   if (error) return <p className="p-6 text-center text-sm text-zinc-300">No se pudo abrir el documento.</p>
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div ref={raiz} className="flex h-full min-h-0 flex-col bg-zinc-900">
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-zinc-700 px-3 py-2 text-xs text-zinc-300">
         <span>{total ? `${total} página${total === 1 ? "" : "s"}` : "Cargando…"}</span>
         <div className="flex items-center gap-1">
@@ -49,6 +62,12 @@ export function PaginasPdf({ url }: { url: string }) {
           <span className="w-10 text-center">{zoom}%</span>
           <button type="button" aria-label="Acercar" className="grid size-7 place-items-center rounded-md hover:bg-zinc-700 disabled:opacity-40"
             disabled={zoom >= 200} onClick={() => setZoom((z) => z + 20)}><ZoomInIcon className="size-4" /></button>
+          <span className="mx-1 h-4 w-px bg-zinc-700" />
+          <button type="button" aria-label={completa ? "Salir de pantalla completa" : "Pantalla completa"} title={completa ? "Salir de pantalla completa (Esc)" : "Pantalla completa"}
+            className="flex h-7 items-center gap-1.5 rounded-md px-2 hover:bg-zinc-700" onClick={alternarPantalla}>
+            {completa ? <MinimizeIcon className="size-4" /> : <MaximizeIcon className="size-4" />}
+            <span className="hidden sm:inline">{completa ? "Salir" : "Pantalla completa"}</span>
+          </button>
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-auto p-4">
