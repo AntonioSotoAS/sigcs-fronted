@@ -20,7 +20,8 @@ import { renderLucideIcon } from '@/lib/icon-helper';
 import { esSuperadmin } from '@/modules/auth/utils/es-superadmin';
 import { useAreaApoyo } from '@/modules/area/hooks/useAreaApoyo';
 import { usePermisosGestion } from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
-import { StampIcon } from 'lucide-react';
+import { ChartColumnIcon, StampIcon } from 'lucide-react';
+import { useGetPermisoMisIndicadoresQuery } from '@/modules/formato/api/formatoApi';
 
 import {
   useGetVistasNavegacionQuery,
@@ -75,6 +76,9 @@ export function AppSidebar({
   const { acceso } = usePermisosGestion();
   // «Visar indicadores»: superadmin y Coordinador del SGC
   const esCoordinadorSgc = isSuperAdmin || !!acceso?.roles.some((r) => r.codigo === 'COORDINADOR_SGC');
+  // «Mis indicadores»: jefes de área y quienes suben indicadores
+  const { data: permisoMios } = useGetPermisoMisIndicadoresQuery(gestionId ?? 0, { skip: !token || !gestionId || isSuperAdmin });
+  const veMisIndicadores = isSuperAdmin || !!permisoMios?.puede;
 
   const omitirConsulta =
     !token || (gestionId === null && !isSuperAdmin);
@@ -136,7 +140,11 @@ export function AppSidebar({
       title: 'Organigrama',
       url: '/inicio/organigrama',
       icon: renderLucideIcon('Network', 'h-4 w-4 shrink-0'),
-    }, ...(esCoordinadorSgc ? [{
+    }, ...(veMisIndicadores ? [{
+      title: 'Mis indicadores',
+      url: '/inicio/mis-indicadores',
+      icon: <ChartColumnIcon className="h-4 w-4 shrink-0" />,
+    }] : []), ...(esCoordinadorSgc ? [{
       title: 'Visar indicadores',
       url: '/inicio/visar-indicadores',
       icon: <StampIcon className="h-4 w-4 shrink-0" />,
@@ -180,7 +188,7 @@ export function AppSidebar({
         items,
       }),
     );
-  }, [vistas, isSuperAdmin, esApoyo, esCoordinadorSgc]);
+  }, [vistas, isSuperAdmin, esApoyo, esCoordinadorSgc, veMisIndicadores]);
 
   const mensaje = 'px-5 py-3 text-sm text-white/60 group-data-[collapsible=icon]:hidden';
 

@@ -1,9 +1,8 @@
 import { useRef, useState } from "react"
 import toast from "react-hot-toast"
-import { ChartColumnIcon, DownloadIcon, EyeIcon, FolderSearchIcon, FileUpIcon, LoaderCircleIcon, PencilIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react"
+import { ArrowRightIcon, ChartColumnIcon, ClockIcon, DownloadIcon, EyeIcon, FolderSearchIcon, FileUpIcon, LoaderCircleIcon,  XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { DatePicker } from "@/components/ui/date-picker"
-import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { EvidenciasIndicadorDialog } from "@/components/procedimientos/EvidenciasIndicadorDialog"
 import { EstadoVisadoBadge } from "@/components/procedimientos/EstadoVisadoBadge"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -11,14 +10,16 @@ import {
   useActualizarHistoricoMutation,
   useGetFormatosProcedimientoQuery,
   useGetIndicadoresQuery,
-  useGetPermisosHistoricoQuery,
-  useRetirarHistoricoMutation,
+  useGetMisIndicadoresQuery,
+  useGetPermisoMisIndicadoresQuery,
   useSubirIndicadorMutation,
   type FormatoHistorico,
 } from "@/modules/formato/api/formatoApi"
 import { useArchivoAutorizado } from "@/modules/archivos/useArchivoAutorizado"
 import { mensajeError } from "@/lib/notify"
 import { cn } from "@/lib/utils"
+import { Link } from "react-router-dom"
+import { gestionActivaId } from "@/modules/archivos/archivoLogic"
 
 const MAX_MB = 50
 
@@ -31,55 +32,54 @@ const periodo = (h: FormatoHistorico) =>
   h.fechaHasta && h.fechaHasta !== h.fechaDocumento ? `Del ${fecha(h.fechaDocumento)} al ${fecha(h.fechaHasta)}` : fecha(h.fechaDocumento)
 
 /**
- * PDF de indicadores del procedimiento (reportes de medición).
- * Cada uno cubre un periodo (fecha de inicio y de fin) y puede referirse a
- * uno o varios anexos del procedimiento. Se listan los de todas sus versiones.
+ * Indicadores del procedimiento: SOLO CONSULTA y solo los visados por el
+ * Coordinador del SGC. Subir, corregir y retirar se hace en «Mis indicadores».
  */
-export function PdfIndicadores({ procedimiento, puedeSubir: puedeSubirProp = false, soloLectura = false }: {
-  procedimiento: { id: number; codigo: string }
-  puedeSubir?: boolean
-  soloLectura?: boolean
-}) {
+export function PdfIndicadores({ procedimiento }: { procedimiento: { id: number; codigo: string } }) {
   const { data: indicadores = [], isLoading } = useGetIndicadoresQuery(procedimiento.id)
-  const { data: permisos } = useGetPermisosHistoricoQuery(procedimiento.id, { skip: soloLectura })
-  const [retirar, { isLoading: retirando }] = useRetirarHistoricoMutation()
   const { descargar } = useArchivoAutorizado()
-  const [porRetirar, setPorRetirar] = useState<FormatoHistorico | null>(null)
-  const [dialogo, setDialogo] = useState<{ editar: FormatoHistorico | null } | null>(null)
   const [evidencias, setEvidencias] = useState<FormatoHistorico | null>(null)
-
-  const puedeSubir = !soloLectura && (puedeSubirProp || !!permisos?.puedeSubir)
-  const puedeRetirar = !soloLectura && !!permisos?.puedeRetirar
-
-  const confirmarRetiro = async () => {
-    if (!porRetirar) return
-    try {
-      await retirar(porRetirar.id).unwrap()
-      toast.success("PDF de indicadores retirado.")
-      setPorRetirar(null)
-    } catch (e) {
-      toast.error(mensajeError(e))
-    }
-  }
+  // Quien sube (jefe / asistente) ve un aviso de lo que tiene en revisión
+  const gestionId = gestionActivaId() ?? 0
+  const { data: permisoMios } = useGetPermisoMisIndicadoresQuery(gestionId, { skip: !gestionId })
+  const puedeSubir = !!permisoMios?.procedimientos?.some((p) => p.codigo === procedimiento.codigo)
+  const { data: mios = [] } = useGetMisIndicadoresQuery(gestionId, { skip: !puedeSubir || !gestionId })
+  const enRevision = mios.filter((h) => h.procedimiento?.codigo === procedimiento.codigo && h.estadoVisado !== "VISADO")
+  const pendientes = enRevision.filter((h) => (h.estadoVisado ?? "PENDIENTE") === "PENDIENTE").length
+  const observados = enRevision.filter((h) => h.estadoVisado === "OBSERVADO").length
 
   return (
     <section className="space-y-3 border-t pt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-sm font-semibold">
           <ChartColumnIcon className="h-4 w-4 text-brand-red-dark" />
-          PDF de indicadores ({indicadores.length})
+          Indicadores visados ({indicadores.length})
         </h3>
         {puedeSubir && (
-          <Button type="button" size="sm" className="gap-1" onClick={() => setDialogo({ editar: null })}>
-            <PlusIcon className="h-4 w-4" /> Subir indicadores
-          </Button>
+          <Link to="/inicio/mis-indicadores" className="inline-flex items-center gap-1 text-xs font-semibold text-brand-red hover:underline">
+            Subir o gestionar en Mis indicadores <ArrowRightIcon className="h-3.5 w-3.5" />
+          </Link>
         )}
       </div>
+
+      {puedeSubir && enRevision.length > 0 && (
+        <Link to="/inicio/mis-indicadores" className={cn("flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-xs",
+          observados ? "border-red-200 bg-red-50 text-red-800 hover:bg-red-100" : "border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100")}>
+          <ClockIcon className="h-4 w-4 shrink-0" />
+          <span className="flex-1">
+            {pendientes > 0 && <><strong>{pendientes}</strong> pendiente{pendientes === 1 ? "" : "s"} de visado</>}
+            {pendientes > 0 && observados > 0 && " · "}
+            {observados > 0 && <><strong>{observados}</strong> observado{observados === 1 ? "" : "s"} por corregir</>}
+            . Aquí solo se publican los indicadores visados por el Coordinador del SGC.
+          </span>
+          <span className="flex items-center gap-1 font-semibold">Ver en Mis indicadores <ArrowRightIcon className="h-3.5 w-3.5" /></span>
+        </Link>
+      )}
 
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Cargando…</p>
       ) : !indicadores.length ? (
-        <p className="text-sm text-muted-foreground">Todavía no hay PDF de indicadores.</p>
+        <p className="text-sm text-muted-foreground">Todavía no hay indicadores visados.</p>
       ) : (
         <ul className="space-y-2">
           {indicadores.map((h) => (
@@ -89,18 +89,9 @@ export function PdfIndicadores({ procedimiento, puedeSubir: puedeSubirProp = fal
                   <p className="truncate text-sm font-medium">{h.titulo}</p>
                   <EstadoVisadoBadge h={h} detalle />
                 </div>
-                {h.estadoVisado === "OBSERVADO" && h.observacionVisado && (
-                  <p className="rounded-md border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-800">
-                    <strong>Observación del Coordinador del SGC:</strong> {h.observacionVisado}
-                    <span className="block text-[11px] text-red-700/80">Corrige el periodo o los anexos con el lápiz, o retíralo y vuelve a subirlo: volverá a quedar pendiente de visado.</span>
-                  </p>
-                )}
                 <p className="text-xs text-muted-foreground">
-                  <span className={cn("font-semibold", h.fechaHasta ? "text-brand-ink" : "text-amber-700")}>
-                    {h.fechaHasta ? periodo(h) : `${fecha(h.fechaDocumento)} · sin periodo`}
-                  </span>
+                  <span className="font-semibold text-brand-ink">{h.fechaHasta ? periodo(h) : fecha(h.fechaDocumento)}</span>
                   {" · "}{tamano(h.tamano)}
-                  {h.subidoPor && <> · {h.subidoPor.nombres} {h.subidoPor.apellidoPaterno}</>}
                   {h.procedimiento?.version && <> · v{h.procedimiento.version}</>}
                 </p>
                 {h.anexos.length > 0 && (
@@ -115,27 +106,17 @@ export function PdfIndicadores({ procedimiento, puedeSubir: puedeSubirProp = fal
                 )}
               </div>
               <div className="flex shrink-0 items-center gap-1">
-                <Button type="button" size="sm" className="gap-1" disabled={!h.fechaHasta}
-                  title={h.fechaHasta ? "Indicador + históricos y registros de sus anexos en ese periodo" : "Primero ponle el periodo (lápiz)"}
-                  onClick={() => setEvidencias(h)}>
-                  <FolderSearchIcon className="h-3.5 w-3.5" /> Ver evidencias
-                </Button>
+                {h.fechaHasta && (
+                  <Button type="button" size="sm" className="gap-1" title="Indicador + históricos y registros de sus anexos en ese periodo" onClick={() => setEvidencias(h)}>
+                    <FolderSearchIcon className="h-3.5 w-3.5" /> Ver evidencias
+                  </Button>
+                )}
                 <Button type="button" variant="outline" size="sm" className="gap-1" onClick={() => void descargar(`/formatos-historicos/${h.id}/pdf`, h.nombreArchivo, true)}>
                   <EyeIcon className="h-3.5 w-3.5" /> Ver
                 </Button>
                 <Button type="button" variant="ghost" size="icon" aria-label="Descargar" onClick={() => void descargar(`/formatos-historicos/${h.id}/pdf`, h.nombreArchivo)}>
                   <DownloadIcon className="h-4 w-4" />
                 </Button>
-                {puedeSubir && (
-                  <Button type="button" variant="ghost" size="icon" aria-label="Editar periodo y anexos" title="Editar periodo y anexos" onClick={() => setDialogo({ editar: h })}>
-                    <PencilIcon className="h-4 w-4" />
-                  </Button>
-                )}
-                {puedeRetirar && (
-                  <Button type="button" variant="ghost" size="icon" aria-label="Retirar" onClick={() => setPorRetirar(h)}>
-                    <Trash2Icon className="h-4 w-4 text-destructive" />
-                  </Button>
-                )}
               </div>
             </li>
           ))}
@@ -143,24 +124,12 @@ export function PdfIndicadores({ procedimiento, puedeSubir: puedeSubirProp = fal
       )}
 
       {evidencias && <EvidenciasIndicadorDialog indicador={evidencias} procedimiento={procedimiento} onClose={() => setEvidencias(null)} />}
-      {dialogo && <IndicadorDialog procedimiento={procedimiento} editar={dialogo.editar} onClose={() => setDialogo(null)} />}
-
-      <ConfirmDialog
-        open={porRetirar !== null}
-        onOpenChange={(o) => !o && setPorRetirar(null)}
-        title="¿Retirar este PDF de indicadores?"
-        description="Dejará de mostrarse en la lista. El archivo se conserva en el servidor por trazabilidad."
-        confirmText="Retirar"
-        onConfirm={confirmarRetiro}
-        isDangerous
-        isLoading={retirando}
-      />
     </section>
   )
 }
 
 /** Subir indicadores (uno o varios PDF con el mismo periodo y anexos) o editar uno ya subido. */
-function IndicadorDialog({ procedimiento, editar, onClose }: {
+export function IndicadorDialog({ procedimiento, editar, onClose }: {
   procedimiento: { id: number; codigo: string }
   editar: FormatoHistorico | null
   onClose: () => void
@@ -228,7 +197,7 @@ function IndicadorDialog({ procedimiento, editar, onClose }: {
       setGuardando({ hecho: i + 1, total: archivos.length })
     }
     setGuardando(null)
-    if (ok) toast.success(ok === 1 ? "PDF de indicadores subido." : `${ok} PDF de indicadores subidos.`)
+    if (ok) toast.success(`${ok === 1 ? "Indicador subido" : `${ok} indicadores subidos`}. Queda${ok === 1 ? "" : "n"} pendiente${ok === 1 ? "" : "s"} de visado del Coordinador del SGC: lo${ok === 1 ? "" : "s"} ves en «Mis indicadores».`, { duration: 6000 })
     if (fallidos.length) setArchivos(fallidos)
     else onClose()
   }

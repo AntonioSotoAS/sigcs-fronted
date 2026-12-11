@@ -152,7 +152,23 @@ export const formatoApi = baseApi.injectEndpoints({
     }),
     retirarHistorico: builder.mutation<void, number>({
       query: (id) => ({ url: `/formatos-historicos/${id}`, method: "DELETE" }),
-      invalidatesTags: [{ type: "FormatoDigital", id: "HISTORICOS" }, { type: "FormatoDigital", id: "INDICADORES" }],
+      invalidatesTags: [{ type: "FormatoDigital", id: "HISTORICOS" }, { type: "FormatoDigital", id: "INDICADORES" }, { type: "FormatoDigital", id: "MIS_INDICADORES" }],
+    }),
+    // ---- «Mis indicadores» (jefes de área y quien los sube)
+    getPermisoMisIndicadores: builder.query<{ puede: boolean; procedimientos: { id: number; codigo: string; nombre: string }[] }, number>({
+      query: (gestionId) => ({ url: "/indicadores/mios/permiso", params: { gestionId } }),
+    }),
+    getMisIndicadores: builder.query<FormatoHistorico[], number>({
+      query: (gestionId) => ({ url: "/indicadores/mios", params: { gestionId } }),
+      providesTags: [{ type: "FormatoDigital", id: "MIS_INDICADORES" }],
+    }),
+    reemplazarArchivoIndicador: builder.mutation<FormatoHistorico, { id: number; file: File }>({
+      query: ({ id, file }) => {
+        const body = new FormData()
+        body.append("file", file)
+        return { url: `/formatos-historicos/${id}/archivo`, method: "POST", body }
+      },
+      invalidatesTags: [{ type: "FormatoDigital", id: "MIS_INDICADORES" }, { type: "FormatoDigital", id: "VISADO" }],
     }),
     // ---- Visado de indicadores (Coordinador del SGC)
     getPermisoVisado: builder.query<{ puedeVisar: boolean }, number>({
@@ -165,22 +181,22 @@ export const formatoApi = baseApi.injectEndpoints({
     /** Visa y sella. pagina: 1 = primera; x, y: esquina superior izquierda del sello como fracción (0–1) de la página. */
     visarIndicador: builder.mutation<FormatoHistorico, { id: number; pagina?: number; x?: number; y?: number }>({
       query: ({ id, ...posicion }) => ({ url: `/formatos-historicos/${id}/visar`, method: "POST", body: posicion }),
-      invalidatesTags: [{ type: "FormatoDigital", id: "VISADO" }, { type: "FormatoDigital", id: "INDICADORES" }],
+      invalidatesTags: [{ type: "FormatoDigital", id: "VISADO" }, { type: "FormatoDigital", id: "INDICADORES" }, { type: "FormatoDigital", id: "MIS_INDICADORES" }],
     }),
     observarIndicador: builder.mutation<FormatoHistorico, { id: number; observacion: string }>({
       query: ({ id, observacion }) => ({ url: `/formatos-historicos/${id}/observar`, method: "POST", body: { observacion } }),
-      invalidatesTags: [{ type: "FormatoDigital", id: "VISADO" }, { type: "FormatoDigital", id: "INDICADORES" }],
+      invalidatesTags: [{ type: "FormatoDigital", id: "VISADO" }, { type: "FormatoDigital", id: "INDICADORES" }, { type: "FormatoDigital", id: "MIS_INDICADORES" }],
     }),
     /** Corrige periodo y anexos de un PDF subido (indicador o histórico). */
     actualizarHistorico: builder.mutation<FormatoHistorico, { id: number; data: { titulo?: string; fechaDocumento?: string; fechaHasta?: string | null; formatoIds?: string } }>({
       query: ({ id, data }) => ({ url: `/formatos-historicos/${id}`, method: "PATCH", body: data }),
-      invalidatesTags: [{ type: "FormatoDigital", id: "HISTORICOS" }, { type: "FormatoDigital", id: "INDICADORES" }, { type: "FormatoDigital", id: "VISADO" }],
+      invalidatesTags: [{ type: "FormatoDigital", id: "HISTORICOS" }, { type: "FormatoDigital", id: "INDICADORES" }, { type: "FormatoDigital", id: "MIS_INDICADORES" }, { type: "FormatoDigital", id: "VISADO" }],
     }),
     /** PDF de indicadores del procedimiento (todas sus versiones). */
     getIndicadores: builder.query<FormatoHistorico[], number>({
       query: (procedimientoId) => ({ url: `/procedimiento/${procedimientoId}/formatos-historicos`, params: { tipo: "INDICADOR" } }),
       // Solo indicadores: nunca se mezclan con los formatos históricos
-      transformResponse: (r: FormatoHistorico[]) => r.filter((h) => h.tipo === "INDICADOR"),
+      transformResponse: (r: FormatoHistorico[]) => r.filter((h) => h.tipo === "INDICADOR" && h.estadoVisado === "VISADO"),
       providesTags: [{ type: "FormatoDigital", id: "INDICADORES" }],
     }),
     subirIndicador: builder.mutation<FormatoHistorico, { procedimientoId: number; data: FormData }>({
@@ -188,7 +204,7 @@ export const formatoApi = baseApi.injectEndpoints({
         data.set("tipo", "INDICADOR")
         return { url: `/procedimiento/${procedimientoId}/formatos-historicos`, method: "POST", body: data }
       },
-      invalidatesTags: [{ type: "FormatoDigital", id: "INDICADORES" }, { type: "FormatoDigital", id: "VISADO" }],
+      invalidatesTags: [{ type: "FormatoDigital", id: "INDICADORES" }, { type: "FormatoDigital", id: "MIS_INDICADORES" }, { type: "FormatoDigital", id: "VISADO" }],
     }),
     iniciarFirma: builder.mutation<SesionFirma, { registroId: number; data: FormData }>({
       query: ({ registroId, data }) => ({ url: `/formatos-digitales/registros/${registroId}/firmas`, method: "POST", body: data }),
@@ -212,6 +228,9 @@ export const {
   useSubirIndicadorMutation,
   useActualizarHistoricoMutation,
   useGetPermisoVisadoQuery,
+  useGetPermisoMisIndicadoresQuery,
+  useGetMisIndicadoresQuery,
+  useReemplazarArchivoIndicadorMutation,
   useGetBandejaVisadoQuery,
   useVisarIndicadorMutation,
   useObservarIndicadorMutation,

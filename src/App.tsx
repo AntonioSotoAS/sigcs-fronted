@@ -6,6 +6,7 @@ import SeleccionarUnidadPage from "@/pages/seleccionar-unidad/index"
 import { Dashboard } from "@/pages/inicio/index"
 import { OrganigramaPage } from "@/pages/inicio/organigrama"
 import { VisarIndicadoresPage } from "@/pages/inicio/visar-indicadores"
+import { MisIndicadoresPage } from "@/pages/inicio/mis-indicadores"
 import { VerificarVisadoPage } from "@/pages/verificar"
 import { CronogramasPage } from "@/pages/inicio/cronogramas/index"
 import { TareasPage } from "@/pages/inicio/tareas/index"
@@ -68,6 +69,7 @@ function App() {
             <Route path="/inicio" element={<Dashboard />} />
             <Route path="/inicio/organigrama" element={<OrganigramaPage />} />
             <Route path="/inicio/visar-indicadores" element={<VisarIndicadoresPage />} />
+            <Route path="/inicio/mis-indicadores" element={<MisIndicadoresPage />} />
 <Route element={<RequirePermisos permisos={['procedimientos.leer']} />}>
             <Route path="/inicio/estructura-areas" element={<EstructuraAreasPage />} />
 </Route>
