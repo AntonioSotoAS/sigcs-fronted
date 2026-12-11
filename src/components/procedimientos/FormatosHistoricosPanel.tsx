@@ -64,7 +64,7 @@ export function FormatosHistoricosPanel({
   puedeSubir: boolean
 }) {
   const { data: historicos = [], isLoading } = useGetHistoricosQuery(procedimiento.id)
-  // Subir: quien administra procedimientos o el jefe del área. Retirar: solo quien administra.
+  // Subir y eliminar: quien administra procedimientos o el jefe del área dueña.
   const { data: permisos } = useGetPermisosHistoricoQuery(procedimiento.id)
   const puedeRetirar = puedeSubir || !!permisos?.puedeRetirar
   const puedeCargar = puedeSubir || !!permisos?.puedeSubir
@@ -101,7 +101,7 @@ export function FormatosHistoricosPanel({
     if (!porRetirar) return
     try {
       await retirar(porRetirar.id).unwrap()
-      toast.success("PDF histórico retirado de la lista.")
+      toast.success("PDF histórico eliminado. Quedó registrado quién lo eliminó y cuándo.")
     } catch (e) {
       toast.error(mensajeError(e))
     } finally {
@@ -217,7 +217,7 @@ export function FormatosHistoricosPanel({
                   <DownloadIcon className="h-4 w-4" />
                 </Button>
                 {puedeRetirar && (
-                  <Button variant="ghost" size="icon" aria-label="Retirar" onClick={() => setPorRetirar(h)}>
+                  <Button variant="ghost" size="icon" aria-label="Eliminar" title="Eliminar" onClick={() => setPorRetirar(h)}>
                     <Trash2Icon className="h-4 w-4 text-destructive" />
                   </Button>
                 )}
@@ -235,9 +235,9 @@ export function FormatosHistoricosPanel({
       <ConfirmDialog
         open={porRetirar !== null}
         onOpenChange={(o) => !o && setPorRetirar(null)}
-        title="¿Retirar este PDF histórico?"
-        description="Dejará de mostrarse en la lista. El archivo se conserva en el servidor por trazabilidad."
-        confirmText="Retirar"
+        title="¿Eliminar este PDF histórico?"
+        description="Dejará de mostrarse para todos. Por trazabilidad, el archivo se conserva y queda registrado quién lo eliminó (usuario y DNI) y la fecha."
+        confirmText="Eliminar"
         onConfirm={confirmarRetiro}
         isDangerous
         isLoading={retirando}
