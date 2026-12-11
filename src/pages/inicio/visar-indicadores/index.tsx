@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import toast from "react-hot-toast"
-import { BadgeCheckIcon, ShieldCheckIcon, EyeIcon, FolderSearchIcon, LoaderCircleIcon, MessageSquareWarningIcon, SearchIcon, StampIcon } from "lucide-react"
+import { Building2Icon, FileTextIcon, BadgeCheckIcon, ShieldCheckIcon, EyeIcon, FolderSearchIcon, LoaderCircleIcon, MessageSquareWarningIcon, SearchIcon, StampIcon } from "lucide-react"
 import { AppTopbar } from "@/components/app-topbar"
 import { AppSidebar } from "@/components/app-sidebar"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/ui/page-header"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { SelectNativo } from "@/components/ui/select-nativo"
 import { Textarea } from "@/components/ui/textarea"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { EstadoVisadoBadge } from "@/components/procedimientos/EstadoVisadoBadge"
@@ -55,6 +56,7 @@ export function VisarIndicadoresPage() {
   const { descargar } = useArchivoAutorizado()
   const [pestana, setPestana] = useState<Pestana>("PENDIENTE")
   const [busqueda, setBusqueda] = useState("")
+  const [areaFiltro, setAreaFiltro] = useState("")
   const [porVisar, setPorVisar] = useState<FormatoHistorico | null>(null)
   const [porObservar, setPorObservar] = useState<FormatoHistorico | null>(null)
   const [evidencias, setEvidencias] = useState<FormatoHistorico | null>(null)
@@ -66,12 +68,17 @@ export function VisarIndicadoresPage() {
     return c
   }, [todos])
 
-  const visibles = todos
-    .filter((h) => pestana === "TODOS" || estadoDe(h) === pestana)
+  const areaDe = (h: FormatoHistorico) => h.procedimiento?.area?.nombre ?? "Sin área"
+  const enPestana = todos.filter((h) => pestana === "TODOS" || estadoDe(h) === pestana)
+  // Áreas con indicadores en la pestaña actual (para el filtro)
+  const areas = [...enPestana.reduce((m, h) => m.set(areaDe(h), (m.get(areaDe(h)) ?? 0) + 1), new Map<string, number>())]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+  const visibles = enPestana
+    .filter((h) => !areaFiltro || areaDe(h) === areaFiltro)
     .filter((h) => {
       const q = sinTildes(busqueda.trim())
       if (!q) return true
-      return sinTildes(`${h.titulo} ${h.procedimiento?.codigo ?? ""} ${h.procedimiento?.nombre ?? ""}`).includes(q)
+      return sinTildes(`${h.titulo} ${h.procedimiento?.codigo ?? ""} ${h.procedimiento?.nombre ?? ""} ${areaDe(h)}`).includes(q)
     })
     // Pendientes: los más antiguos primero (orden de llegada)
     .sort((a, b) => (pestana === "PENDIENTE" ? a.createdAt.localeCompare(b.createdAt) : b.createdAt.localeCompare(a.createdAt)))
@@ -121,8 +128,12 @@ export function VisarIndicadoresPage() {
                 </div>
                 <div className="relative min-w-[220px] flex-1">
                   <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar por indicador o procedimiento…" className="h-9 pl-9 text-sm" />
+                  <Input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar por indicador, procedimiento o área…" className="h-9 pl-9 text-sm" />
                 </div>
+                <SelectNativo value={areaFiltro} onChange={(e) => setAreaFiltro(e.target.value)} aria-label="Filtrar por área" className="w-56">
+                  <option value="">Todas las áreas ({enPestana.length})</option>
+                  {areas.map(([a, n]) => <option key={a} value={a}>{a} ({n})</option>)}
+                </SelectNativo>
                 {isFetching && <LoaderCircleIcon className="h-4 w-4 animate-spin text-muted-foreground" />}
               </div>
 
@@ -137,15 +148,25 @@ export function VisarIndicadoresPage() {
                   title={pestana === "PENDIENTE" ? "No hay indicadores pendientes" : "Sin indicadores"}
                   description={pestana === "PENDIENTE" ? "Todos los indicadores subidos ya fueron revisados." : "No hay indicadores en esta lista."} />
               ) : (
+                <div className="space-y-6">
+                  {[...new Set(visibles.map(areaDe))].sort((a, b) => a.localeCompare(b)).map((area) => {
+                    const deArea = visibles.filter((h) => areaDe(h) === area)
+                    return (
+                <section key={area} className="space-y-3">
+                  <h2 className="flex items-center gap-2 border-b pb-1.5 text-sm font-bold uppercase tracking-wide text-brand-ink">
+                    <Building2Icon className="h-4 w-4 text-brand-red" />Área: {area}
+                    <span className="rounded-full bg-muted px-2 text-[11px] font-semibold text-muted-foreground">{deArea.length}</span>
+                  </h2>
                 <ul className="space-y-3">
-                  {visibles.map((h) => {
+                  {deArea.map((h) => {
                     const estado = estadoDe(h)
                     return (
                       <li key={h.id} className={cn("rounded-[14px] border bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,.04)]",
                         estado === "PENDIENTE" && "border-l-4 border-l-amber-400", estado === "VISADO" && "border-l-4 border-l-green-600", estado === "OBSERVADO" && "border-l-4 border-l-red-500")}>
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div className="min-w-0 flex-1 space-y-1.5">
-                            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                            <p className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                              <span className="inline-flex items-center gap-1 rounded-md bg-brand-red px-1.5 py-0.5 text-[10px] font-bold text-white"><Building2Icon className="h-3 w-3" />{areaDe(h)}</span>
                               {h.procedimiento?.codigo}{h.procedimiento?.nombre && h.procedimiento.nombre !== h.procedimiento.codigo ? ` · ${h.procedimiento.nombre}` : ""}
                             </p>
                             <div className="flex flex-wrap items-center gap-2">
@@ -167,6 +188,11 @@ export function VisarIndicadoresPage() {
                                 ))}
                               </div>
                             )}
+                            <p className="flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
+                              <FileTextIcon className="h-3.5 w-3.5" />
+                              <strong className="text-brand-ink">Documentos a revisar:</strong> PDF del indicador ({h.nombreArchivo})
+                              {h.fechaHasta ? ` + evidencias del periodo${h.anexos.length ? ` de ${h.anexos.length} anexo${h.anexos.length === 1 ? "" : "s"}` : ""} (botón «Evidencias»)` : " · sin periodo: no se pueden reunir evidencias"}
+                            </p>
                             {estado === "OBSERVADO" && h.observacionVisado && (
                               <p className="rounded-md border border-red-200 bg-red-50 px-2 py-1 text-xs text-red-800"><strong>Observación:</strong> {h.observacionVisado}</p>
                             )}
@@ -196,6 +222,10 @@ export function VisarIndicadoresPage() {
                     )
                   })}
                 </ul>
+                </section>
+                    )
+                  })}
+                </div>
               )}
             </>
           )}

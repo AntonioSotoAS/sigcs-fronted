@@ -173,6 +173,7 @@ export function MisIndicadoresPage() {
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div className="min-w-0 flex-1 space-y-1.5">
                             <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                              {h.procedimiento?.area?.nombre && <span className="mr-1.5 rounded-md bg-brand-red px-1.5 py-0.5 text-[10px] font-bold text-white">{h.procedimiento.area.nombre}</span>}
                               {h.procedimiento?.codigo}{h.procedimiento?.nombre && h.procedimiento.nombre !== h.procedimiento.codigo ? ` · ${h.procedimiento.nombre}` : ""}
                             </p>
                             <div className="flex flex-wrap items-center gap-2">

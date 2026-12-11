@@ -87,7 +87,7 @@ export interface FormatoHistorico {
   tamano: number
   sha256: string
   createdAt: string
-  procedimiento: { id: number; codigo: string; nombre?: string; version: string } | null
+  procedimiento: { id: number; codigo: string; nombre?: string; version: string; area?: { id: number; nombre: string } | null } | null
   subidoPor: { id: number; nombres: string; apellidoPaterno: string } | null
   /** Indicadores: visado del Coordinador del SGC */
   estadoVisado?: EstadoVisado | null
