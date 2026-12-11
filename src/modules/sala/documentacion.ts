@@ -63,8 +63,8 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
     documentos: [
       {
         id: "manual-gestion-calidad",
-        titulo: "Manual de gestión de la calidad",
-        descripcion: "Manual del sistema de gestión de la calidad — versión 01.",
+        titulo: "MA-01 · Manual de gestión de la calidad",
+        descripcion: "Manual del Sistema de Gestión de la Calidad de la Corte Superior de Justicia del Santa — versión 01.",
         pdf: "/segunda-sala/manual-calidad/manual-gestion-calidad-v01.pdf",
       },
     ],
