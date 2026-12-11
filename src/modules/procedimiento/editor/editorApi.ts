@@ -36,12 +36,16 @@ export const procedimientoEditorApi = baseApi.injectEndpoints({
       query: ({ pasoId }) => ({ url: `/procedimiento/pasos/${pasoId}`, method: 'DELETE' }),
       invalidatesTags: (_r, _e, { id }) => [{ type: 'Proceso', id }, { type: 'Proceso', id: 'LIST' }],
     }),
-    editorRegistrarPdf: builder.mutation<{ procedimientoId: number; registrado: boolean }, { id: number; file: File }>({
-      query: ({ id, file }) => { const body = new FormData(); body.append('file', file); return { url: `/procedimiento/${id}/pdf`, method: 'POST', body }; },
+    editorRegistrarPdf: builder.mutation<{ procedimientoId: number; registrado: boolean }, { id: number; file: File; reemplazar?: boolean }>({
+      query: ({ id, file, reemplazar }) => { const body = new FormData(); body.append('file', file); return { url: `/procedimiento/${id}/pdf`, method: 'POST', body, params: reemplazar ? { reemplazar: 'true' } : undefined }; },
       invalidatesTags: (_r, _e, { id }) => [{ type: 'Proceso', id }, { type: 'Proceso', id: 'LIST' }],
     }),
     editorAgregarFormatos: builder.mutation<{ procedimientoId: number; totalFormatos: number }, { id: number; files: File[] }>({
       query: ({ id, files }) => { const body = new FormData(); files.forEach((file) => body.append('files', file)); return { url: `/procedimiento/${id}/formatos`, method: 'POST', body }; },
+      invalidatesTags: (_r, _e, { id }) => [{ type: 'Proceso', id }, { type: 'Proceso', id: 'LIST' }],
+    }),
+    editorReemplazarFormato: builder.mutation<{ procedimientoId: number; indice: number }, { id: number; indice: number; file: File }>({
+      query: ({ id, indice, file }) => { const body = new FormData(); body.append('file', file); return { url: `/procedimiento/${id}/formatos/${indice}`, method: 'POST', body }; },
       invalidatesTags: (_r, _e, { id }) => [{ type: 'Proceso', id }, { type: 'Proceso', id: 'LIST' }],
     }),
     editorDescargar: builder.mutation<{ url: string }, { id: number; indice?: number }>({
@@ -55,4 +59,4 @@ export const procedimientoEditorApi = baseApi.injectEndpoints({
   }),
 });
 
-export const { useEditorAccesoQuery, useEditorEstructuraQuery, useEditorProcedimientoQuery, useEditorCrearMutation, useEditorGuardarMutation, useEditorAgregarPasoMutation, useEditorDesactivarPasoMutation, useEditorRegistrarPdfMutation, useEditorAgregarFormatosMutation, useEditorDescargarMutation } = procedimientoEditorApi;
+export const { useEditorAccesoQuery, useEditorEstructuraQuery, useEditorProcedimientoQuery, useEditorCrearMutation, useEditorGuardarMutation, useEditorAgregarPasoMutation, useEditorDesactivarPasoMutation, useEditorRegistrarPdfMutation, useEditorAgregarFormatosMutation, useEditorReemplazarFormatoMutation, useEditorDescargarMutation } = procedimientoEditorApi;
