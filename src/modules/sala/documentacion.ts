@@ -387,7 +387,7 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
     documentos: [
       {
         id: "medicion-analisis-mejora",
-        titulo: "Procedimiento de medición, análisis y mejora",
+        titulo: "P-SGC-07 · Medición, análisis y mejora",
         descripcion: "Cómo se hace el seguimiento, la medición, el análisis y la mejora del SGC.",
         pdf: "/segunda-sala/seguimiento-medicion/medicion-analisis-mejora.pdf",
       },

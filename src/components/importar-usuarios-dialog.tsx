@@ -153,7 +153,7 @@ export function ImportarUsuariosDialog({ open, onOpenChange }: Props) {
               </div>
             </div>
 
-            <div className="max-h-72 overflow-y-auto rounded-xl border">
+            <div className="max-h-72 overflow-auto rounded-xl border">
               <table className="w-full text-xs">
                 <thead className="sticky top-0 bg-muted">
                   <tr className="text-left">

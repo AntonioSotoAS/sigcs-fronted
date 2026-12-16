@@ -7,7 +7,12 @@ import { useGetSolicitudesProcedimientoQuery } from '@/modules/solicitud/api/sol
 import { FlipbookPdf } from '@/components/procedimientos/FlipbookPdf';
 import { HistorialVersiones } from '@/components/procedimientos/VersionesProcedimiento';
 import {useArchivoAutorizado, usePdfProcedimiento} from '@/modules/archivos/useArchivoAutorizado';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { PaginasPdf } from '@/components/sala/PaginasPdf';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { useAppSelector } from '@/store/hooks';
+import { esSuperadmin } from '@/modules/auth/utils/es-superadmin';
+import { usePermisosGestion } from '@/modules/acceso-gestion/hooks/use-permisos-gestion';
 import {
   Download,
   BookOpen,
@@ -29,6 +34,7 @@ import {
   ExternalLink,
   Layers,
   ListChecks,
+  ShieldCheck,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -47,6 +53,25 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
   onBackToLibrary,
 }) => {
   const {descargar}=useArchivoAutorizado();
+  // Solo el Coordinador del SGC (y el superadmin) pueden descargar o imprimir el PDF
+  const usuario = useAppSelector((state) => state.auth.user);
+  const { acceso } = usePermisosGestion();
+  // En celular el navegador no muestra PDF dentro de un iframe: se usan páginas como imágenes
+  const esMovil = useIsMobile();
+  const puedeDescargar = esSuperadmin(usuario) || !!acceso?.roles.some((r) => r.codigo === 'COORDINADOR_SGC');
+  useEffect(() => {
+    if (puedeDescargar) return;
+    const teclas = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && (k === 's' || k === 'p')) { e.preventDefault(); e.stopPropagation(); }
+    };
+    window.addEventListener('keydown', teclas, true);
+    document.body.classList.add('sala-sin-impresion');
+    return () => {
+      window.removeEventListener('keydown', teclas, true);
+      document.body.classList.remove('sala-sin-impresion');
+    };
+  }, [puedeDescargar]);
   const {pdfUrl,pdfError}=usePdfProcedimiento(procedimiento?.id, Boolean(procedimiento.pathPdf));
   const [activeTab, setActiveTab] = useState<'procedimiento' | 'formatos' | 'registros' | 'indicadores' | 'historicos' | 'historial'>('procedimiento');
   const { data: historicos = [] } = useGetHistoricosQuery(procedimiento.id);
@@ -54,7 +79,7 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
   // Cantidad de solicitudes cerradas con este procedimiento (si el usuario puede verlas)
   const { data: registrosCerrados } = useGetSolicitudesProcedimientoQuery({ procedimientoId: procedimiento.id, estado: 'CERRADAS' });
   const cantidadRegistros = registrosCerrados?.length;
-  const [viewMode, setViewMode] = useState<'libro' | 'pdf_nativo'>('pdf_nativo');
+  const [viewMode, setViewMode] = useState<'pdf' | 'libro' | 'ficha'>('pdf');
   const [currentPageSpread, setCurrentPageSpread] = useState<number>(1);
   const [zoomLevel, setZoomLevel] = useState<number>(100);
   const [isFullScreen, setIsFullScreen] = useState<boolean>(false);
@@ -108,26 +133,42 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          {(pdfUrl || !procedimiento.pathPdf) && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setViewMode(viewMode === 'libro' ? 'pdf_nativo' : 'libro')}
-              className="text-xs gap-1.5 font-semibold bg-card"
-            >
-              <BookOpen className="h-3.5 w-3.5 text-red-600" />
-              <span>{viewMode === 'libro' ? 'Ver PDF Completo' : 'Ver ficha en libro'}</span>
-            </Button>
-          )}
+          <div className="flex items-center rounded-lg border bg-card p-0.5" role="group" aria-label="Modo de vista">
+            {([
+              { id: 'pdf', label: 'PDF', icon: FileText },
+              { id: 'libro', label: 'Libro', icon: BookOpen },
+              { id: 'ficha', label: 'Ficha', icon: ListChecks },
+            ] as const).map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => { setViewMode(id); setActiveTab('procedimiento'); }}
+                aria-pressed={viewMode === id}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md flex items-center gap-1.5 transition-all ${
+                  viewMode === id ? 'bg-red-600 text-white shadow-sm' : 'text-muted-foreground hover:bg-muted/60'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </div>
 
-          <Button
-            onClick={handleDownloadPdf}
-            size="sm"
-            className="gap-2 font-bold text-xs shadow-md"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>Descargar PDF</span>
-          </Button>
+          {puedeDescargar ? (
+            <Button
+              onClick={handleDownloadPdf}
+              size="sm"
+              className="gap-2 font-bold text-xs shadow-md"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Descargar PDF</span>
+            </Button>
+          ) : (
+            <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Solo lectura
+            </span>
+          )}
         </div>
       </div>
 
@@ -208,7 +249,7 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
 
       {/* 3. VISUALIZACIÓN: FORMATO LIBRO ABIERTO DE 2 PÁGINAS */}
       {activeTab === 'procedimiento' ? (
-        viewMode === 'libro' ? (
+        viewMode === 'ficha' ? (
           <div className="space-y-3">
             {/* CONTENEDOR ESCRITORIO CON EFECTO LIBRO ABIERTO */}
             <div className="relative rounded-2xl bg-[#1b1c22] dark:bg-[#121316] p-3 sm:p-5 shadow-2xl border border-zinc-800">
@@ -342,9 +383,30 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
             </div>
           </div>
         ) : (
-          /* MODO LIBRO (FLIPBOOK) — el PDF se descarga igual */
+          /* MODO PDF (visor normal) o LIBRO (flipbook) */
           pdfUrl ? (
-            <FlipbookPdf pdfUrl={pdfUrl} titulo={procedimiento.nombre} onDescargar={handleDownloadPdf} />
+            <div
+              onContextMenu={(e) => { if (!puedeDescargar) e.preventDefault(); }}
+              onDragStart={(e) => { if (!puedeDescargar) e.preventDefault(); }}
+              onCopy={(e) => { if (!puedeDescargar) e.preventDefault(); }}
+              className={puedeDescargar ? '' : 'select-none'}
+            >
+              {viewMode === 'pdf' ? (
+                puedeDescargar && !esMovil ? (
+                  /* Coordinador del SGC: visor del navegador (con descarga e impresión) */
+                  <div className="w-full h-[80vh] min-h-[650px] rounded-xl overflow-hidden border shadow-lg bg-zinc-100">
+                    <iframe src={pdfUrl} title={procedimiento.nombre} className="w-full h-full border-0" />
+                  </div>
+                ) : (
+                  /* Demás usuarios: páginas como imágenes, sin descarga ni impresión */
+                  <div className="relative w-full h-[80vh] min-h-[650px] rounded-xl overflow-hidden border shadow-lg bg-zinc-900">
+                    <div className="absolute inset-0"><PaginasPdf key={pdfUrl} url={pdfUrl} /></div>
+                  </div>
+                )
+              ) : (
+                <FlipbookPdf pdfUrl={pdfUrl} titulo={procedimiento.nombre} onDescargar={puedeDescargar ? handleDownloadPdf : undefined} />
+              )}
+            </div>
           ) : (
             <div className="w-full h-[650px] rounded-xl overflow-hidden border shadow-lg bg-zinc-100">
               <div className="w-full h-full flex flex-col items-center justify-center text-center p-8 text-zinc-500">
