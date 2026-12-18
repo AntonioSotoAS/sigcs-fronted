@@ -188,7 +188,7 @@ export const formatoApi = baseApi.injectEndpoints({
       invalidatesTags: [{ type: "FormatoDigital", id: "VISADO" }, { type: "FormatoDigital", id: "INDICADORES" }, { type: "FormatoDigital", id: "MIS_INDICADORES" }],
     }),
     /** Corrige periodo y anexos de un PDF subido (indicador o histórico). */
-    actualizarHistorico: builder.mutation<FormatoHistorico, { id: number; data: { titulo?: string; fechaDocumento?: string; fechaHasta?: string | null; formatoIds?: string } }>({
+    actualizarHistorico: builder.mutation<FormatoHistorico, { id: number; data: { titulo?: string; fechaDocumento?: string; fechaHasta?: string | null; formatoIds?: string; especial?: string } }>({
       query: ({ id, data }) => ({ url: `/formatos-historicos/${id}`, method: "PATCH", body: data }),
       invalidatesTags: [{ type: "FormatoDigital", id: "HISTORICOS" }, { type: "FormatoDigital", id: "INDICADORES" }, { type: "FormatoDigital", id: "MIS_INDICADORES" }, { type: "FormatoDigital", id: "VISADO" }],
     }),

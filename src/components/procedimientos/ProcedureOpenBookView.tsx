@@ -2,7 +2,18 @@ import { RegistrosProcedimientoPanel } from '@/components/procedimientos/Registr
 import { FormatosHistoricosPanel } from '@/components/procedimientos/FormatosHistoricosPanel';
 import { PdfIndicadores } from '@/components/procedimientos/PdfIndicadores';
 import { useGetHistoricosQuery, useGetIndicadoresQuery } from '@/modules/formato/api/formatoApi';
-import { Archive, ChartColumn } from 'lucide-react';
+import { Archive, ChartColumn, Trash2, Upload, Loader2 } from 'lucide-react';
+import { useGetPermisosHistoricoQuery } from '@/modules/formato/api/formatoApi';
+import { useEditorAgregarFormatosMutation } from '@/modules/procedimiento/editor/editorApi';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { mensajeError } from '@/lib/notify';
+import { useQuitarFormatoProcedimientoMutation } from '@/modules/procedimiento/api/procedimientoApi';
+
+/** Nombre legible del formato: sin el identificador que se antepone al guardar (uuid_). */
+const nombreFormato = (ruta: string, i: number) =>
+  (ruta.split('/').pop() || `Formato ${i + 1}`)
+    .replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_/i, '')
+    .replace(/_/g, ' ');
 import { useGetSolicitudesProcedimientoQuery } from '@/modules/solicitud/api/solicitudApi';
 import { FlipbookPdf } from '@/components/procedimientos/FlipbookPdf';
 import { HistorialVersiones } from '@/components/procedimientos/VersionesProcedimiento';
@@ -55,6 +66,38 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
   const {descargar}=useArchivoAutorizado();
   // Solo el Coordinador del SGC (y el superadmin) pueden descargar o imprimir el PDF
   const usuario = useAppSelector((state) => state.auth.user);
+  // Eliminar formatos vinculados: solo el superadmin
+  const [quitarFormato, { isLoading: quitandoFormato }] = useQuitarFormatoProcedimientoMutation();
+  const [formatoPorQuitar, setFormatoPorQuitar] = useState<{ indice: number; nombre: string } | null>(null);
+  // Subir formatos: superadmin, quien administra procedimientos o el jefe del área
+  const { data: permisosArchivos } = useGetPermisosHistoricoQuery(procedimiento.id);
+  const puedeSubirFormatos = esSuperadmin(usuario) || !!permisosArchivos?.puedeSubir;
+  const [agregarFormatos, { isLoading: subiendoFormatos }] = useEditorAgregarFormatosMutation();
+  const inputFormatos = React.useRef<HTMLInputElement>(null);
+  const subirFormatos = async (lista: FileList | null) => {
+    const files = Array.from(lista ?? []);
+    if (!files.length) return;
+    if (files.length > 10) { toast.error('Máximo 10 formatos por carga.'); return; }
+    const malo = files.find((f) => !/\.(pdf|docx|xlsx)$/i.test(f.name) || f.size > 10 * 1024 * 1024);
+    if (malo) { toast.error(`«${malo.name}»: solo PDF, DOCX o XLSX de hasta 10 MB.`); return; }
+    try {
+      await agregarFormatos({ id: procedimiento.id, files }).unwrap();
+      toast.success(files.length === 1 ? 'Formato agregado.' : `${files.length} formatos agregados.`);
+    } catch (e) {
+      toast.error(mensajeError(e));
+    }
+  };
+  const confirmarQuitarFormato = async () => {
+    if (!formatoPorQuitar) return;
+    try {
+      await quitarFormato({ id: procedimiento.id, indice: formatoPorQuitar.indice }).unwrap();
+      toast.success('Formato eliminado del procedimiento.');
+    } catch (e) {
+      toast.error(mensajeError(e));
+    } finally {
+      setFormatoPorQuitar(null);
+    }
+  };
   const { acceso } = usePermisosGestion();
   // En celular el navegador no muestra PDF dentro de un iframe: se usan páginas como imágenes
   const esMovil = useIsMobile();
@@ -424,25 +467,57 @@ export const ProcedureOpenBookView: React.FC<ProcedureOpenBookViewProps> = ({
             <Paperclip className="h-4 w-4 text-red-600" />
             <span>Formatos y Plantillas Vinculadas</span>
           </h3>
+          {puedeSubirFormatos && (
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <input ref={inputFormatos} type="file" multiple accept=".pdf,.docx,.xlsx" className="hidden"
+                onChange={(e) => { void subirFormatos(e.target.files); e.target.value = ''; }} />
+              <button type="button" disabled={subiendoFormatos} onClick={() => inputFormatos.current?.click()}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-red-700 disabled:opacity-60">
+                {subiendoFormatos ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+                {subiendoFormatos ? 'Subiendo…' : 'Subir formatos'}
+              </button>
+              <span className="text-[11px] text-muted-foreground">PDF, DOCX o XLSX · hasta 10 archivos de 10 MB.</span>
+            </div>
+          )}
           {procedimiento.pathFormatos && procedimiento.pathFormatos.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {procedimiento.pathFormatos.map((f, i) => {
-                const name = f.split('/').pop() || `Formato ${i + 1}`;
+                const name = nombreFormato(f, i);
                 return (
-                  <button
-                    key={i}
-                    type="button" onClick={() => void descargar(`/procedimiento/${procedimiento.id}/formatos/${i}`, name)}
-                    className="flex items-center justify-between p-3 rounded-lg border bg-muted/20 hover:bg-muted/40 transition-colors text-xs font-semibold"
-                  >
-                    <span className="truncate pr-2">{name}</span>
-                    <Download className="h-3.5 w-3.5 text-red-600 shrink-0" />
-                  </button>
+                  <div key={`${i}-${f}`} className="flex items-center gap-1 rounded-lg border bg-muted/20 pr-1 transition-colors hover:bg-muted/40">
+                    <button
+                      type="button" onClick={() => void descargar(`/procedimiento/${procedimiento.id}/formatos/${i}`, f.split('/').pop() || name)}
+                      className="flex min-w-0 flex-1 items-center justify-between p-3 text-left text-xs font-semibold"
+                      title={`Descargar ${name}`}
+                    >
+                      <span className="truncate pr-2">{name}</span>
+                      <Download className="h-3.5 w-3.5 text-red-600 shrink-0" />
+                    </button>
+                    {esSuperadmin(usuario) && (
+                      <button type="button" aria-label={`Eliminar ${name}`} title="Eliminar formato"
+                        disabled={quitandoFormato}
+                        onClick={() => setFormatoPorQuitar({ indice: i, nombre: name })}
+                        className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-red-50 hover:text-red-600">
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
                 );
               })}
             </div>
           ) : (
             <p className="text-xs text-muted-foreground italic">No hay formatos vinculados.</p>
           )}
+          <ConfirmDialog
+            open={formatoPorQuitar !== null}
+            onOpenChange={(o) => { if (!o) setFormatoPorQuitar(null); }}
+            title="¿Eliminar este formato?"
+            description={`«${formatoPorQuitar?.nombre ?? ''}» dejará de estar vinculado al procedimiento. El archivo se conserva en el servidor.`}
+            confirmText="Eliminar"
+            onConfirm={() => void confirmarQuitarFormato()}
+            isDangerous
+            isLoading={quitandoFormato}
+          />
         </div>
       ) : activeTab === 'registros' ? (
         /* PESTAÑA REGISTROS: solicitudes atendidas con este procedimiento */

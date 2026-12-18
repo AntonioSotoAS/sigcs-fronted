@@ -115,6 +115,11 @@ export const procedimientoApi = baseApi.injectEndpoints({
       query: (id) => `/procedimiento/${id}`,
       providesTags: (_result, _error, id) => [{ type: "Proceso", id }],
     }),
+    /** Quita un formato del procedimiento (solo superadmin). */
+    quitarFormatoProcedimiento: builder.mutation<{ procedimientoId: number; totalFormatos: number }, { id: number; indice: number }>({
+      query: ({ id, indice }) => ({ url: `/procedimiento/${id}/formatos/${indice}`, method: "DELETE" }),
+      invalidatesTags: (_r, _e, { id }) => [{ type: "Proceso", id }, { type: "Proceso", id: "LIST" }],
+    }),
     createProcedimiento: builder.mutation<Procedimiento, CreateProcedimientoDto>({
       query: (data) => ({
         url: "/procedimiento",
@@ -196,6 +201,7 @@ export const {
   useRemovePasoProcedimientoMutation,
   useAddCronogramaProcedimientoMutation,
   useAddTareaProcedimientoMutation,
+  useQuitarFormatoProcedimientoMutation,
 } = procedimientoApi;
 
 // Backward compatibility exports

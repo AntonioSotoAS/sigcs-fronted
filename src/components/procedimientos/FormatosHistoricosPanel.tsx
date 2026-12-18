@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react"
 import toast from "react-hot-toast"
 import { TodosHistoricosDialog } from "@/components/procedimientos/TodosHistoricosDialog"
-import { BookCopyIcon, ArchiveIcon, DownloadIcon, EyeIcon, FileUpIcon, LoaderCircleIcon, PlusIcon, SearchIcon, Trash2Icon, XIcon } from "lucide-react"
+import { ReplaceIcon, BookCopyIcon, ArchiveIcon, DownloadIcon, EyeIcon, FileUpIcon, LoaderCircleIcon, PlusIcon, SearchIcon, Trash2Icon, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { DatePicker } from "@/components/ui/date-picker"
@@ -16,6 +16,7 @@ import {
   useGetHistoricosQuery,
   useGetPermisosHistoricoQuery,
   useRetirarHistoricoMutation,
+  useActualizarHistoricoMutation,
   useSubirHistoricoMutation,
   type FormatoHistorico,
 } from "@/modules/formato/api/formatoApi"
@@ -35,6 +36,8 @@ const sinTildes = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLo
 
 /** Valor del selector para documentos generales (sin anexo específico). */
 const GENERAL = 0
+/** Valor del selector para el «Anexo Legajos» (legajos del personal, RRHH). */
+const LEGAJOS = -1
 
 /** Fecha del documento: se lee del final del nombre del archivo (… - DD-MM-AAAA.pdf). */
 const fechaDeNombre = (t: string) => {
@@ -73,6 +76,13 @@ export function FormatosHistoricosPanel({
   const [abierto, setAbierto] = useState(false)
   const [verTodos, setVerTodos] = useState(false)
   const [porRetirar, setPorRetirar] = useState<FormatoHistorico | null>(null)
+  // Selección múltiple: cambiar anexo o eliminar varios a la vez
+  const [seleccion, setSeleccion] = useState<Set<number>>(new Set())
+  const [cambiandoAnexo, setCambiandoAnexo] = useState(false)
+  const [eliminarSeleccion, setEliminarSeleccion] = useState(false)
+  const [procesando, setProcesando] = useState<{ hecho: number; total: number } | null>(null)
+  const [actualizar] = useActualizarHistoricoMutation()
+  const puedeGestionar = puedeCargar || puedeRetirar
   const [filtro, setFiltro] = useState("")
   const [anexoFiltro, setAnexoFiltro] = useState("")
   // Filtro por la fecha del documento (la del nombre del archivo), no por la de subida
@@ -81,7 +91,7 @@ export function FormatosHistoricosPanel({
 
   const anexosDisponibles = useMemo(() => {
     const m = new Map<string, string>()
-    historicos.forEach((h) => h.anexos.forEach((a) => m.set(a.codigo, a.anexo ? `${a.anexo} · ${a.codigo}` : a.codigo)))
+    historicos.forEach((h) => h.anexos.forEach((a) => m.set(a.codigo, a.codigo === "LEGAJOS" ? "Anexo Legajos" : a.anexo ? `${a.anexo} · ${a.codigo}` : a.codigo)))
     return [...m.entries()].sort((x, y) => x[1].localeCompare(y[1]))
   }, [historicos])
 
@@ -96,6 +106,54 @@ export function FormatosHistoricosPanel({
     const q = sinTildes(filtro.trim())
     return sinTildes(`${h.titulo} ${h.observacion ?? ""} ${h.nombreArchivo}`).includes(q)
   })
+
+  const alternar = (id: number) => setSeleccion((s) => {
+    const n = new Set(s)
+    if (n.has(id)) n.delete(id)
+    else n.add(id)
+    return n
+  })
+  const seleccionados = historicos.filter((h) => seleccion.has(h.id))
+  const todosVisiblesMarcados = visibles.length > 0 && visibles.every((h) => seleccion.has(h.id))
+  const marcarVisibles = () => setSeleccion((s) => {
+    const n = new Set(s)
+    if (todosVisiblesMarcados) visibles.forEach((h) => n.delete(h.id))
+    else visibles.forEach((h) => n.add(h.id))
+    return n
+  })
+
+  /** Aplica una acción a cada PDF seleccionado, uno por uno, con avance. */
+  const enLote = async (accion: (h: FormatoHistorico) => Promise<unknown>, exito: (n: number) => string) => {
+    const lista = seleccionados
+    let ok = 0
+    setProcesando({ hecho: 0, total: lista.length })
+    for (const [i, h] of lista.entries()) {
+      try {
+        await accion(h)
+        ok++
+      } catch (e) {
+        toast.error(`${h.titulo}: ${mensajeError(e)}`)
+      }
+      setProcesando({ hecho: i + 1, total: lista.length })
+    }
+    setProcesando(null)
+    if (ok) toast.success(exito(ok))
+    setSeleccion(new Set())
+  }
+  const cambiarAnexoSeleccion = async (anexoId: number) => {
+    setCambiandoAnexo(false)
+    await enLote(
+      (h) => actualizar({
+        id: h.id,
+        data: anexoId === LEGAJOS ? { especial: "LEGAJOS" } : { formatoIds: JSON.stringify(anexoId === GENERAL ? [] : [anexoId]) },
+      }).unwrap(),
+      (n) => (n === 1 ? "Anexo cambiado." : `Anexo cambiado en ${n} PDF.`),
+    )
+  }
+  const eliminarSeleccionados = async () => {
+    setEliminarSeleccion(false)
+    await enLote((h) => retirar(h.id).unwrap(), (n) => (n === 1 ? "PDF eliminado." : `${n} PDF eliminados. Quedó registrado quién los eliminó y cuándo.`))
+  }
 
   const confirmarRetiro = async () => {
     if (!porRetirar) return
@@ -175,9 +233,40 @@ export function FormatosHistoricosPanel({
       ) : !visibles.length ? (
         <p className="px-5 py-6 text-sm text-muted-foreground">Ningún PDF coincide con el filtro.</p>
       ) : (
+        <>
+        {puedeGestionar && (
+          <div className={cn("sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b px-5 py-2 text-sm",
+            seleccion.size ? "bg-red-50" : "bg-white")}>
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-muted-foreground">
+              <input type="checkbox" className="size-4 accent-[#a71100]" checked={todosVisiblesMarcados} onChange={marcarVisibles} disabled={!!procesando} />
+              {seleccion.size ? <span className="font-semibold text-brand-ink">{seleccion.size} seleccionado{seleccion.size === 1 ? "" : "s"}</span> : "Seleccionar todos"}
+            </label>
+            {procesando ? (
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><LoaderCircleIcon className="h-3.5 w-3.5 animate-spin" />Procesando {procesando.hecho}/{procesando.total}…</span>
+            ) : seleccion.size > 0 && (
+              <div className="ml-auto flex flex-wrap gap-1.5">
+                {puedeCargar && (
+                  <Button type="button" size="sm" variant="outline" className="gap-1" onClick={() => setCambiandoAnexo(true)}>
+                    <ReplaceIcon className="h-3.5 w-3.5" /> Cambiar anexo
+                  </Button>
+                )}
+                {puedeRetirar && (
+                  <Button type="button" size="sm" variant="outline" className="gap-1 text-destructive hover:text-destructive" onClick={() => setEliminarSeleccion(true)}>
+                    <Trash2Icon className="h-3.5 w-3.5" /> Eliminar
+                  </Button>
+                )}
+                <Button type="button" size="sm" variant="ghost" onClick={() => setSeleccion(new Set())}>Quitar selección</Button>
+              </div>
+            )}
+          </div>
+        )}
         <ul className="divide-y divide-border">
           {visibles.map((h) => (
-            <li key={h.id} className="flex flex-wrap items-start gap-3 px-5 py-3.5">
+            <li key={h.id} className={cn("flex flex-wrap items-start gap-3 px-5 py-3.5", seleccion.has(h.id) && "bg-red-50/50")}>
+              {puedeGestionar && (
+                <input type="checkbox" aria-label={`Seleccionar ${h.titulo}`} className="mt-3 size-4 shrink-0 cursor-pointer accent-[#a71100]"
+                  checked={seleccion.has(h.id)} onChange={() => alternar(h.id)} disabled={!!procesando} />
+              )}
               <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-brand-surface text-brand-red">
                 <ArchiveIcon className="h-5 w-5" />
               </div>
@@ -203,7 +292,7 @@ export function FormatosHistoricosPanel({
                   {h.anexos.map((a) => (
                     <span key={`${a.codigo}-${a.revision}`} title={a.nombre} className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-red-50 px-1.5 py-0.5 text-[11px] font-medium text-brand-red-dark">
                       {a.anexo ? <strong>{a.anexo}</strong> : null}
-                      <span className="font-mono">{a.codigo}</span>
+                      {a.codigo !== "LEGAJOS" && <span className="font-mono">{a.codigo}</span>}
                     </span>
                   ))}
                 </div>
@@ -225,7 +314,22 @@ export function FormatosHistoricosPanel({
             </li>
           ))}
         </ul>
+        </>
       )}
+
+      {cambiandoAnexo && (
+        <CambiarAnexoDialog procedimientoId={procedimiento.id} cantidad={seleccion.size}
+          onClose={() => setCambiandoAnexo(false)} onConfirm={(id) => void cambiarAnexoSeleccion(id)} />
+      )}
+      <ConfirmDialog
+        open={eliminarSeleccion}
+        onOpenChange={(o) => !o && setEliminarSeleccion(false)}
+        title={`¿Eliminar ${seleccion.size} PDF histórico${seleccion.size === 1 ? "" : "s"}?`}
+        description="Dejarán de mostrarse para todos. Por trazabilidad, los archivos se conservan y queda registrado quién los eliminó (usuario y DNI) y la fecha."
+        confirmText="Eliminar"
+        onConfirm={() => void eliminarSeleccionados()}
+        isDangerous
+      />
 
       {verTodos && (
         <TodosHistoricosDialog open historicos={visibles} procedimiento={procedimiento} onOpenChange={setVerTodos} />
@@ -243,6 +347,37 @@ export function FormatosHistoricosPanel({
         isLoading={retirando}
       />
     </SectionCard>
+  )
+}
+
+/** Elegir el anexo nuevo para los PDF seleccionados. */
+function CambiarAnexoDialog({ procedimientoId, cantidad, onClose, onConfirm }: {
+  procedimientoId: number
+  cantidad: number
+  onClose: () => void
+  onConfirm: (anexoId: number) => void
+}) {
+  const { data: formatos = [], isLoading } = useGetFormatosProcedimientoQuery({ procedimientoId })
+  const [anexo, setAnexo] = useState("")
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Cambiar anexo</DialogTitle>
+          <DialogDescription>{cantidad === 1 ? "El PDF seleccionado" : `Los ${cantidad} PDF seleccionados`} pasarán al anexo que elijas.</DialogDescription>
+        </DialogHeader>
+        <SelectNativo value={anexo} onChange={(e) => setAnexo(e.target.value)} aria-label="Anexo nuevo" placeholder={isLoading ? "Cargando anexos…" : "Elige el anexo"} disabled={isLoading}>
+          <option value="">{isLoading ? "Cargando anexos…" : "Elige el anexo"}</option>
+          {formatos.map((f) => <option key={f.id} value={f.id}>{f.anexo ? `${f.anexo} · ` : ""}{f.codigo} — {f.nombre}</option>)}
+          <option value={GENERAL}>Anexo general · otros documentos del procedimiento</option>
+          <option value={LEGAJOS}>Anexo Legajos · legajos del personal</option>
+        </SelectNativo>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
+          <Button type="button" disabled={anexo === ""} onClick={() => onConfirm(Number(anexo))}>Cambiar anexo</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -269,6 +404,7 @@ function SubirHistoricoDialog({
 
   const etiquetaAnexo = (id: number | null) => {
     if (id === GENERAL) return "Anexo general · otros documentos del procedimiento"
+    if (id === LEGAJOS) return "Anexo Legajos · legajos del personal"
     const f = formatos.find((x) => x.id === id)
     return f ? `${f.anexo ? `${f.anexo} · ` : ""}${f.codigo} — ${f.nombre}` : ""
   }
@@ -321,7 +457,8 @@ function SubirHistoricoDialog({
       const data = new FormData()
       data.append("file", it.archivo)
       if (it.anexoId === GENERAL) data.append("general", "true")
-      data.append("formatoIds", JSON.stringify(it.anexoId === GENERAL ? [] : [it.anexoId]))
+      if (it.anexoId === LEGAJOS) data.append("especial", "LEGAJOS")
+      data.append("formatoIds", JSON.stringify(it.anexoId === GENERAL || it.anexoId === LEGAJOS ? [] : [it.anexoId]))
       data.append("fechaDocumento", it.fecha ?? "")
       if (observacion.trim()) data.append("observacion", observacion.trim())
       try {
@@ -362,6 +499,7 @@ function SubirHistoricoDialog({
               <option value="">{cargandoFormatos ? "Cargando anexos…" : "Elige el anexo"}</option>
               {formatos.map((f) => <option key={f.id} value={f.id}>{etiquetaAnexo(f.id)}</option>)}
               <option value={GENERAL}>{etiquetaAnexo(GENERAL)}</option>
+              <option value={LEGAJOS}>{etiquetaAnexo(LEGAJOS)}</option>
             </SelectNativo>
           </div>
           <div className="space-y-1.5">
@@ -437,6 +575,7 @@ function SubirHistoricoDialog({
                           <option value="">Elige el anexo</option>
                           {formatos.map((f) => <option key={f.id} value={f.id}>{etiquetaAnexo(f.id)}</option>)}
                           <option value={GENERAL}>Anexo general</option>
+                          <option value={LEGAJOS}>Anexo Legajos</option>
                         </SelectNativo>
                         <DatePicker
                           aria-label="Fecha del documento"

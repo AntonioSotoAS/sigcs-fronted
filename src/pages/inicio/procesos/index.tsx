@@ -78,6 +78,8 @@ export function ProcesosPage() {
     if (!dbData) return [];
     return Array.isArray(dbData) ? dbData : (dbData.items || []);
   }, [dbData]);
+  // Versión actualizada del procedimiento abierto (se refresca al subir o eliminar archivos)
+  const procesoActual = selectedProceso ? (dbProcesos.find((p) => p.id === selectedProceso.id) ?? selectedProceso) : null;
 
   // Consulta de áreas para el filtro dinámico
   const { currentData: areasData = [] } = useGetAreasGestionQuery(gestionId??skipToken);
@@ -328,7 +330,7 @@ export function ProcesosPage() {
           {flowStep==='biblioteca'&&viewMode==='estantes'&&(dbData?.totalPages||1)>1&&<div className="flex items-center gap-3"><Button variant="outline" disabled={page<=1||isFetching} onClick={()=>setPage(p=>p-1)}>Anterior</Button><span>Página {page} de {dbData?.totalPages||1}</span><Button variant="outline" disabled={page>=(dbData?.totalPages||1)||isFetching} onClick={()=>setPage(p=>p+1)}>Siguiente</Button></div>}
           {flowStep === 'portada' && selectedProceso && (
             <ProcedureCoverView
-              procedimiento={selectedProceso}
+              procedimiento={procesoActual ?? selectedProceso}
               onBack={handleBackToLibrary}
               onOpenProcedure={handleOpenProcedure}
             />
@@ -339,7 +341,7 @@ export function ProcesosPage() {
           {/* ========================================================= */}
           {flowStep === 'abierto' && selectedProceso && (
             <ProcedureOpenBookView
-              procedimiento={selectedProceso}
+              procedimiento={procesoActual ?? selectedProceso}
               onBackToCover={handleBackToCover}
               onBackToLibrary={handleBackToLibrary}
             />
