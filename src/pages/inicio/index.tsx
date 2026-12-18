@@ -2,7 +2,9 @@ import { useSearchParams } from "react-router-dom"
 import {
   BookOpenIcon,
   ChevronRightIcon,
+  ClockIcon,
   FileTextIcon,
+  PlayIcon,
   ScaleIcon,
 } from "lucide-react"
 import { AppTopbar } from "@/components/app-topbar"
@@ -18,6 +20,56 @@ import { DOCUMENTACION_SALA, DOC_INICIAL, type DocSala } from "@/modules/sala/do
 import { cn } from "@/lib/utils"
 
 const todos = DOCUMENTACION_SALA.flatMap((s) => s.documentos.map((d) => ({ ...d, seccion: s })))
+const TUTORIAL = todos.find((d) => d.tipo === "video")
+
+/** Tarjeta destacada que invita a ver el video tutorial. */
+function TarjetaTutorial({ abrir }: { abrir: (id: string) => void }) {
+  if (!TUTORIAL) return null
+  return (
+    <button type="button" onClick={() => abrir(TUTORIAL.id)}
+      className="group flex w-full flex-col overflow-hidden rounded-[16px] border bg-gradient-to-br from-[#7a0c00] via-brand-red to-[#c2410c] text-left text-white shadow-[0_8px_24px_-12px_rgba(167,17,0,.6)] transition-transform hover:-translate-y-0.5 sm:flex-row">
+      <div className="relative aspect-video shrink-0 sm:w-72">
+        {TUTORIAL.portada && <img src={TUTORIAL.portada} alt="" className="absolute inset-0 h-full w-full object-cover opacity-90" />}
+        <div className="absolute inset-0 grid place-items-center bg-black/20 transition-colors group-hover:bg-black/10">
+          <span className="grid size-14 place-items-center rounded-full bg-white/95 text-brand-red shadow-lg transition-transform group-hover:scale-110">
+            <PlayIcon className="ml-1 size-6 fill-current" />
+          </span>
+        </div>
+        {TUTORIAL.duracion && (
+          <span className="absolute bottom-2 right-2 rounded-md bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold">{TUTORIAL.duracion}</span>
+        )}
+      </div>
+      <div className="flex flex-1 flex-col justify-center gap-1.5 p-5">
+        <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-white/70">¿Primera vez en el SIGCS?</p>
+        <p className="text-xl font-extrabold leading-tight">Mira el video tutorial</p>
+        <p className="text-sm text-white/85">{TUTORIAL.descripcion}</p>
+        <span className="mt-1 inline-flex items-center gap-1 text-sm font-semibold">Ver ahora <ChevronRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" /></span>
+      </div>
+    </button>
+  )
+}
+
+/** Reproductor del video tutorial. */
+function VisorVideo({ doc }: { doc: DocSala & { seccion: { titulo: string } } }) {
+  return (
+    <article className="max-w-5xl space-y-4">
+      <div>
+        <p className="text-xs font-semibold text-muted-foreground">{doc.seccion.titulo}</p>
+        <h1 className="flex flex-wrap items-center gap-3 text-2xl font-extrabold tracking-tight text-brand-ink">
+          {doc.titulo}
+          {doc.duracion && <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-brand-red"><ClockIcon className="size-3.5" />{doc.duracion} min</span>}
+        </h1>
+        {doc.descripcion && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{doc.descripcion}</p>}
+      </div>
+      <div className="overflow-hidden rounded-[16px] border bg-black shadow-[0_16px_40px_-16px_rgba(16,24,40,.45)]">
+        <video key={doc.video} src={doc.video} poster={doc.portada} controls preload="metadata" playsInline
+          controlsList="nodownload" onContextMenu={(e) => e.preventDefault()}
+          className="aspect-video w-full bg-black" />
+      </div>
+      <p className="text-xs text-muted-foreground">Consejo: usa el botón de pantalla completa del reproductor para verlo mejor.</p>
+    </article>
+  )
+}
 
 function Presentacion({ abrir }: { abrir: (id: string) => void }) {
   return (
@@ -30,6 +82,7 @@ function Presentacion({ abrir }: { abrir: (id: string) => void }) {
           Elige un tema para ver sus documentos.
         </p>
       </div>
+      <TarjetaTutorial abrir={abrir} />
       <div className="grid gap-3 sm:grid-cols-2">
         {DOCUMENTACION_SALA.filter((s) => s.id !== "inicio").map((s) => (
           <section key={s.id} className="flex h-64 flex-col rounded-[14px] border bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,.04)]">
@@ -116,7 +169,7 @@ export function Dashboard() {
                   <ul className="space-y-0.5 border-l border-border pl-1">
                     {s.documentos.map((d) => {
                       const activo = d.id === actual.id
-                      const Icono = d.tipo === "presentacion" ? BookOpenIcon : FileTextIcon
+                      const Icono = d.tipo === "presentacion" ? BookOpenIcon : d.tipo === "video" ? PlayIcon : FileTextIcon
                       return (
                         <li key={d.id}>
                           <button type="button" onClick={() => abrir(d.id)}
@@ -137,7 +190,8 @@ export function Dashboard() {
           {/* Contenido */}
           <main className="min-w-0 flex-1 p-4 md:h-full md:overflow-y-auto md:p-8">
             {actual.tipo === "presentacion" ? <Presentacion abrir={abrir} />
-              : actual.pdf ? <VisorPdf doc={actual} /> : null}
+              : actual.tipo === "video" ? <VisorVideo doc={actual} />
+                : actual.pdf ? <VisorPdf doc={actual} /> : null}
           </main>
         </div>
       </SidebarInset>

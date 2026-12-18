@@ -129,7 +129,9 @@ export function AppSidebar({
     const UNIDAS = ['/inicio/solicitudes/pendientes', '/inicio/solicitudes/bandeja-area'];
     // «Documentos» y «Tareas» por ahora solo los ve el superadmin.
     const SOLO_SUPERADMIN = ['/inicio/documentos', '/inicio/tareas'];
-    const vistos = new Set<string>(['/inicio', '/inicio/organigrama', ...(isSuperAdmin ? [] : SOLO_SUPERADMIN)]);
+    // Pantallas retiradas del sistema (su vista puede seguir registrada en la BD)
+    const RETIRADAS = ['/inicio/expedientes-sij'];
+    const vistos = new Set<string>(['/inicio', '/inicio/organigrama', ...RETIRADAS, ...(isSuperAdmin ? [] : SOLO_SUPERADMIN)]);
 
     // «Inicio» (documentación de la Sala) lo tienen todos los perfiles, siempre primero.
     porSeccion.set('Principal', [{

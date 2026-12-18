@@ -10,7 +10,13 @@ export interface DocSala {
   /** PDF servido desde /public */
   pdf?: string
   /** Página interna (sin PDF) */
-  tipo?: "presentacion" | "panel"
+  tipo?: "presentacion" | "panel" | "video"
+  /** Video servido desde /public (tipo "video") */
+  video?: string
+  /** Imagen de portada del video */
+  portada?: string
+  /** Duración que se muestra, p. ej. "4:35" */
+  duracion?: string
 }
 
 export interface SeccionSala {
@@ -25,6 +31,15 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
     titulo: "Inicio",
     documentos: [
       { id: "presentacion", titulo: "Presentación", tipo: "presentacion" },
+      {
+        id: "video-tutorial",
+        titulo: "Video tutorial",
+        tipo: "video",
+        descripcion: "Aprende a usar el SIGCS: cómo ingresar, registrar un requerimiento y atenderlo paso a paso.",
+        video: "/tutorial/video-tutorial-sigcs.mp4",
+        portada: "/tutorial/video-tutorial-portada.jpg",
+        duracion: "4:35",
+      },
     ],
   },
   {
@@ -294,12 +309,6 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
         titulo: "P-2SC-04 · Vista de la causa",
         descripcion: "Procedimiento de vista de la causa de los expedientes elevados en apelación.",
         pdf: "/segunda-sala/control-operacional/p-2sc-04.pdf",
-      },
-      {
-        id: "operativo-indicadores",
-        titulo: "Seguimiento de indicadores del SGC",
-        descripcion: "Indicadores del proceso de prestación del servicio: fórmula, fuente, responsable, metas y cumplimiento mensual.",
-        pdf: "/segunda-sala/control-operacional/indicadores-sgc.pdf",
       },
       {
         id: "operativo-matriz-riesgos",

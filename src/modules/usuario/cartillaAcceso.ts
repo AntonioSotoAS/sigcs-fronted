@@ -1,7 +1,10 @@
 import type { Usuario } from "./types"
 
 /** Dirección del sistema que se entrega a los usuarios. */
-export const URL_SISTEMA = "http://172.17.78.59:5173/"
+/** Dirección del sistema: la de VITE_APP_URL o la página desde donde se abrió. */
+export const URL_SISTEMA = (import.meta.env.VITE_APP_URL?.trim() || (typeof window !== "undefined" ? window.location.origin : "http://172.17.78.59:5173")).replace(/\/*$/, "/")
+/** En una IP interna el sistema solo abre dentro de la red del PJ. */
+const SOLO_RED_PJ = /^https?:\/\/(localhost|127\.|10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(URL_SISTEMA)
 
 const esc = (t: string | null | undefined) =>
   String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!)
@@ -51,8 +54,11 @@ function pagina(u: Usuario, logo: string) {
       </div>
 
       <div class="aviso">
-        <strong>Importante:</strong> el sistema solo funciona dentro de la red del Poder Judicial.
-        Ingresa desde una computadora de tu oficina o conectada a la red institucional; desde tu casa o con datos móviles no abrirá.
+        ${SOLO_RED_PJ
+          ? `<strong>Importante:</strong> el sistema solo funciona dentro de la red del Poder Judicial.
+        Ingresa desde una computadora de tu oficina o conectada a la red institucional; desde tu casa o con datos móviles no abrirá.`
+          : `<strong>Importante:</strong> ingresa escribiendo la dirección tal cual en tu navegador (Chrome o Edge).
+        No compartas tu usuario ni tu contraseña.`}
       </div>
 
       <div class="consejos">

@@ -45,7 +45,6 @@ import { AuditoriaLoginPage } from "@/pages/inicio/auditoria-login/index"
 import { SolicitudesPage, SolicitudesInicio } from "@/pages/inicio/solicitudes/index"
 import { SolicitudesNuevaPage } from "@/pages/inicio/solicitudes/nueva"
 import { SolicitudesDetallePage } from "@/pages/inicio/solicitudes/detalle"
-import { ExpedientesSijPage } from "@/pages/inicio/expedientes-sij"
 
 import { ProtectedRoute, PublicRoute } from "@/components/protected-route"
 import { RequireUnidadGestion } from "@/components/require-unidad-gestion"
@@ -216,10 +215,6 @@ function App() {
             <Route path="/inicio/solicitudes/pendientes" element={<Navigate to="/inicio/solicitudes/recibidas" replace />} />
             <Route path="/inicio/solicitudes/bandeja-area" element={<Navigate to="/inicio/solicitudes/recibidas?tab=pendiente-derivar" replace />} />
 
-            {/* Flujo Principal Jurisdiccional Segunda Sala Civil (ODBC SIJ) */}
-<Route element={<RequireVista url="/inicio/expedientes-sij" />}>
-            <Route path="/inicio/expedientes-sij" element={<ExpedientesSijPage />} />
-</Route>
           </Route>
         </Route>
 

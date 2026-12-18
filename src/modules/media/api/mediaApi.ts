@@ -1,4 +1,4 @@
-import { baseApi } from '@/store/api/baseApi';
+import { baseApi, getApiBaseUrl } from '@/store/api/baseApi';
 
 export interface UploadMediaPayload {
   file: File;
@@ -30,8 +30,8 @@ export const getFullMediaUrl = (url?: string | null): string => {
   if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:')) {
     return url;
   }
-  const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
   const cleanUrl = url.startsWith('/') ? url : `/${url}`;
-  return `http://${host}:3007${cleanUrl}`;
+  // Misma dirección del backend que usa la API, sin el /api final
+  return `${getApiBaseUrl().replace(/\/api$/, '')}${cleanUrl}`;
 };
 
