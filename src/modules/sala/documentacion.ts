@@ -402,8 +402,8 @@ export const DOCUMENTACION_SALA: SeccionSala[] = [
       },
       {
         id: "indicadores-sgc",
-        titulo: "Indicadores del SGC",
-        descripcion: "Indicadores con los que se mide el desempeño del sistema de gestión de calidad.",
+        titulo: "P-SGC-07-F05 · Seguimiento de indicadores del SGC",
+        descripcion: "Formato de seguimiento de los indicadores del SGC por proceso, con su meta, colorimetría y resultados mensuales.",
         pdf: "/segunda-sala/seguimiento-medicion/indicadores-sgc.pdf",
       },
     ],
