@@ -72,7 +72,7 @@ export function miembrosDeEstructura(areas: EditorArea[]): EditorMiembro[] {
 }
 
 export function datosEdicion(campos: EditorCampos, areas: EditorArea[], miembros: EditorMiembro[]) {
-  if (!campos.nombre.trim() || campos.nombre.trim().length > 150) throw new Error('El nombre es obligatorio y admite hasta 150 caracteres.');
+  if (!campos.nombre.trim() || campos.nombre.trim().length > 300) throw new Error('El nombre es obligatorio y admite hasta 300 caracteres.');
   if (!areas.some((area) => area.activo && area.id === campos.areaId)) throw new Error('Selecciona un área activa de esta gestión.');
   if (campos.responsableId !== undefined && !miembros.some((usuario) => usuario.id === campos.responsableId)) throw new Error('Selecciona un responsable disponible en la gestión.');
   return {

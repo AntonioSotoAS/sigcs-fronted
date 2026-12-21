@@ -21,7 +21,7 @@ export function EditorCamposProcedimiento({ value, onChange, areas, miembros, di
   const id = useId();
   const cambiar = <K extends keyof EditorCampos>(campo: K, dato: EditorCampos[K]) => onChange({ ...value, [campo]: dato });
   return <div className="space-y-5">
-    <Field><FieldLabel htmlFor={`${id}-nombre`}>Nombre del procedimiento *</FieldLabel><Input id={`${id}-nombre`} required maxLength={150} value={value.nombre} disabled={disabled} onChange={(event) => cambiar('nombre', event.target.value)} /></Field>
+    <Field><FieldLabel htmlFor={`${id}-nombre`}>Nombre del procedimiento *</FieldLabel><Textarea id={`${id}-nombre`} required maxLength={300} rows={2} className="min-h-[60px] resize-y" value={value.nombre} disabled={disabled} onChange={(event) => cambiar('nombre', event.target.value)} /><p className="text-right text-[11px] text-muted-foreground">{value.nombre.length}/300</p></Field>
     <div className="grid gap-4 md:grid-cols-2">
       <Field><FieldLabel htmlFor={`${id}-area`}>Área de la gestión *</FieldLabel><SelectNativo id={`${id}-area`} className={selectClass} required value={value.areaId ?? ''} disabled={disabled} onChange={(event) => cambiar('areaId', event.target.value ? Number(event.target.value) : undefined)}>
         <option value="">Selecciona un área</option>
