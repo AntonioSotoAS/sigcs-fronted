@@ -12,21 +12,25 @@ import { mensajeError } from "@/lib/notify"
 import { fechaHora } from "@/lib/fecha-hora"
 
 /** Mismo tamaño (en puntos PDF) que usa el backend al sellar. */
-const SELLO_ANCHO = 220
-const SELLO_ALTO = 88
+/** Diseño del sello (viewBox del SVG) */
+const BASE_ANCHO = 220
+const BASE_ALTO = 88
+/** Tamaño real en la hoja: 55 % del diseño (igual que el backend) */
+const SELLO_ANCHO = BASE_ANCHO * 0.55
+const SELLO_ALTO = BASE_ALTO * 0.55
 
 /** El sello tal como queda en el PDF (SVG con las mismas medidas, escala con la página). */
 function SelloSvg({ visador, fecha }: { visador: string; fecha: string }) {
   const verde = "#15803d"
   return (
-    <svg viewBox={`0 0 ${SELLO_ANCHO} ${SELLO_ALTO}`} className="h-full w-full overflow-visible" aria-hidden>
-      <rect x="1.1" y="1.1" width={SELLO_ANCHO - 2.2} height={SELLO_ALTO - 2.2} fill="#f0fdf4" fillOpacity="0.55" stroke={verde} strokeOpacity="0.9" strokeWidth="2.2" />
-      <rect x="4" y="4" width={SELLO_ANCHO - 8} height={SELLO_ALTO - 8} fill="none" stroke={verde} strokeOpacity="0.75" strokeWidth="0.7" />
+    <svg viewBox={`0 0 ${BASE_ANCHO} ${BASE_ALTO}`} className="h-full w-full overflow-visible" aria-hidden>
+      <rect x="1.1" y="1.1" width={BASE_ANCHO - 2.2} height={BASE_ALTO - 2.2} fill="#f0fdf4" fillOpacity="0.55" stroke={verde} strokeOpacity="0.9" strokeWidth="2.2" />
+      <rect x="4" y="4" width={BASE_ANCHO - 8} height={BASE_ALTO - 8} fill="none" stroke={verde} strokeOpacity="0.75" strokeWidth="0.7" />
       <circle cx="24" cy="26" r="12" fill={verde} fillOpacity="0.92" />
       <path d="M18.5 26 L22.5 30.5 L30 21" fill="none" stroke="#fff" strokeWidth="2.2" />
       <text x="44" y="32" fontFamily="Helvetica, Arial, sans-serif" fontWeight="700" fontSize="19" fill={verde}>VISADO</text>
       <text x="44" y="43" fontFamily="Helvetica, Arial, sans-serif" fontWeight="700" fontSize="6" fill={verde}>SISTEMA DE GESTIÓN DE LA CALIDAD</text>
-      <line x1="10" y1="50" x2={SELLO_ANCHO - 10} y2="50" stroke={verde} strokeOpacity="0.7" strokeWidth="0.6" />
+      <line x1="10" y1="50" x2={BASE_ANCHO - 10} y2="50" stroke={verde} strokeOpacity="0.7" strokeWidth="0.6" />
       {([["Visador:", visador, 61], ["Cargo:", "Coordinador del SGC", 71], ["Fecha:", fecha, 81]] as const).map(([e, v, y]) => (
         <text key={e} x="10" y={y} fontFamily="Helvetica, Arial, sans-serif" fontWeight="700" fontSize="7" fill={verde}>
           {e}<tspan dx="3" fontSize="7.5" fill="#0d4d24">{v}</tspan>
