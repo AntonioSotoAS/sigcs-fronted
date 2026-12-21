@@ -12,10 +12,12 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { SelectNativo } from "@/components/ui/select-nativo"
+import { SelectBuscable } from "@/components/ui/select-buscable"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { EstadoVisadoBadge } from "@/components/procedimientos/EstadoVisadoBadge"
 import { EvidenciasIndicadorDialog } from "@/components/procedimientos/EvidenciasIndicadorDialog"
 import { IndicadorDialog } from "@/components/procedimientos/PdfIndicadores"
+import { EliminarIndicadorBoton } from "@/components/procedimientos/EliminarIndicadorBoton"
 import {
   useGetMisIndicadoresQuery,
   useGetPermisoMisIndicadoresQuery,
@@ -62,9 +64,11 @@ export function MisIndicadoresPage() {
   const [editar, setEditar] = useState<FormatoHistorico | null>(null)
   const [evidencias, setEvidencias] = useState<FormatoHistorico | null>(null)
   const [busqueda, setBusqueda] = useState("")
+  const [areaFiltro, setAreaFiltro] = useState("")
   // Subir: primero se elige el procedimiento, luego el PDF, periodo y anexos
   const [eligiendo, setEligiendo] = useState(false)
   const [procId, setProcId] = useState("")
+  const [areaSubir, setAreaSubir] = useState("")
   const [subirEn, setSubirEn] = useState<{ id: number; codigo: string } | null>(null)
   const misProcedimientos = permiso?.procedimientos ?? []
 
@@ -75,8 +79,13 @@ export function MisIndicadoresPage() {
   const [pestana, setPestana] = useState<Pestana | null>(null)
   const activa: Pestana = pestana ?? (conteo.OBSERVADO ? "OBSERVADO" : "PENDIENTE")
 
-  const visibles = todos
-    .filter((h) => activa === "TODOS" || estadoDe(h) === activa)
+  const areaDe = (h: FormatoHistorico) => h.procedimiento?.area?.nombre ?? "Sin área"
+  const enPestana = todos.filter((h) => activa === "TODOS" || estadoDe(h) === activa)
+  // Áreas con indicadores en la pestaña actual, con su cantidad
+  const areas = [...enPestana.reduce((m, h) => m.set(areaDe(h), (m.get(areaDe(h)) ?? 0) + 1), new Map<string, number>())]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+  const visibles = enPestana
+    .filter((h) => !areaFiltro || areaDe(h) === areaFiltro)
     .filter((h) => {
       const q = sinTildes(busqueda.trim())
       return !q || sinTildes(`${h.titulo} ${h.procedimiento?.codigo ?? ""} ${h.procedimiento?.nombre ?? ""}`).includes(q)
@@ -121,7 +130,12 @@ export function MisIndicadoresPage() {
           <PageHeader icon={<ChartColumnIcon />} title="Mis indicadores"
             description="Sube tus indicadores y haz su seguimiento: pendientes de visado, observados por el Coordinador del SGC y visados. Solo los visados se publican en el procedimiento."
             actions={misProcedimientos.length > 0 ? (
-              <Button type="button" className="gap-1.5" onClick={() => { setProcId(misProcedimientos.length === 1 ? String(misProcedimientos[0].id) : ""); setEligiendo(true) }}>
+              <Button type="button" className="gap-1.5" onClick={() => {
+                const areasUnicas = [...new Set(misProcedimientos.map((p) => p.area?.nombre ?? "Sin área"))]
+                setAreaSubir(areasUnicas.length === 1 ? areasUnicas[0] : "")
+                setProcId(misProcedimientos.length === 1 ? String(misProcedimientos[0].id) : "")
+                setEligiendo(true)
+              }}>
                 <PlusIcon className="h-4 w-4" /> Subir indicador
               </Button>
             ) : undefined} />
@@ -150,6 +164,11 @@ export function MisIndicadoresPage() {
                   <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar por indicador o procedimiento…" className="h-9 pl-9 text-sm" />
                 </div>
+                <SelectNativo value={areaFiltro} onChange={(e) => setAreaFiltro(e.target.value)} aria-label="Filtrar por área" className="w-56">
+                  <option value="">Todas las áreas ({enPestana.length})</option>
+                  {areas.map(([a, n]) => <option key={a} value={a}>{a} ({n})</option>)}
+                  {areaFiltro && !areas.some(([a]) => a === areaFiltro) && <option value={areaFiltro}>{areaFiltro} (0)</option>}
+                </SelectNativo>
                 {(isFetching || reemplazando) && <LoaderCircleIcon className="h-4 w-4 animate-spin text-muted-foreground" />}
               </div>
 
@@ -227,6 +246,7 @@ export function MisIndicadoresPage() {
                                 <ExternalLinkIcon className="h-4 w-4" />
                               </Link>
                             )}
+                            <EliminarIndicadorBoton h={h} />
                           </div>
                         </div>
                       </li>
@@ -244,12 +264,37 @@ export function MisIndicadoresPage() {
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
               <DialogTitle>Subir indicador</DialogTitle>
-              <DialogDescription>¿A qué procedimiento pertenece el indicador?</DialogDescription>
+              <DialogDescription>Elige el área y luego busca el procedimiento al que pertenece el indicador.</DialogDescription>
             </DialogHeader>
-            <SelectNativo value={procId} onChange={(e) => setProcId(e.target.value)} aria-label="Procedimiento" placeholder="Elige el procedimiento">
-              <option value="">Elige el procedimiento</option>
-              {misProcedimientos.map((p) => <option key={p.id} value={p.id}>{p.codigo} · {p.nombre}</option>)}
-            </SelectNativo>
+            <div className="space-y-4">
+              <label className="block space-y-1.5 text-sm">
+                <span className="font-medium">1. Área</span>
+                <SelectNativo value={areaSubir} onChange={(e) => { setAreaSubir(e.target.value); setProcId("") }} aria-label="Área" placeholder="Elige el área">
+                  <option value="">Elige el área</option>
+                  {[...misProcedimientos.reduce((m, p) => {
+                    const a = p.area?.nombre ?? "Sin área"
+                    return m.set(a, (m.get(a) ?? 0) + 1)
+                  }, new Map<string, number>())].sort((a, b) => a[0].localeCompare(b[0])).map(([a, n]) => (
+                    <option key={a} value={a}>{a} ({n})</option>
+                  ))}
+                </SelectNativo>
+              </label>
+              <div className="space-y-1.5 text-sm">
+                <span className="font-medium">2. Procedimiento</span>
+                <SelectBuscable
+                  value={procId}
+                  onChange={setProcId}
+                  disabled={!areaSubir}
+                  placeholder={areaSubir ? "Busca o elige el procedimiento" : "Primero elige el área"}
+                  placeholderBusqueda="Escribe el código o el nombre…"
+                  textoVacio="Ningún procedimiento coincide."
+                  buscadorDesde={0}
+                  opciones={misProcedimientos
+                    .filter((p) => (p.area?.nombre ?? "Sin área") === areaSubir)
+                    .map((p) => ({ value: String(p.id), label: p.nombre, descripcion: p.codigo }))}
+                />
+              </div>
+            </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setEligiendo(false)}>Cancelar</Button>
               <Button type="button" disabled={!procId} onClick={() => {

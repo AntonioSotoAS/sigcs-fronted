@@ -152,10 +152,10 @@ export const formatoApi = baseApi.injectEndpoints({
     }),
     retirarHistorico: builder.mutation<void, number>({
       query: (id) => ({ url: `/formatos-historicos/${id}`, method: "DELETE" }),
-      invalidatesTags: [{ type: "FormatoDigital", id: "HISTORICOS" }, { type: "FormatoDigital", id: "INDICADORES" }, { type: "FormatoDigital", id: "MIS_INDICADORES" }],
+      invalidatesTags: [{ type: "FormatoDigital", id: "HISTORICOS" }, { type: "FormatoDigital", id: "INDICADORES" }, { type: "FormatoDigital", id: "MIS_INDICADORES" }, { type: "FormatoDigital", id: "VISADO" }],
     }),
     // ---- «Mis indicadores» (jefes de área y quien los sube)
-    getPermisoMisIndicadores: builder.query<{ puede: boolean; procedimientos: { id: number; codigo: string; nombre: string }[] }, number>({
+    getPermisoMisIndicadores: builder.query<{ puede: boolean; procedimientos: { id: number; codigo: string; nombre: string; area?: { id: number; nombre: string } | null }[] }, number>({
       query: (gestionId) => ({ url: "/indicadores/mios/permiso", params: { gestionId } }),
     }),
     getMisIndicadores: builder.query<FormatoHistorico[], number>({

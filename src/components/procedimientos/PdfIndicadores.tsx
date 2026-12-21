@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { DatePicker } from "@/components/ui/date-picker"
 import { EvidenciasIndicadorDialog } from "@/components/procedimientos/EvidenciasIndicadorDialog"
 import { EstadoVisadoBadge } from "@/components/procedimientos/EstadoVisadoBadge"
+import { EliminarIndicadorBoton } from "@/components/procedimientos/EliminarIndicadorBoton"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import {
   useActualizarHistoricoMutation,
@@ -117,6 +118,7 @@ export function PdfIndicadores({ procedimiento }: { procedimiento: { id: number;
                 <Button type="button" variant="ghost" size="icon" aria-label="Descargar" onClick={() => void descargar(`/formatos-historicos/${h.id}/pdf`, h.nombreArchivo)}>
                   <DownloadIcon className="h-4 w-4" />
                 </Button>
+                <EliminarIndicadorBoton h={h} />
               </div>
             </li>
           ))}
